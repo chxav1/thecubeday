@@ -3,20 +3,8 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const REPO = 'Tux3er-Isma/TheCubeDay', CDN = 'https://cdn.jsdelivr.net/gh/' + REPO + '@main/';
-const IMG = {
-  'reina': ['src/assets/Main/Img1.png', 700], 'salchi-bomba': ['src/assets/Main/Img2.png', 700], 'bravas-a': ['src/assets/Main/Img4.png', 700],
-  'd-banofee': ['src/assets/Restaurants/r-2/dishes/img-4.jpeg', 700], 'd-bomba': ['src/assets/Restaurants/r-3/dishes/img-4.jpeg', 700],
-  'd-bravas-bacon': ['src/assets/Restaurants/r-3/dishes/img-2.jpeg', 700], 'd-carne': ['src/assets/Restaurants/r-1/dishes/img-1.png', 700],
-  'd-carnivora': ['src/assets/Restaurants/r-2/dishes/img-3.jpeg', 700], 'd-maracuyito': ['src/assets/Restaurants/r-2/dishes/img-1.jpeg', 700],
-  'd-pabellon': ['src/assets/Restaurants/r-1/dishes/img-4.png', 700], 'd-platano': ['src/assets/Restaurants/r-3/dishes/img-3.jpeg', 700],
-  'd-teq2': ['src/assets/Restaurants/r-1/dishes/img-2.png', 700], 'd-teq3': ['src/assets/Restaurants/r-1/dishes/img-3.png', 700],
-  'd-beer': ['src/assets/Restaurants/r-3/dishes/img-1.jpeg', 700],
-  'st-day': ['src/assets/Restaurants/r-1/sticker-1.png', 300], 'leaf-1': ['src/assets/Restaurants/Map/r-1/leafs-1.png', 900], 'leaf-2': ['src/assets/Restaurants/Map/r-1/leafs-2.png', 900]
-};
-const fallback = {};
-const asset = p => { const k = p.replace(/^img\//, '').replace(/\.webp$/, ''), e = IMG[k]; if (!e) return p; const u = 'https://wsrv.nl/?url=' + encodeURIComponent('raw.githubusercontent.com/' + REPO + '/main/' + e[0]) + '&w=' + e[1] * 2 + '&we&output=webp&q=80'; fallback[u] = CDN + e[0]; return u; };
-document.addEventListener('error', e => { const el = e.target; if (el && el.tagName === 'IMG' && fallback[el.src]) el.src = fallback[el.src]; }, true);
+// Fotos en la carpeta img/ de este repo.
+const asset = p => p;
 $$('[data-a]').forEach(el => { el.src = asset(el.getAttribute('data-a')); });
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const euro = p => p == null ? 'Consultar' : p.toFixed(2).replace('.', ',') + ' €';
