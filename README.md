@@ -28,6 +28,9 @@ npx serve .
 
 ## Despliegue
 
-```
-vercel --prod
-```
+El proyecto de Vercel (`the-cube-tarragona`) está conectado a este repo:
+
+- Cada push a `main` publica la web en producción automáticamente.
+- Cualquier otra rama o pull request genera una URL de preview para revisar antes de fusionar.
+
+No hace falta desplegar a mano. Para cambios grandes, trabaja en una rama y abre un pull request.
