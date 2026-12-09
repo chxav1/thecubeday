@@ -13,7 +13,7 @@ Sitio estático (HTML, CSS y JS sin build), desplegado en Vercel: https://the-cu
 | `body.html` | Contenido de la home (paneles con scroll horizontal) |
 | `styles.css` | Estilos de la home |
 | `app.js` | Lógica e interacciones de la home (intro, scroll, dock, WebGL) |
-| `menu.js` | Menú a pantalla completa |
+| `menu.js` | Datos de la carta: platos, precios y descripciones |
 | `rounded-box.js` | Geometría auxiliar para el cubo 3D |
 | `carta.html` / `carta.css` / `carta.js` | Página de la carta |
 | `vercel.json` | URLs limpias, cabeceras de caché y la ruta corta `/ruleta` (la del QR) |
