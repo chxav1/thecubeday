@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>La carta · The Cube Tarragona</title>
+  <meta name="description" content="La carta de The Cube: arepas, patacones, tequeños, postres y cócteles venezolanos en Tarragona.">
+  <meta name="theme-color" content="#0c2617">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./carta.css?v=1">
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <img class="lf lf1" data-a="img/leaf-1.webp" alt="">
+    <img class="lf lf2" data-a="img/leaf-2.webp" alt="">
+    <img class="lf lf3" data-a="img/leaf-1.webp" alt="">
+  </div>
+
+  <header class="top" id="top">
+    <div class="top-row">
+      <a class="back" href="./" aria-label="Volver a la web de The Cube"><img data-a="img/st-day.webp" alt=""><span>The Cube</span></a>
+      <h1>La carta</h1>
+      <button class="mesa-btn" id="mesaBtn" aria-label="Ver tu mesa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.5 11h-13zM8 9V7a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b id="mesaCount">0</b></button>
+    </div>
+    <div class="tools">
+      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Busca: pollo, aguacate, bacon…" autocomplete="off" aria-label="Buscar en la carta"></label>
+      <button class="veg" id="veg" aria-pressed="false"><span class="leaf"></span>Veggie</button>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Secciones de la carta"></nav>
+    <nav class="chips" id="chips" aria-label="Apartados"></nav>
+  </header>
+
+  <main class="list" id="list"></main>
+  <p class="empty" id="empty" hidden></p>
+
+  <footer class="foot">
+    <img data-a="img/st-day.webp" alt="">
+    <p><b>The Cube</b> · Day, Fusion y de la Font · Tarragona</p>
+    <a href="./">Volver a la web</a>
+  </footer>
+
+  <a class="order" href="https://cubeworld.revosolo.works/cubeday/online-ordering" target="_blank" rel="noopener"><svg viewBox="0 0 40 24" aria-hidden="true"><circle cx="9" cy="18" r="4" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="31" cy="18" r="4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M9 18h6l5-7h6l5 7M20 11l-2-5h-4M26 11V7h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="1" y="5" width="11" height="8" rx="2" fill="currentColor"/></svg><span>Pedir a domicilio</span></a>
+
+  <div class="sheet" id="sheet" aria-hidden="true" role="dialog" aria-label="Plato">
+    <div class="sheet-bg" data-close></div>
+    <article class="sheet-card">
+      <button class="sheet-x" data-close aria-label="Cerrar"><i></i><i></i></button>
+      <div class="sheet-media" id="shMedia"></div>
+      <div class="sheet-body">
+        <p class="sheet-grp" id="shGrp"></p>
+        <h2 class="sheet-name" id="shName"></h2>
+        <p class="sheet-desc" id="shDesc"></p>
+        <ul class="sheet-ing" id="shIng"></ul>
+        <div class="sheet-row"><span class="sheet-price" id="shPrice"></span><button class="add-big" id="shAdd">Añadir a tu mesa</button></div>
+      </div>
+    </article>
+  </div>
+
+  <div class="sheet mesa" id="mesa" aria-hidden="true" role="dialog" aria-label="Tu mesa">
+    <div class="sheet-bg" data-close></div>
+    <article class="sheet-card">
+      <button class="sheet-x" data-close aria-label="Cerrar"><i></i><i></i></button>
+      <div class="sheet-body">
+        <h2 class="sheet-name">Tu mesa</h2>
+        <p class="sheet-desc">Apunta lo que te apetece y enséñaselo al camarero, o pídelo a domicilio.</p>
+        <ul class="mesa-list" id="mesaList"></ul>
+        <div class="mesa-total"><span>Total aproximado</span><b id="mesaTotal">0,00 €</b></div>
+        <div class="sheet-row"><a class="add-big" href="https://cubeworld.revosolo.works/cubeday/online-ordering" target="_blank" rel="noopener">Pedir a domicilio</a><button class="ghost" id="mesaClear">Vaciar</button></div>
+      </div>
+    </article>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./menu.js"></script>
+  <script src="./carta.js?v=1"></script>
+</body>
+</html>
