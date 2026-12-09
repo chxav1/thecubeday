@@ -922,3 +922,37 @@ a,button{color:inherit}
 .res-ico{width:52px;height:52px}
 .res-txt{min-width:0}
 }
+
+/* PREGUNTAS FRECUENTES */
+.faq{width:100vw;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:5vw;align-items:center;padding:100px var(--pad) calc(var(--dockH) + 36px);background:radial-gradient(ellipse at 15% 20%,#3e1f1f 0,transparent 55%),var(--noche);color:var(--crema)}
+.faq-kicker{font-family:var(--disp);font-weight:600;font-size:13px;color:var(--masa)}
+.faq-title{margin-top:1.6vh;font-family:var(--disp);font-weight:900;font-size:min(9vh,5.4vw);line-height:.92;letter-spacing:-.05em}
+.faq-title span{color:var(--naranja)}
+.faq-sub{margin-top:2vh;max-width:40ch;font-size:clamp(15px,1.15vw,18px);line-height:1.5;color:var(--masa)}
+.faq-sub a{color:var(--crema);font-weight:700;white-space:nowrap}
+.faq-ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:3vh}
+.faq-list{display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 220px);overflow:auto;padding-right:6px;overscroll-behavior:contain}
+.faq-item{border-radius:18px;background:rgba(251,238,224,.06);border:1px solid rgba(229,198,165,.18);transition:background .3s}
+.faq-item[open]{background:rgba(251,238,224,.11)}
+.faq-item summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;cursor:pointer;font-weight:800;font-size:clamp(15px,1.1vw,17px)}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary i{position:relative;width:14px;height:14px;flex:none}
+.faq-item summary i::before,.faq-item summary i::after{content:"";position:absolute;left:0;right:0;top:6px;height:2px;border-radius:2px;background:var(--naranja);transition:transform .35s var(--ease)}
+.faq-item summary i::after{transform:rotate(90deg)}
+.faq-item[open] summary i::after{transform:rotate(0)}
+.faq-item p{padding:0 20px 18px;font-size:15px;line-height:1.55;color:#f3e2cf}
+.faq-item p a{color:var(--naranja);font-weight:700}
+@media (max-width:860px){.faq{display:block;padding:64px 6vw 48px}
+.faq-title{font-size:11vw}
+.faq-list{max-height:none;overflow:visible;margin-top:28px}}
+
+/* Botón Ver carta en la cabecera de la sección carta */
+.cs-open{align-self:flex-start;margin-top:2vh}
+.cs-open svg{width:18px;height:18px}
+
+/* QR de la ruleta (solo escritorio: en el móvil ya estás jugando) */
+.r-qr{display:flex;align-items:center;gap:14px;margin-top:2.2vh;padding:10px 16px 10px 10px;border-radius:18px;background:rgba(251,238,224,.08);border:1px solid rgba(229,198,165,.2);width:max-content;max-width:100%}
+.r-qr img{width:88px;height:88px;border-radius:10px;background:#fff;padding:4px}
+.r-qr p{font-size:14px;line-height:1.4;color:var(--masa)}
+.r-qr b{display:block;color:var(--crema)}
+@media (max-width:860px),(pointer:coarse){.r-qr{display:none}}

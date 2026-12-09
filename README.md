@@ -16,14 +16,28 @@ Sitio estático (HTML, CSS y JS sin build), desplegado en Vercel: https://the-cu
 | `menu.js` | Menú a pantalla completa |
 | `rounded-box.js` | Geometría auxiliar para el cubo 3D |
 | `carta.html` / `carta.css` / `carta.js` | Página de la carta |
-| `vercel.json` | URLs limpias y cabeceras de caché |
+| `vercel.json` | URLs limpias, cabeceras de caché y la ruta corta `/ruleta` (la del QR) |
+| `img/` | Fotos y logos en WebP (logos de marca: `logo-*.webp`) |
+| `vid/` | Vídeos de los tres locales |
+| `qr/` | QR de la ruleta para imprimir (PNG y SVG) → `/ruleta` |
+
+## Cambiar la carta (cada mes)
+
+Todos los platos y precios están en `menu.js` (`window.MENU`): categorías → grupos → platos.
+Cada plato es `{ n: nombre, p: precio, d: descripción, img: foto en img/ sin extensión, g: icono, veg, vegan }`.
+Si renombras o quitas un plato que sale destacado en la home, cambia también su nombre en `app.js`
+(busca el nombre antiguo entre comillas). Para volver a una carta anterior, recupera `menu.js` de un commit anterior.
+
+## Colores de cada local
+
+En `styles.css`, reglas `.loc-day`, `.loc-fusion` y `.loc-font` (sacados de las guías de marca).
 
 ## Desarrollo local
 
 Cualquier servidor estático vale, por ejemplo:
 
 ```
-npx serve .
+python -m http.server 5173
 ```
 
 ## Despliegue
