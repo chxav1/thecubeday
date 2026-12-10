@@ -60,6 +60,7 @@ a{color:inherit}
 .cat-h{display:flex;align-items:center;gap:14px;margin:4px 2px 14px}
 .cat-ico{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:20px;background:linear-gradient(135deg,var(--c),var(--c2));color:#fff;rotate:-6deg;box-shadow:0 14px 28px -10px var(--c)}
 .cat-ico svg{width:32px;height:32px}
+.tab svg{width:21px;height:21px}
 .cat-h h2{font-family:var(--disp);font-weight:900;font-size:36px;line-height:.95;letter-spacing:-.05em;color:#fff}
 .cat-h p{margin-top:5px;font-weight:700;font-size:15px;color:color-mix(in srgb,var(--c) 55%,#fff)}
 
@@ -101,7 +102,7 @@ a{color:inherit}
 .add:active{transform:scale(.88) rotate(90deg)}
 
 /* ---------- aparición al deslizar */
-.reveal{opacity:0;transform:translateY(34px) scale(.97);transition:opacity .7s var(--ease) var(--d,0ms),transform .8s var(--ease) var(--d,0ms)}
+.reveal{opacity:0;transform:translateY(22px) scale(.985);transition:opacity .5s ease-out var(--d,0ms),transform .6s var(--ease) var(--d,0ms)}
 .reveal.in{opacity:1;transform:none}
 
 .empty{max-width:520px;margin:48px auto;padding:0 20px;text-align:center;font-family:var(--disp);font-weight:800;font-size:22px;line-height:1.2}
@@ -176,3 +177,11 @@ a{color:inherit}
 
 .find .search{min-width:0}
 .veg{padding:0 13px}
+
+/* Cuatro secciones: en móvil icono encima del nombre para que quepan */
+.tabs{grid-template-columns:repeat(4,1fr);gap:5px}
+.tab{flex-direction:column;gap:3px;height:56px;padding:0 2px;font-size:10.5px}
+@media (min-width:720px){
+  .tabs{grid-template-columns:repeat(4,minmax(0,210px))}
+  .tab{flex-direction:row;gap:8px;height:50px;font-size:14px}
+}

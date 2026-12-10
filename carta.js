@@ -18,14 +18,17 @@
 
   /* Color e icono de cada sección */
   const THEME = {
+    bebidas: { c: '#12b5a5', c2: '#0b5f7a' },
     aperitivos: { c: '#ff8a00', c2: '#e2431b' },
     arepas: { c: '#e8262b', c2: '#8e0f1f' },
     postres: { c: '#ff4f8b', c2: '#a8124f' },
   };
+  /* Iconos de sección: Material Symbols (Google, licencia Apache 2.0) */
   const ICON = {
-    aperitivos: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 25 12 7l5 18M14 25l6-14 5 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M5 25h22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
-    arepas: '<svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="20" rx="11" ry="5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M5.5 18c3-2 5 0 7-1.5s5-1.5 7 0 4-1 7 1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="16" cy="12" rx="11" ry="5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
-    postres: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="9" width="20" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M6 15h20M6 20h20M12 9v16M20 9v16" stroke="currentColor" stroke-width="2"/></svg>',
+    bebidas: '<svg viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M440-200v-200L138-740q-8-8-13-18.5t-5-21.5q0-26 18-43t44-17h596q26 0 44 17t18 43q0 11-5 21.5T822-740L520-400v200h160q17 0 28.5 11.5T720-160q0 17-11.5 28.5T680-120H280q-17 0-28.5-11.5T240-160q0-17 11.5-28.5T280-200h160ZM298-680h364l72-80H226l72 80Zm182 204 111-124H369l111 124Zm0 0Z"/></svg>', // local_bar
+    aperitivos: '<svg viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M251.5-51.5Q240-63 240-80v-320h-80q-42 0-71-29t-29-71q0-42 29-71t71-29h80v-40h-80q-42 0-71-29t-29-71q0-42 29-71t71-29h80v-40q0-17 11.5-28.5T280-920q17 0 28.5 11.5T320-880v40h80q42 0 71 29t29 71q0 42-29 71t-71 29h-80v40h80q42 0 71 29t29 71q0 42-29 71t-71 29h-80v320q0 17-11.5 28.5T280-40q-17 0-28.5-11.5ZM160-480h240q8 0 14-6t6-14q0-8-6-14t-14-6H160q-8 0-14 6t-6 14q0 8 6 14t14 6Zm0-240h240q8 0 14-6t6-14q0-8-6-14t-14-6H160q-8 0-14 6t-6 14q0 8 6 14t14 6Zm520 600v-286q-53-14-86.5-56.5T560-560v-320q0-17 11.5-28.5T600-920h240q17 0 28.5 11.5T880-880v320q0 55-33.5 97.5T760-406v286h40q17 0 28.5 11.5T840-80q0 17-11.5 28.5T800-40H640q-17 0-28.5-11.5T600-80q0-17 11.5-28.5T640-120h40Zm96.5-383.5Q800-527 800-560v-80H640v80q0 33 23.5 56.5T720-480q33 0 56.5-23.5ZM640-720h160v-120H640v120ZM140-480v-40 40Zm0-240v-40 40Zm580 80Z"/></svg>', // tapas
+    arepas: '<svg viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M280-600v-240q0-17 11.5-28.5T320-880q17 0 28.5 11.5T360-840v240h40v-240q0-17 11.5-28.5T440-880q17 0 28.5 11.5T480-840v240q0 56-34.5 98T360-446v326q0 17-11.5 28.5T320-80q-17 0-28.5-11.5T280-120v-326q-51-14-85.5-56T160-600v-240q0-17 11.5-28.5T200-880q17 0 28.5 11.5T240-840v240h40Zm400 200h-80q-17 0-28.5-11.5T560-440v-240q0-70 51.5-135T718-880q18 0 30 14t12 33v713q0 17-11.5 28.5T720-80q-17 0-28.5-11.5T680-120v-280Z"/></svg>', // restaurant
+    postres: '<svg viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M160-80q-17 0-28.5-11.5T120-120v-200q0-33 23.5-56.5T200-400v-160q0-33 23.5-56.5T280-640h160v-58q-18-12-29-29t-11-41q0-15 6-29.5t18-26.5l42-42q2-2 14-6 2 0 14 6l42 42q12 12 18 26.5t6 29.5q0 24-11 41t-29 29v58h160q33 0 56.5 23.5T760-560v160q33 0 56.5 23.5T840-320v200q0 17-11.5 28.5T800-80H160Zm120-320h400v-160H280v160Zm-80 240h560v-160H200v160Zm80-240h400-400Zm-80 240h560-560Zm560-240H200h560Z"/></svg>', // cake
   };
   const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>';
   const LEAF = '<span class="leaf"></span>';
@@ -52,7 +55,7 @@
   }).join('');
 
   const card = (it, k) => `
-    <article class="card reveal" style="--d:${Math.min(k, 6) * 70}ms" data-id="${it.id}" tabindex="0" role="button" aria-label="${it.n}${it.p != null ? ', ' + euro(it.p) : ''}">
+    <article class="card reveal" style="--d:${Math.min(k, 4) * 45}ms" data-id="${it.id}" tabindex="0" role="button" aria-label="${it.n}${it.p != null ? ', ' + euro(it.p) : ''}">
       <div class="ph"><img src="${photo(it)}" alt="" loading="lazy">${it.veg ? `<span class="vtag">${LEAF}${it.vegan ? 'Vegano' : 'Veggie'}</span>` : ''}</div>
       <div class="bd">
         <h4>${it.n}</h4>
@@ -116,7 +119,7 @@
       if (!e.isIntersecting) return;
       e.target.classList.add('in');
       revealIO.unobserve(e.target);
-    }), { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    }), { rootMargin: '0px 0px 12% 0px', threshold: 0 });
     $$('.reveal', list).forEach((el) => revealIO.observe(el));
   }
 
