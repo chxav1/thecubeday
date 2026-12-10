@@ -18,6 +18,7 @@ Sitio estático (HTML, CSS y JS sin build), desplegado en Vercel: https://the-cu
 | `carta.html` / `carta.css` / `carta.js` | Página de la carta |
 | `vercel.json` | URLs limpias, cabeceras de caché y la ruta corta `/ruleta` (la del QR) |
 | `img/` | Fotos y logos en WebP (logos de marca: `logo-*.webp`) |
+| `img/carta/` | Fotos **provisionales** de la carta y fondo de selva (Unsplash, uso libre). Sustituir por fotos propias cuando las haya, con el mismo nombre |
 | `vid/` | Vídeos de los tres locales |
 | `qr/` | QR de la ruleta para imprimir (PNG y SVG) → `/ruleta` |
 
