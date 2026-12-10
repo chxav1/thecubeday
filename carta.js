@@ -107,6 +107,19 @@ const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const list = $('#list'), tabs = $('#tabs'), chips = $('#chips'), empty = $('#empty'), top = $('#top');
 let query = '', vegOnly = false, curCat = null, curGrp = null;
 tabs.innerHTML = MENU.map(c => `<button class="tab" data-cat="${c.id}"><span class="ti">${thumb(c)}</span><span>${c.name}</span></button>`).join('');
+/* Fila de la carta: nombre y precio en la misma línea, descripción completa debajo,
+   extras/opciones a la vista y foto en miniatura solo si el plato la tiene. */
+const tagOf = it => it.veg ? `<span class="vtag"><span class="leaf"></span>${it.vegan ? 'Vegano' : 'Veggie'}</span>` : '';
+const row = it => `<article class="row${it.img ? ' has-img' : ''}" data-id="${it.id}" tabindex="0" role="button" aria-label="${it.n}, ${euro(it.p)}">
+  <div class="row-main">
+    <div class="row-top"><h4>${it.n}</h4><span class="row-dots" aria-hidden="true"></span><b class="row-price">${euroS(it.p)}</b></div>
+    ${it.d ? `<p class="row-desc">${it.d}</p>` : ''}
+    ${it.x ? `<p class="row-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>${it.x}</p>` : ''}
+    ${it.opts ? `<ul class="row-opts" aria-label="Sabores">${it.opts.map(o => `<li>${o}</li>`).join('')}</ul>` : ''}
+    ${tagOf(it)}
+  </div>
+  <div class="row-side">${it.img ? `<img src="${imgOf(it)}" alt="" loading="lazy">` : ''}<button class="add" data-add="${it.id}" aria-label="Añadir ${it.n} a tu mesa">+</button></div>
+</article>`;
 function render() {
   const q = norm(query.trim()); let html = '', any = false;
   MENU.forEach(c => {
@@ -115,18 +128,15 @@ function render() {
       const its = g.items.filter(it => (!vegOnly || it.veg) && (!q || norm(it.n + ' ' + it.d + ' ' + g.name).includes(q)));
       if (!its.length) return; any = true;
       inner += `<section class="grp" id="g-${c.id}-${slug(g.name)}" data-cat="${c.id}" data-grp="${g.name}">
-        ${c.groups.length > 1 || g.name !== c.name ? `<div class="grp-h"><h3>${g.name}</h3><small>${its.length}</small></div>` : ''}
-        <div class="grid">${its.map((it, k) => `<article class="card" data-id="${it.id}" style="transition-delay:${Math.min(k % 6, 5) * 40}ms" tabindex="0" role="button" aria-label="${it.n}, ${euro(it.p)}">
-          <div class="media">${media(it)}<span class="price">${euroS(it.p)}</span>${it.veg ? `<span class="vtag"><span class="leaf"></span>${it.vegan ? 'Vegano' : 'Veggie'}</span>` : ''}</div>
-          <div class="body"><h4>${it.n}</h4>${it.d ? `<p>${it.d}</p>` : ''}</div>
-          <button class="add" data-add="${it.id}" aria-label="Añadir ${it.n} a tu mesa">+</button></article>`).join('')}</div></section>`;
+        <div class="grp-h"><h3>${g.name}</h3>${g.note ? `<span class="grp-note">${g.note}</span>` : ''}</div>
+        <div class="rows">${its.map(row).join('')}</div></section>`;
     });
-    if (inner) html += `<div class="cat" id="c-${c.id}" data-cat="${c.id}"><div class="cat-h"><h2>${c.name.split(' ').map((w, i, a) => i === a.length - 1 ? `<em>${w}</em>` : w).join(' ')}</h2></div>${inner}</div>`;
+    if (inner) html += `<div class="cat" id="c-${c.id}" data-cat="${c.id}"><div class="cat-h"><h2>${c.name}</h2></div><div class="cat-groups">${inner}</div></div>`;
   });
   list.innerHTML = html;
   empty.hidden = any;
   if (!any) empty.innerHTML = `Nada con “${query}”${vegOnly ? ' en veggie' : ''}.<small>Prueba con otro ingrediente o quita el filtro.</small>`;
-  observeCards(); observeGroups(); setOffset();
+  observeGroups(); setOffset();
   const first = $('.grp'); setActive(first ? first.dataset.cat : null, first ? first.dataset.grp : null, true);
 }
 function renderChips(catId) {
@@ -136,17 +146,12 @@ function renderChips(catId) {
 }
 function setActive(catId, grp, force) {
   if (catId !== curCat || force) { curCat = catId; $$('.tab', tabs).forEach(t => t.classList.toggle('on', t.dataset.cat === catId)); renderChips(catId); setOffset(); }
-  if (grp !== curGrp || force) { curGrp = grp; $$('.chip', chips).forEach(ch => { const on = ch.dataset.grp === grp; ch.classList.toggle('on', on); if (on) ch.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }); }
+  if (grp !== curGrp || force) { curGrp = grp; $$('.chip', chips).forEach(ch => { const on = ch.dataset.grp === grp; ch.classList.toggle('on', on); if (on) chips.scrollTo({ left: ch.offsetLeft - (chips.clientWidth - ch.offsetWidth) / 2, behavior: 'smooth' }); }); }
 }
 function setOffset() { document.documentElement.style.setProperty('--off', (top.offsetHeight + 8) + 'px'); }
 
 /* ---------- scroll */
-let cardIO, grpIO;
-function observeCards() {
-  if (cardIO) cardIO.disconnect();
-  cardIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); cardIO.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
-  $$('.card', list).forEach(c => cardIO.observe(c));
-}
+let grpIO;
 let lock = 0;
 function observeGroups() {
   if (grpIO) grpIO.disconnect();
@@ -158,7 +163,23 @@ function observeGroups() {
   }, { rootMargin: `-${top.offsetHeight}px 0px -55% 0px`, threshold: [0, 1] });
   $$('.grp', list).forEach(g => grpIO.observe(g));
 }
-function go(el) { if (!el) return; lock = Date.now() + 900; window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - top.offsetHeight - 6, behavior: 'smooth' }); }
+function spy() {
+  if (Date.now() < lock) return;
+  const y = top.offsetHeight + 80; let cur = null;
+  $$('.grp', list).forEach(g => { const ref = g === g.parentElement.firstElementChild ? g.closest('.cat') : g; if (ref.getBoundingClientRect().top <= y) cur = g; });
+  const gs = $$('.grp', list); if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && gs.length) cur = gs[gs.length - 1];
+  cur = cur || $('.grp', list); if (cur) setActive(cur.dataset.cat, cur.dataset.grp);
+}
+let unlockT = 0;
+function releaseSoon(ms) { clearTimeout(unlockT); unlockT = setTimeout(() => { lock = 0; }, ms); }
+function go(el) {
+  if (!el) return;
+  lock = Infinity; releaseSoon(1200);
+  const target = el.getBoundingClientRect().top + scrollY;
+  // Al subir, la cabecera se despliega otra vez: reservamos su altura completa para que no tape el título.
+  const hidden = top.classList.contains('compact') && target < scrollY ? $('.top-row').scrollHeight + $('.tools').scrollHeight + 8 : 0;
+  window.scrollTo({ top: target - top.offsetHeight - hidden - 6, behavior: 'smooth' });
+}
 tabs.addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; const sec = $(`#c-${t.dataset.cat}`); setActive(t.dataset.cat, sec && $('.grp', sec) ? $('.grp', sec).dataset.grp : null); go(sec); });
 chips.addEventListener('click', e => { const ch = e.target.closest('.chip'); if (!ch) return; setActive(ch.dataset.cat, ch.dataset.grp); go(document.getElementById(`g-${ch.dataset.cat}-${slug(ch.dataset.grp)}`)); });
 let lastY = 0;
@@ -166,7 +187,10 @@ addEventListener('scroll', () => {
   const y = scrollY; top.classList.toggle('scrolled', y > 10);
   const compact = y > 140 && y > lastY; if (compact !== top.classList.contains('compact')) { top.classList.toggle('compact', compact); setTimeout(setOffset, 380); }
   lastY = y;
+  if (lock === Infinity) releaseSoon(160);
+  if (!spyRaf) spyRaf = requestAnimationFrame(() => { spyRaf = 0; spy(); });
 }, { passive: true });
+let spyRaf = 0;
 addEventListener('resize', setOffset);
 
 /* ---------- filtros */
@@ -185,13 +209,15 @@ function openSheet(id) {
   $('#shName').textContent = it.n;
   $('#shDesc').textContent = it.d || (it.cat === 'bebidas' ? 'Pregunta por las opciones del día.' : 'Pregunta al equipo por los detalles de este plato.');
   $('#shIng').innerHTML = ingredients(it.d).map(s => `<li>${s.charAt(0).toUpperCase() + s.slice(1)}</li>`).join('') + (it.veg ? `<li style="background:#2f6b3a;color:#fbeee0;border:0">${it.vegan ? 'Vegano' : 'Veggie'}</li>` : '');
+  if (it.x) $('#shIng').insertAdjacentHTML('afterbegin', `<li class="sx">${it.x}</li>`);
+  if (it.opts) $('#shIng').insertAdjacentHTML('afterbegin', it.opts.map(o => `<li>${o}</li>`).join(''));
   $('#shPrice').textContent = euro(it.p);
   openS(sheet);
 }
 $$('[data-close]').forEach(b => b.addEventListener('click', () => closeS(b.closest('.sheet'))));
 addEventListener('keydown', e => { if (e.key === 'Escape') $$('.sheet.open').forEach(closeS); });
-list.addEventListener('click', e => { const a = e.target.closest('[data-add]'); if (a) { e.stopPropagation(); add(a.dataset.add, a); return; } const c = e.target.closest('.card'); if (c) openSheet(c.dataset.id); });
-list.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.card')) openSheet(e.target.dataset.id); });
+list.addEventListener('click', e => { const a = e.target.closest('[data-add]'); if (a) { e.stopPropagation(); add(a.dataset.add, a); return; } const c = e.target.closest('.row'); if (c) openSheet(c.dataset.id); });
+list.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.row')) openSheet(e.target.dataset.id); });
 $('#shAdd').addEventListener('click', e => { if (sheetItem) { add(sheetItem.id, e.currentTarget); closeS(sheet); } });
 
 /* ---------- tu mesa (compartida con la web) */
