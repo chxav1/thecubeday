@@ -29,6 +29,16 @@ Cada plato es `{ n: nombre, p: precio, d: descripción, img: foto en img/ sin ex
 Si renombras o quitas un plato que sale destacado en la home, cambia también su nombre en `app.js`
 (busca el nombre antiguo entre comillas). Para volver a una carta anterior, recupera `menu.js` de un commit anterior.
 
+## Opciones, extras e idiomas de la carta
+
+- Opciones de cada plato en `menu.js`, campo `opts`: `one` (elegir una; si la opción lleva `p`, es el precio del plato),
+  `many` (extras; `add` se suma) y `pick` (elegir exactamente `n`, p. ej. 2 sabores de mini arepas).
+- Precios sincronizados con la carta oficial de Revo (cubeworld.revosolo.works). Vinos, cervezas y cócteles no salen ahí: mantienen el precio anterior.
+- "Crea tu propia arepa": ingredientes y precios en `carta.js` (constante `ING`, base 10 €).
+- Traducciones en `carta-i18n.js`: `window.I18N[idioma]["texto en español"]`. Si cambias un texto en español, añade su traducción
+  o se mostrará en español. Idiomas: es, en, ca, fr, de, it (`carta.html?lang=en` fuerza uno).
+- Fotos de producto en `img/carta/p/` (las de licencia CC se citan en el pie de la carta).
+
 ## Colores de cada local
 
 En `styles.css`, reglas `.loc-day`, `.loc-fusion` y `.loc-font` (sacados de las guías de marca).
