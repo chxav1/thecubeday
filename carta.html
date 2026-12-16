@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>La carta · The Cube del Alma</title>
-  <meta name="description" content="La carta de The Cube del Alma: tequeños, patacones, nachos, arepas, ensaladas y postres venezolanos en Tarragona.">
+  <meta name="description" content="La carta de The Cube del Alma: tequeños, patacones, arepas sin gluten, cócteles y postres venezolanos en Tarragona. En español, English, català, français, Deutsch e italiano.">
   <meta name="theme-color" content="#06180e">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./carta.css?v=22">
+  <link rel="stylesheet" href="./carta.css?v=30">
 </head>
 <body>
   <!-- Fondo de selva (foto de Unsplash, provisional) -->
@@ -18,12 +18,13 @@
   <header class="top" id="top">
     <div class="bar">
       <a class="back" href="./" aria-label="Volver a la web de The Cube del Alma"><img src="img/logo-alma-emblema.webp" alt=""></a>
-      <h1>La carta</h1>
-      <button class="icon-btn" id="findBtn" aria-label="Buscar y filtrar" aria-expanded="false" aria-controls="find">
+      <h1 data-t="La carta">La carta</h1>
+      <button class="icon-btn lang-btn" id="langBtn" aria-label="Idioma" data-t-label="Idioma"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5S9.6 5.8 12 3.5Z" fill="none" stroke="currentColor" stroke-width="2"/></svg><b id="langCode">ES</b></button>
+      <button class="icon-btn" id="findBtn" aria-label="Buscar y filtrar" data-t-label="Buscar y filtrar" aria-expanded="false" aria-controls="find">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m20 20-4.2-4.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
         <i class="dot" id="findDot" hidden></i>
       </button>
-      <button class="icon-btn mesa-btn" id="mesaBtn" aria-label="Ver tu mesa">
+      <button class="icon-btn mesa-btn" id="mesaBtn" aria-label="Ver tu mesa" data-t-label="Ver tu mesa">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.5 11h-13zM8 9V7a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
         <b id="mesaCount" hidden>0</b>
       </button>
@@ -31,9 +32,9 @@
     <div class="find" id="find" hidden>
       <label class="search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-4.2-4.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-        <input id="q" type="search" placeholder="Pollo, aguacate, queso…" autocomplete="off" aria-label="Buscar en la carta">
+        <input id="q" type="search" placeholder="Pollo, aguacate, queso…" data-t-ph="Pollo, aguacate, queso…" autocomplete="off" aria-label="Buscar en la carta" data-t-label="Buscar en la carta">
       </label>
-      <button class="veg" id="veg" aria-pressed="false" aria-label="Mostrar solo platos veggie"><span class="leaf"></span>Veggie</button>
+      <button class="veg" id="veg" aria-pressed="false" aria-label="Mostrar solo platos veggie" data-t-label="Mostrar solo platos veggie"><span class="leaf"></span><span data-t="Veggie">Veggie</span></button>
     </div>
     <nav class="tabs" id="tabs" aria-label="Secciones de la carta"></nav>
   </header>
@@ -43,22 +44,23 @@
 
   <footer class="foot">
     <img src="img/logo-alma-emblema.webp" alt="The Cube del Alma">
-    <p><b>The Cube del Alma</b><br>Day, Fusion y de la Font, en Tarragona</p>
-    <a href="./">Volver a la web</a>
+    <p><b>The Cube del Alma</b><br><span data-t="Day, Fusion y de la Font, en Tarragona">Day, Fusion y de la Font, en Tarragona</span></p>
+    <a href="./" data-t="Volver a la web">Volver a la web</a>
   </footer>
 
   <div class="sheet" id="sheet" aria-hidden="true" role="dialog" aria-label="Plato">
     <div class="sheet-bg" data-close></div>
     <article class="sheet-card">
-      <button class="sheet-x" data-close aria-label="Cerrar"><i></i><i></i></button>
+      <button class="sheet-x" data-close aria-label="Cerrar" data-t-label="Cerrar"><i></i><i></i></button>
       <div class="sheet-media" id="shMedia"></div>
       <div class="sheet-body">
         <p class="sheet-grp" id="shGrp"></p>
+        <p class="sheet-tag" id="shTag" hidden></p>
         <h2 class="sheet-name" id="shName"></h2>
         <p class="sheet-desc" id="shDesc"></p>
         <p class="sheet-x-info" id="shX" hidden></p>
-        <ul class="sheet-opts" id="shOpts" hidden></ul>
-        <div class="sheet-row"><span class="sheet-price" id="shPrice"></span><button class="add-big" id="shAdd">Añadir a tu mesa</button></div>
+        <div class="sheet-opts" id="shOpts" hidden></div>
+        <div class="sheet-row"><span class="sheet-price" id="shPrice"></span><button class="add-big" id="shAdd" data-t="Añadir a tu mesa">Añadir a tu mesa</button></div>
       </div>
     </article>
   </div>
@@ -66,20 +68,68 @@
   <div class="sheet mesa" id="mesa" aria-hidden="true" role="dialog" aria-label="Tu mesa">
     <div class="sheet-bg" data-close></div>
     <article class="sheet-card">
-      <button class="sheet-x" data-close aria-label="Cerrar"><i></i><i></i></button>
+      <button class="sheet-x" data-close aria-label="Cerrar" data-t-label="Cerrar"><i></i><i></i></button>
       <div class="sheet-body">
-        <h2 class="sheet-name">Tu mesa</h2>
-        <p class="sheet-desc">Apunta lo que te apetece y enséñaselo al camarero.</p>
+        <h2 class="sheet-name" data-t="Tu mesa">Tu mesa</h2>
+        <p class="sheet-desc" data-t="Apunta lo que te apetece y enséñaselo al camarero.">Apunta lo que te apetece y enséñaselo al camarero.</p>
         <ul class="mesa-list" id="mesaList"></ul>
-        <div class="mesa-total"><span>Total aproximado</span><b id="mesaTotal">0,00 €</b></div>
-        <div class="sheet-row"><button class="ghost" id="mesaClear">Vaciar la mesa</button></div>
+        <div class="mesa-total"><span data-t="Total aproximado">Total aproximado</span><b id="mesaTotal">0,00 €</b></div>
+        <div class="sheet-row"><button class="ghost" id="mesaClear" data-t="Vaciar la mesa">Vaciar la mesa</button></div>
+      </div>
+    </article>
+  </div>
+
+  <!-- Crea tu propia arepa -->
+  <div class="sheet builder" id="builder" aria-hidden="true" role="dialog" aria-label="Crea tu propia arepa">
+    <div class="sheet-bg" data-close></div>
+    <article class="sheet-card">
+      <button class="sheet-x" data-close aria-label="Cerrar" data-t-label="Cerrar"><i></i><i></i></button>
+      <div class="b3d-wrap" id="b3dWrap">
+        <div class="b3d-scene"><div class="b3d" id="b3d"></div></div>
+        <p class="b3d-label" id="b3dLabel"></p>
+      </div>
+      <div class="sheet-body">
+        <p class="sheet-grp" data-t="Arepas creativas">Arepas creativas</p>
+        <h2 class="sheet-name" data-t="Crea tu propia arepa">Crea tu propia arepa</h2>
+        <p class="sheet-desc" id="bBase"></p>
+        <button class="b3d-toggle" id="b3dToggle" aria-pressed="true"><span data-t="Vista 3D">Vista 3D</span><i></i></button>
+        <div class="sheet-opts" id="bOpts"></div>
+      </div>
+      <div class="sheet-row sticky-row"><span class="sheet-price" id="bPrice"></span><button class="add-big" id="bAdd" data-t="Añadir a tu mesa">Añadir a tu mesa</button></div>
+    </article>
+  </div>
+
+  <!-- Menú estudiante / trabajador: se piden en persona -->
+  <div class="sheet info" id="menuInfo" aria-hidden="true" role="dialog" aria-labelledby="miTitle">
+    <div class="sheet-bg" data-close></div>
+    <article class="sheet-card">
+      <button class="sheet-x" data-close aria-label="Cerrar" data-t-label="Cerrar"><i></i><i></i></button>
+      <div class="sheet-body">
+        <div class="mi-art" aria-hidden="true"><span class="mi-pin"></span><span class="mi-ring"></span><span class="mi-ring r2"></span></div>
+        <h2 class="sheet-name" id="miTitle"></h2>
+        <p class="sheet-desc" id="miText"></p>
+        <p class="mi-note" data-t="Este menú no se puede apuntar en tu mesa desde la carta.">Este menú no se puede apuntar en tu mesa desde la carta.</p>
+        <div class="sheet-row"><button class="add-big" data-close data-autofocus data-t="Entendido">Entendido</button></div>
+      </div>
+    </article>
+  </div>
+
+  <!-- Idioma -->
+  <div class="sheet lang" id="lang" aria-hidden="true" role="dialog" aria-label="Idioma">
+    <div class="sheet-bg" data-close></div>
+    <article class="sheet-card">
+      <div class="sheet-body">
+        <img class="lang-logo" src="img/logo-alma-emblema.webp" alt="">
+        <h2 class="sheet-name lang-t">Elige tu idioma<small>Choose your language</small></h2>
+        <div class="lang-list" id="langList"></div>
       </div>
     </article>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./menu.js?v=21"></script>
-  <script src="./carta.js?v=21"></script>
+  <script src="./menu.js?v=30"></script>
+  <script src="./carta-i18n.js?v=30"></script>
+  <script src="./carta.js?v=30"></script>
 </body>
 </html>
