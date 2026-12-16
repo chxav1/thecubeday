@@ -341,3 +341,7 @@ a{color:inherit}
   .b3d-wrap{height:270px}
   .lang-list{grid-template-columns:1fr 1fr 1fr}
 }
+
+/* El título no se parte en dos líneas en ningún idioma */
+.bar h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(17px,5.4vw,22px)}
+@media (min-width:720px){.bar h1{font-size:26px}}
