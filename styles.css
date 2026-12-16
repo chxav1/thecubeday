@@ -1064,3 +1064,41 @@ a,button{color:inherit}
 
 /* Icono libro de la carta en el botón de portada */
 .cta-alt .cta-ico svg{width:32px;height:32px}
+
+/* Ruleta: botón en espera (3 días entre tiradas) */
+#rSpin.cool:disabled{opacity:.72}
+
+/* =====================================================================
+   MÓVIL (DIC 2026): cubo sobre el título, botón Menú junto al sello,
+   botones Ver carta / Cómo llegar destacados. Solo max-width:860px.
+   ===================================================================== */
+@media (max-width:860px){
+/* Portada: sello arriba, botón Menú a su lado, cubo 3D entre ambos y el título */
+.hero-side{top:8px}
+.hero-main{padding-top:calc(110px + min(42vw,210px))}
+.cube-btn{left:calc(var(--pad) + 106px);top:24px}
+.cube-btn span{position:relative;opacity:1}
+.cube-btn::before,.cube-btn::after{content:"";position:absolute;pointer-events:none;transition:opacity .35s}
+.cube-btn::before{inset:0;border-radius:18px;background:rgba(25,26,28,.6);border:1px solid rgba(229,198,165,.2)}
+.cube-btn::after{left:50%;top:15px;width:22px;height:16px;margin-left:-11px;background:linear-gradient(var(--crema),var(--crema)) 0 0/100% 2.5px no-repeat,linear-gradient(var(--crema),var(--crema)) 0 50%/100% 2.5px no-repeat,linear-gradient(var(--crema),var(--crema)) 0 100%/100% 2.5px no-repeat}
+.cube-btn.near::before,.cube-btn.near::after,.cube-btn.docked::before,.cube-btn.docked::after,.cube-btn:has(img)::before,.cube-btn:has(img)::after{opacity:0}
+
+/* Locales: Ver carta y Cómo llegar, botones llenos con icono en círculo (Reservar sigue mandando) */
+.loc{--lc-bg:#fbeee0;--lc-ink:#102a75;--lc-ico-bg:#102a75;--lc-ico-ink:#f7d46c;--lc-glow:rgba(8,20,70,.35)}
+.loc-fusion{--lc-bg:#3a0a0a;--lc-ink:#fff;--lc-ico-bg:linear-gradient(140deg,#ff4a3d,#c41a1a);--lc-ico-ink:#fff;--lc-glow:rgba(40,0,0,.4)}
+.loc-font{--lc-bg:#fff4d2;--lc-ink:#3a2a0a;--lc-ico-bg:#3a2a0a;--lc-ico-ink:#ffd66b;--lc-glow:rgba(58,42,10,.3)}
+.lc-act,.loc-font .lc-act{position:relative;overflow:hidden;isolation:isolate;justify-content:flex-start;gap:9px;height:54px;padding:0 14px 0 7px;border-radius:999px;font-size:14.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;color:var(--lc-ink);background:var(--lc-bg);border:0;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.14),0 10px 22px -6px var(--lc-glow)}
+.lc-act svg{width:40px;height:40px;padding:10px;box-sizing:border-box;border-radius:50%;background:var(--lc-ico-bg);color:var(--lc-ico-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 8px rgba(0,0,0,.2)}
+.lc-act span{flex:1;text-align:center}
+.lc-act::after{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);transform:skewX(-20deg);animation:lcshine 5.2s ease-in-out 1.4s infinite;pointer-events:none}
+.loc-fusion .lc-act::after{background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent)}
+.lc-act:hover,.loc-font .lc-act:hover{color:var(--lc-ink);background:var(--lc-bg);translate:none}
+.lc-act:active{scale:.97}
+}
+@keyframes lcshine{0%,55%{left:-60%}100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.lc-act::after{animation:none;opacity:0}}
+@media (max-width:359px){
+.hero-seal{width:80px}
+.cube-btn{width:56px;height:56px;left:calc(var(--pad) + 88px);top:20px}
+.cube-btn::after{top:12px}
+}
