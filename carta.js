@@ -18,13 +18,23 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* ---------- idiomas */
+  // Banderas en SVG (círculo de 60×60)
+  const FLAG = {
+    es: '<rect width="60" height="60" fill="#c60b1e"/><rect y="15" width="60" height="30" fill="#ffc400"/>',
+    en: '<rect width="60" height="60" fill="#012169"/><path d="M0 0l60 60M60 0 0 60" stroke="#fff" stroke-width="12"/><path d="M0 0l60 60M60 0 0 60" stroke="#c8102e" stroke-width="4"/><path d="M30 0v60M0 30h60" stroke="#fff" stroke-width="18"/><path d="M30 0v60M0 30h60" stroke="#c8102e" stroke-width="10"/>',
+    ca: '<rect width="60" height="60" fill="#fcdd09"/>' + [1, 3, 5, 7].map((i) => `<rect y="${i * 60 / 9}" width="60" height="${60 / 9}" fill="#da121a"/>`).join(''),
+    fr: '<rect width="60" height="60" fill="#fff"/><rect width="20" height="60" fill="#0055a4"/><rect x="40" width="20" height="60" fill="#ef4135"/>',
+    de: '<rect width="60" height="20" fill="#000"/><rect y="20" width="60" height="20" fill="#dd0000"/><rect y="40" width="60" height="20" fill="#ffce00"/>',
+    it: '<rect width="60" height="60" fill="#fff"/><rect width="20" height="60" fill="#009246"/><rect x="40" width="20" height="60" fill="#ce2b37"/>',
+  };
+  const flag = (id) => `<svg class="flag" viewBox="0 0 60 60" aria-hidden="true"><defs><clipPath id="fc-${id}"><circle cx="30" cy="30" r="30"/></clipPath></defs><g clip-path="url(#fc-${id})">${FLAG[id]}</g></svg>`;
   const LANGS = [
-    { id: 'es', code: 'ES', name: 'Español' },
-    { id: 'en', code: 'EN', name: 'English' },
-    { id: 'ca', code: 'CA', name: 'Català' },
-    { id: 'fr', code: 'FR', name: 'Français' },
-    { id: 'de', code: 'DE', name: 'Deutsch' },
-    { id: 'it', code: 'IT', name: 'Italiano' },
+    { id: 'es', code: 'ES', name: 'Español', hi: 'Elige tu idioma' },
+    { id: 'en', code: 'EN', name: 'English', hi: 'Choose your language' },
+    { id: 'ca', code: 'CA', name: 'Català', hi: 'Tria el teu idioma' },
+    { id: 'fr', code: 'FR', name: 'Français', hi: 'Choisissez votre langue' },
+    { id: 'de', code: 'DE', name: 'Deutsch', hi: 'Wähle deine Sprache' },
+    { id: 'it', code: 'IT', name: 'Italiano', hi: 'Scegli la tua lingua' },
   ];
   let lang = store.get('cube_lang', null);
   const T = (s) => {
@@ -60,7 +70,7 @@
   const FALLBACK = { Vinos: 'carta/vino-tinto', Cervezas: 'carta/cerveza-pinta', 'Refrescos y zumos': 'carta/refresco', 'Bebidas venezolanas': 'carta/papelon-limon', Cafetería: 'carta/refresco' };
   const photo = (img) => `img/${img}.webp`;
   // Fotos de producto (carta/p/) son packshots sobre blanco: se muestran enteras, sin recortar.
-  const imgTag = (it, lazy = true, src = it.img) => `<img src="${photo(src)}" alt="" ${lazy ? 'loading="lazy"' : ''}${src.indexOf('carta/p/') === 0 ? ' class="pack"' : ''} data-fb="${photo(FALLBACK[it.grp] || 'carta/arepa-budare')}">`;
+  const imgTag = (it, lazy = true, src = it.img) => `<img src="${photo(src)}" alt="" ${lazy ? 'loading="lazy"' : ''}${it.pk && src === it.img ? ' class="pack"' : ''} data-fb="${photo(FALLBACK[it.grp] || 'carta/arepa-budare')}">`;
   document.addEventListener('error', (e) => {
     const el = e.target;
     if (el.tagName === 'IMG' && el.dataset.fb && el.src.indexOf(el.dataset.fb) < 0) el.src = el.dataset.fb;
@@ -91,7 +101,7 @@
     $$('[data-t]').forEach((el) => { el.dataset.t0 = el.dataset.t0 || el.dataset.t; el.textContent = T(el.dataset.t0); });
     $$('[data-ta]').forEach((el) => el.setAttribute('aria-label', T(el.dataset.ta)));
     $$('[data-tp]').forEach((el) => el.setAttribute('placeholder', T(el.dataset.tp)));
-    $('#langCode').textContent = (LANGS.find((l) => l.id === lang) || LANGS[0]).code;
+    $('#langBtn').innerHTML = flag((LANGS.find((l) => l.id === lang) || LANGS[0]).id);
     tabs.innerHTML = MENU.map((c) => {
       const t = THEME[c.id] || THEME.aperitivos;
       return `<button class="tab${c.id === curCat ? ' on' : ''}" data-cat="${c.id}" style="--c:${t.c};--c2:${t.c2}">${ICON[c.id] || ''}<span>${esc(T(c.name))}</span></button>`;
@@ -137,13 +147,11 @@
         shown.push(g);
         inner += `
           <section class="grp" id="g-${c.id}-${slug(g.name)}" data-cat="${c.id}">
-            <header class="banner reveal">
-              ${imgTag(g.items[0], true, g.banner || g.items[0].img).replace(' class="pack"', '')}
-              <div class="banner-txt">
-                ${g.kind ? `<p class="banner-meta"><span>${esc(T(g.kind))}</span></p>` : ''}
-                <h3>${esc(T(g.title || g.name))}</h3>
-                ${g.tip ? `<p class="banner-tip">${ICON.spark}${esc(T(g.tip))}</p>` : ''}
-              </div>
+            <header class="gh reveal">
+              ${g.kind ? `<p class="gh-kind">${esc(T(g.kind))}</p>` : ''}
+              <h3>${esc(T(g.title || g.name))}</h3>
+              ${g.tip ? `<p class="gh-tip">${ICON.spark}${esc(T(g.tip))}</p>` : ''}
+              <div class="strip">${imgTag(g.items[0], true, g.banner || g.items[0].img).replace(' class="pack"', '')}</div>
             </header>
             ${g.builder && !q && !vegOnly ? builderCta() : ''}
             <div class="cards">${its.map(card).join('')}</div>
@@ -398,20 +406,27 @@
     return p;
   };
   const bHas = (g, i) => bSel.some(([a, b]) => a === g && b === i);
+  let bStep = 0;
+  let use3d = false;
   function paintBuilder() {
     const prot = bSel.filter(([g]) => ING[g].type === 'protein').length;
-    $('#bOpts').innerHTML = ING.map((grp, g) => {
-      const chips = grp.items.map((it, i) => {
-        const on = bHas(g, i);
-        let tag = '';
-        if (grp.type === 'protein') tag = (on ? (bSel.filter(([a]) => a === g).findIndex(([, b]) => b === i) === 0) : prot === 0) ? T('Incluido') : '+' + fmt(3);
-        else if (it.add) tag = '+' + fmt(it.add);
-        else tag = T('Gratis');
-        return `<button class="chip ing${on ? ' on' : ''}" data-g="${g}" data-i="${i}" aria-pressed="${on}"><span class="sw" style="--sw:${it.c}"></span><span>${esc(T(it.n))}</span><em>${tag}</em></button>`;
-      }).join('');
-      return `<fieldset class="og"><legend>${esc(T(grp.t))}${grp.hint ? `<small class="o-need">${esc(T(grp.hint))}</small>` : ''}</legend><div class="chips">${chips}</div></fieldset>`;
+    $('#bSteps').innerHTML = ING.map((grp, g) => {
+      const n = bSel.filter(([a]) => a === g).length;
+      return `<button class="b-step${g === bStep ? ' on' : ''}" data-step="${g}" role="tab" aria-selected="${g === bStep}"><i>${g + 1}</i>${esc(T(grp.t))}${n ? `<b>${n}</b>` : ''}</button>`;
     }).join('');
+    const grp = ING[bStep];
+    const chips = grp.items.map((it, i) => {
+      const on = bHas(bStep, i);
+      let tag = '';
+      if (grp.type === 'protein') tag = (on ? (bSel.filter(([a]) => a === bStep).findIndex(([, c]) => c === i) === 0) : prot === 0) ? T('Incluido') : '+' + fmt(3);
+      else if (it.add) tag = '+' + fmt(it.add);
+      else tag = T('Gratis');
+      return `<button class="ing-card${on ? ' on' : ''}" data-g="${bStep}" data-i="${i}" aria-pressed="${on}" style="--sw:${it.c}"><span class="sw"></span><span class="in">${esc(T(it.n))}</span><em>${tag}</em><span class="tick">${CHECK}</span></button>`;
+    }).join('');
+    $('#bOpts').innerHTML = `${grp.hint ? `<p class="b-hint2">${esc(T(grp.hint))}</p>` : ''}<div class="ing-grid">${chips}</div>
+      ${bStep < ING.length - 1 ? `<button class="b-next" data-step="${bStep + 1}">${esc(T('Siguiente'))}: ${esc(T(ING[bStep + 1].t))} →</button>` : ''}`;
     $('#bTotal').textContent = fmt(bPrice());
+    $('#bPrice').textContent = fmt(bPrice());
     $('#bAdd').disabled = prot === 0;
     $('#bAdd').title = prot === 0 ? T('Elige al menos un relleno principal') : '';
     const n = bSel.length;
@@ -422,6 +437,7 @@
   let lastLayers = 0;
   function drawArepa() {
     const layers = bSel.map(([g, i]) => ING[g].items[i]);
+    if (use3d && window.Arepa3D) { window.Arepa3D.set(layers); lastLayers = layers.length; return; }
     const n = layers.length;
     const lift = Math.min(n, 9) * 9;
     const wave = (y, amp) => `M48 ${y} C 82 ${y - amp} 112 ${y + amp} 146 ${y} S 210 ${y - amp} 244 ${y} S 272 ${y + amp * 0.6} 274 ${y}`;
@@ -448,8 +464,11 @@
         <path d="M96 108c20-14 50-18 74-16" fill="none" stroke="#fff6dc" stroke-width="5" stroke-linecap="round" opacity=".7"/>
       </g></g>`;
   }
+  $('#bSteps').addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) { bStep = Number(b.dataset.step); paintBuilder(); } });
   $('#bOpts').addEventListener('click', (e) => {
-    const b = e.target.closest('.chip');
+    const nx = e.target.closest('.b-next');
+    if (nx) { bStep = Number(nx.dataset.step); paintBuilder(); const sc = builder.querySelector('.sheet-card'); sc.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); return; }
+    const b = e.target.closest('.ing-card');
     if (!b) return;
     const g = Number(b.dataset.g);
     const i = Number(b.dataset.i);
@@ -461,7 +480,7 @@
     }
     paintBuilder();
   });
-  $('#bReset').addEventListener('click', () => { bSel = []; lastLayers = 0; paintBuilder(); });
+  $('#bReset').addEventListener('click', () => { bSel = []; lastLayers = 0; bStep = 0; paintBuilder(); });
   $('#bAdd').addEventListener('click', (e) => {
     if (!bSel.some(([g]) => ING[g].type === 'protein')) return;
     addLine({ k: 'custom-arepa', name: 'Arepa personalizada', picks: bSel.map(([g, i]) => ING[g].items[i].n), unit: bPrice(), qty: 1, img: 'carta/arepa-budare' }, e.currentTarget);
@@ -474,6 +493,13 @@
     lastLayers = bSel.length;
     paintBuilder();
     openS(builder);
+    if (window.Arepa3D) {
+      window.Arepa3D.mount($('#b3d')).then((ok) => {
+        use3d = ok;
+        $('#bStage').classList.toggle('is3d', ok);
+        drawArepa();
+      });
+    }
   }
   // inclinación con el dedo o el ratón
   const tilt = $('#bTilt');
@@ -556,11 +582,21 @@
 
   /* ---------- selector de idioma */
   const langEl = $('#lang');
-  $('#langGrid').innerHTML = LANGS.map((l) => `<button class="lang-b" data-lang="${l.id}"><span class="lc">${l.code}</span><span>${l.name}</span></button>`).join('');
+  $('#langGrid').innerHTML = LANGS.map((l, i) => `<button class="lang-b" data-lang="${l.id}" style="--i:${i}" lang="${l.id}"><span class="fl">${flag(l.id)}<i class="ok">${CHECK}</i></span><span class="ln">${l.name}</span></button>`).join('');
+  // El título va rotando por los idiomas mientras se elige
+  let hiT = 0;
+  let hiI = 0;
+  function rotateHi() {
+    const h = $('#langTitle');
+    h.classList.remove('swap'); void h.offsetWidth; h.classList.add('swap');
+    h.textContent = LANGS[hiI % LANGS.length].hi;
+    hiI++;
+  }
   function openLang() {
     $$('.lang-b').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
     langEl.classList.add('open');
     langEl.setAttribute('aria-hidden', 'false');
+    hiI = 0; rotateHi(); clearInterval(hiT); if (!reduceMotion) hiT = setInterval(rotateHi, 1800);
     document.body.style.overflow = 'hidden';
     setTimeout(() => { const b = $('.lang-b.on') || $('.lang-b'); b.focus({ preventScroll: true }); }, 80);
   }
@@ -569,6 +605,7 @@
     store.set('cube_lang', id);
     langEl.classList.remove('open');
     langEl.setAttribute('aria-hidden', 'true');
+    clearInterval(hiT);
     if (!$('.sheet.open')) document.body.style.overflow = '';
     applyStatic();
     render();

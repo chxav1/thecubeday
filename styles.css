@@ -1079,3 +1079,8 @@ a,button{color:inherit}
 .loc-font .lc-act{background:#fff8e6;color:#3a2a0a;border:0}
 .loc-font .lc-act svg{background:#3a2a0a;color:#ffd76a}
 .loc-font .lc-act:hover{background:#fff;color:#3a2a0a;border:0}
+
+/* de la Font: Reservar oscuro y con contraste sobre el fondo dorado (sin dorado dentro del botón) */
+.loc-font{--res-grad:linear-gradient(135deg,#3b2a12 0%,#1f1608 55%,#120c04 100%);--res-ink:#fff;--res-ico-bg:#fff;--res-ico-ink:#2a1d05;--res-go-bg:linear-gradient(140deg,#ff5a3c,#c81d1d);--res-go-ink:#fff;--res-ring:#fff;--res-glow:rgba(18,12,4,.55)}
+.loc-font .res-txt small{color:#f3e2cf;opacity:.85}
+.loc-font .res-shine{background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent)}

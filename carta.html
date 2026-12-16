@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./carta.css?v=30">
+  <link rel="stylesheet" href="./carta.css?v=32">
 </head>
 <body>
   <!-- Fondo de selva (foto de Unsplash, provisional) -->
@@ -19,7 +19,7 @@
     <div class="bar">
       <a class="back" href="./" data-ta="Volver a la web de The Cube del Alma" aria-label="Volver a la web de The Cube del Alma"><img src="img/logo-alma-emblema.webp" alt=""></a>
       <h1 data-t="La carta">La carta</h1>
-      <button class="icon-btn lang-btn" id="langBtn" data-ta="Cambiar idioma" aria-label="Cambiar idioma"><span id="langCode">ES</span></button>
+      <button class="icon-btn lang-btn" id="langBtn" data-ta="Cambiar idioma" aria-label="Cambiar idioma"></button>
       <button class="icon-btn" id="findBtn" data-ta="Buscar y filtrar" aria-label="Buscar y filtrar" aria-expanded="false" aria-controls="find">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m20 20-4.2-4.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
         <i class="dot" id="findDot" hidden></i>
@@ -86,17 +86,21 @@
     <article class="sheet-card">
       <button class="sheet-x" data-close data-ta="Cerrar" aria-label="Cerrar"><i></i><i></i></button>
       <div class="b-stage" id="bStage">
+        <div class="b3d" id="b3d"></div>
         <div class="b-tilt" id="bTilt"><svg id="bSvg" viewBox="0 0 320 250" role="img" aria-label="Vista previa de tu arepa"></svg></div>
+        <span class="b-price" id="bPrice"></span>
         <p class="b-count" id="bCount"></p>
+        <p class="b-drag" data-t="Arrastra para girarla">Arrastra para girarla</p>
       </div>
       <div class="sheet-body">
         <p class="sheet-grp" data-t="Hecha a tu gusto">Hecha a tu gusto</p>
         <h2 class="sheet-name" id="bTitle" data-t="Crea tu propia arepa">Crea tu propia arepa</h2>
         <p class="sheet-desc" data-t="Desde 10,00 €: la arepa y un relleno principal. Añade lo que quieras.">Desde 10,00 €: la arepa y un relleno principal. Añade lo que quieras.</p>
-        <div class="opts" id="bOpts"></div>
+        <div class="b-steps" id="bSteps" role="tablist"></div>
+        <div class="b-opts" id="bOpts"></div>
       </div>
       <div class="sheet-foot">
-        <button class="ghost" id="bReset" data-t="Empezar de nuevo">Empezar de nuevo</button>
+        <button class="ghost b-reset" id="bReset" data-ta="Empezar de nuevo" aria-label="Empezar de nuevo"><svg viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-70q0-17 11.5-28.5T760-800q17 0 28.5 11.5T800-760v200q0 17-11.5 28.5T760-520H560q-17 0-28.5-11.5T520-560q0-17 11.5-28.5T560-600h128q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q68 0 124.5-34.5T692-367q8-14 22.5-19.5t29.5-.5q16 5 23 21t-1 30q-41 80-117 128t-169 48Z"/></svg></button>
         <button class="add-big" id="bAdd"><span data-t="Añadir a tu mesa">Añadir a tu mesa</span><b id="bTotal"></b></button>
       </div>
     </article>
@@ -134,16 +138,17 @@
   <div class="lang" id="lang" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="langTitle">
     <div class="lang-card">
       <img src="img/logo-alma-emblema.webp" alt="">
+      <p class="lang-hello">The Cube del Alma</p>
       <h2 id="langTitle">Elige tu idioma</h2>
-      <p class="lang-sub">Choose your language · Tria el teu idioma</p>
       <div class="lang-grid" id="langGrid"></div>
     </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./menu.js?v=30"></script>
-  <script src="./carta-i18n.js?v=30"></script>
-  <script src="./carta.js?v=30"></script>
+  <script src="./menu.js?v=32"></script>
+  <script src="./carta-i18n.js?v=32"></script>
+  <script src="./arepa3d.js?v=32"></script>
+  <script src="./carta.js?v=32"></script>
 </body>
 </html>
