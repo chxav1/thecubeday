@@ -417,3 +417,56 @@ a{color:inherit}
 .sheet-card > *{flex-shrink:0}
 .builder .b-reset{width:54px;max-width:none;padding:0;display:grid;place-items:center}
 .builder .b-reset svg{width:24px;height:24px}
+
+/* Pestañas: icono relleno en círculo de color, sin cajas */
+.tabs{gap:4px;margin-top:6px}
+.tab{flex-direction:column;gap:4px;height:auto;padding:4px 0 2px;border:0;border-radius:0;background:none;box-shadow:none;font-family:var(--text);font-weight:800;font-size:12px;letter-spacing:0;color:rgba(251,238,224,.75)}
+.tab svg{width:24px;height:24px;color:var(--c)}
+.tab::before{content:none}
+.tab .tic{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:color-mix(in srgb,var(--c) 18%,rgba(6,24,14,.6));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent);transition:background .35s,box-shadow .35s,transform .45s var(--ease)}
+.tab.on{background:none;color:#fff;box-shadow:none}
+.tab.on .tic{background:linear-gradient(140deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 45%,var(--c2));box-shadow:0 0 0 3px rgba(255,255,255,.9),0 10px 22px -6px var(--c);transform:translateY(-2px) scale(1.06)}
+.tab.on svg{color:#fff}
+.tab:active .tic{transform:scale(.92)}
+@media (min-width:720px){.tab{flex-direction:column;height:auto;font-size:13px}.tab .tic{width:52px;height:52px}}
+/* Mismo fondo para todas las bebidas: sin degradado de color tras latas y botellas */
+.ph:has(img.pack),.sheet-media:has(img.pack){background:linear-gradient(180deg,#fffaf3,#f3e6d4)}
+
+/* Tira de sabores en la tarjeta */
+.flv{display:flex;align-items:center;margin-top:2px}
+.ft-i{display:grid;place-items:center;width:34px;height:34px;margin-right:-8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--papel),0 4px 8px rgba(0,0,0,.18);overflow:hidden}
+.ft-i img{width:100%;height:100%;object-fit:cover}
+.ft-i.pk img{object-fit:contain;padding:3px}
+.ft-more{display:grid;place-items:center;height:34px;min-width:34px;padding:0 8px;margin-left:4px;border-radius:999px;background:color-mix(in srgb,var(--c) 15%,#fff);color:var(--c2);font-weight:900;font-size:12px;position:relative;z-index:1;margin-left:12px}
+/* Opciones con foto en la hoja */
+.chip.has-img{padding:5px 13px 5px 5px}
+.cimg{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:11px;background:#fff;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(96,59,42,.12)}
+.cimg img{width:100%;height:100%;object-fit:cover}
+.cimg.pk img{object-fit:contain;padding:3px}
+.chip.has-img.on .cimg{box-shadow:0 0 0 2px var(--c)}
+
+/* Tu mesa */
+.mesa .sheet-card{background:linear-gradient(180deg,#fffaf3,var(--papel))}
+.mesa .sheet-name{display:flex;align-items:center;gap:10px}
+.mesa .sheet-name::before{content:"";width:40px;height:40px;flex:none;border-radius:14px;background:linear-gradient(135deg,#ff8a00,#e8262b) center/22px no-repeat;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 9h16l-1.5 11h-13zM8 9V7a4 4 0 0 1 8 0v2' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E"),linear-gradient(135deg,#ff8a00,#e8262b);box-shadow:0 8px 18px -8px #e8262b}
+.mesa-list{gap:10px;margin-top:16px}
+.mesa-list li{position:relative;align-items:center;gap:12px;padding:10px 10px 10px 10px;border-radius:20px;background:#fff;box-shadow:0 8px 20px -14px rgba(60,30,15,.6),inset 0 0 0 1px rgba(96,59,42,.08);animation:mesain .35s var(--ease) both}
+@keyframes mesain{from{opacity:0;transform:translateY(8px)}}
+.mesa-list img{width:58px;height:58px;border-radius:16px}
+.mesa-list .mn{display:flex;flex-direction:column;gap:3px;font-family:var(--disp);font-weight:800;font-size:14.5px;letter-spacing:-.02em}
+.mesa-list .mn small{font-family:var(--text);font-weight:700;font-size:12.5px;line-height:1.3;opacity:.65;letter-spacing:0}
+.mesa-list .mn .mp{opacity:1;font-family:var(--disp);font-size:13.5px;color:#e8262b}
+.qty{flex-direction:column-reverse;gap:2px;padding:3px;border-radius:999px;background:var(--crema)}
+.qty button{width:30px;height:30px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.08);font-size:16px}
+.qty b{font-family:var(--disp);font-size:14px;text-align:center}
+.mesa-list .mesa-empty{flex-direction:column;gap:6px;padding:28px 16px;background:none;box-shadow:none;animation:none}
+.mesa-list .mesa-empty::before{content:"";width:64px;height:64px;border-radius:50%;background:url("img/logo-alma-emblema.webp") center/cover;opacity:.9;box-shadow:0 0 0 4px #fff,0 10px 20px rgba(0,0,0,.15)}
+.mesa-total{position:sticky;bottom:0;margin:18px -20px 0;padding:16px 20px;background:var(--noche);color:#fff;border-radius:22px 22px 0 0;align-items:center}
+.mesa-total span{font-weight:700;opacity:.8}
+.mesa-total b{font-size:26px;color:#ffd166}
+.mesa .sheet-row{justify-content:center}
+.mesa .ghost{border-color:rgba(232,38,43,.35);color:#c81d1d}
+/* Foto recortada del ingrediente dentro del círculo (si falta, queda el color) */
+.ing-card .sw{position:relative;width:46px;height:46px;overflow:visible}
+.ing-card .sw img{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);object-fit:contain;filter:drop-shadow(0 4px 5px rgba(0,0,0,.25))}
+.ing-card .sw:has(img){background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--sw) 25%,#fff),#fff 70%);box-shadow:none}

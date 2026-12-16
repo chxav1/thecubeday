@@ -48,10 +48,10 @@
   /* ---------- iconos (Material Symbols, Google, licencia Apache 2.0) */
   const mi = (d) => `<svg viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
   const ICON = {
-    bebidas: mi('M440-200v-200L138-740q-8-8-13-18.5t-5-21.5q0-26 18-43t44-17h596q26 0 44 17t18 43q0 11-5 21.5T822-740L520-400v200h160q17 0 28.5 11.5T720-160q0 17-11.5 28.5T680-120H280q-17 0-28.5-11.5T240-160q0-17 11.5-28.5T280-200h160ZM298-680h364l72-80H226l72 80Zm182 204 111-124H369l111 124Zm0 0Z'),
-    aperitivos: mi('M251.5-51.5Q240-63 240-80v-320h-80q-42 0-71-29t-29-71q0-42 29-71t71-29h80v-40h-80q-42 0-71-29t-29-71q0-42 29-71t71-29h80v-40q0-17 11.5-28.5T280-920q17 0 28.5 11.5T320-880v40h80q42 0 71 29t29 71q0 42-29 71t-71 29h-80v40h80q42 0 71 29t29 71q0 42-29 71t-71 29h-80v320q0 17-11.5 28.5T280-40q-17 0-28.5-11.5ZM160-480h240q8 0 14-6t6-14q0-8-6-14t-14-6H160q-8 0-14 6t-6 14q0 8 6 14t14 6Zm0-240h240q8 0 14-6t6-14q0-8-6-14t-14-6H160q-8 0-14 6t-6 14q0 8 6 14t14 6Zm520 600v-286q-53-14-86.5-56.5T560-560v-320q0-17 11.5-28.5T600-920h240q17 0 28.5 11.5T880-880v320q0 55-33.5 97.5T760-406v286h40q17 0 28.5 11.5T840-80q0 17-11.5 28.5T800-40H640q-17 0-28.5-11.5T600-80q0-17 11.5-28.5T640-120h40Zm96.5-383.5Q800-527 800-560v-80H640v80q0 33 23.5 56.5T720-480q33 0 56.5-23.5ZM640-720h160v-120H640v120ZM140-480v-40 40Zm0-240v-40 40Zm580 80Z'),
+    bebidas: mi('M440-200v-200L138-740q-8-8-13-18.5t-5-21.5q0-26 18-43t44-17h596q26 0 44 17t18 43q0 11-5 21.5T822-740L520-400v200h160q17 0 28.5 11.5T720-160q0 17-11.5 28.5T680-120H280q-17 0-28.5-11.5T240-160q0-17 11.5-28.5T280-200h160ZM298-680h364l72-80H226l72 80Z'),
+    aperitivos: mi('M251.5-51.5Q240-63 240-80v-320h-80q-42 0-71-29t-29-71q0-42 29-71t71-29h80v-40h-80q-42 0-71-29t-29-71q0-42 29-71t71-29h80v-40q0-17 11.5-28.5T280-920q17 0 28.5 11.5T320-880v40h80q42 0 71 29t29 71q0 42-29 71t-71 29h-80v40h80q42 0 71 29t29 71q0 42-29 71t-71 29h-80v320q0 17-11.5 28.5T280-40q-17 0-28.5-11.5ZM680-120v-286q-53-14-86.5-56.5T560-560v-320q0-17 11.5-28.5T600-920h240q17 0 28.5 11.5T880-880v320q0 55-33.5 97.5T760-406v286h40q17 0 28.5 11.5T840-80q0 17-11.5 28.5T800-40H640q-17 0-28.5-11.5T600-80q0-17 11.5-28.5T640-120h40Zm-40-600h160v-120H640v120Z'),
     arepas: mi('M280-600v-240q0-17 11.5-28.5T320-880q17 0 28.5 11.5T360-840v240h40v-240q0-17 11.5-28.5T440-880q17 0 28.5 11.5T480-840v240q0 56-34.5 98T360-446v326q0 17-11.5 28.5T320-80q-17 0-28.5-11.5T280-120v-326q-51-14-85.5-56T160-600v-240q0-17 11.5-28.5T200-880q17 0 28.5 11.5T240-840v240h40Zm400 200h-80q-17 0-28.5-11.5T560-440v-240q0-70 51.5-135T718-880q18 0 30 14t12 33v713q0 17-11.5 28.5T720-80q-17 0-28.5-11.5T680-120v-280Z'),
-    postres: mi('M160-80q-17 0-28.5-11.5T120-120v-200q0-33 23.5-56.5T200-400v-160q0-33 23.5-56.5T280-640h160v-58q-18-12-29-29t-11-41q0-15 6-29.5t18-26.5l42-42q2-2 14-6 2 0 14 6l42 42q12 12 18 26.5t6 29.5q0 24-11 41t-29 29v58h160q33 0 56.5 23.5T760-560v160q33 0 56.5 23.5T840-320v200q0 17-11.5 28.5T800-80H160Zm120-320h400v-160H280v160Zm-80 240h560v-160H200v160Zm80-240h400-400Zm-80 240h560-560Zm560-240H200h560Z'),
+    postres: mi('M160-80q-17 0-28.5-11.5T120-120v-160q0-33 23.5-56.5T200-360h560q33 0 56.5 23.5T840-280v160q0 17-11.5 28.5T800-80H160Zm40-360v-120q0-33 23.5-56.5T280-640h160v-58q-18-12-29-29t-11-41q0-15 6-29.5t18-26.5l42-42q2-2 14-6 2 0 14 6l42 42q12 12 18 26.5t6 29.5q0 24-11 41t-29 29v58h160q33 0 56.5 23.5T760-560v120H200Z'),
     student: mi('M242-249q-20-11-31-29.5T200-320v-192l-96-53q-11-6-16-15t-5-20q0-11 5-20t16-15l338-184q9-5 18.5-7.5T480-829q10 0 19.5 2.5T518-819l381 208q10 5 15.5 14.5T920-576v256q0 17-11.5 28.5T880-280q-17 0-28.5-11.5T840-320v-236l-80 44v192q0 23-11 41.5T718-249L518-141q-9 5-18.5 7.5T480-131q-10 0-19.5-2.5T442-141L242-249Zm238-203 274-148-274-148-274 148 274 148Zm0 241 200-108v-151l-161 89q-9 5-19 7.5t-20 2.5q-10 0-20-2.5t-19-7.5l-161-89v151l200 108Zm0-241Zm0 121Zm0 0Z'),
     worker: mi('M160-120q-33 0-56.5-23.5T80-200v-440q0-33 23.5-56.5T160-720h160v-80q0-33 23.5-56.5T400-880h160q33 0 56.5 23.5T640-800v80h160q33 0 56.5 23.5T880-640v440q0 33-23.5 56.5T800-120H160Zm0-80h640v-440H160v440Zm240-520h160v-80H400v80ZM160-200v-440 440Z'),
     spark: mi('m706-706-70-32q-6-3-8.5-8t-2.5-10q0-5 2.5-10t8.5-8l70-32 32-70q3-6 8-9t10-3q5 0 10 3t8 9l32 70 70 32q6 3 9 8t3 10q0 5-3 10t-9 8l-70 32-32 70q-3 6-8 8.5t-10 2.5q-5 0-10-2.5t-8-8.5l-32-70ZM260-380l-160-73q-9-4-13-11.5T83-480q0-8 4-15.5t13-11.5l160-73 73-160q4-9 11.5-13t15.5-4q8 0 15.5 4t11.5 13l73 160 160 73q9 4 13 11.5t4 15.5q0 8-4 15.5T620-453l-160 73-73 160q-4 9-11.5 13t-15.5 4q-8 0-15.5-4T333-220l-73-160Zm100 26 40-86 86-40-86-40-40-86-40 86-86 40 86 40 40 86Zm350 204-70-32q-6-3-9-8t-3-10q0-5 3-10t9-8l70-32 32-70q3-6 8-9t10-3q5 0 10 3t8 9l32 70 70 32q6 3 9 8t3 10q0 5-3 10t-9 8l-70 32-32 70q-3 6-8 9t-10 3q-5 0-10-3t-8-9l-32-70ZM360-480Z'),
@@ -104,13 +104,22 @@
     $('#langBtn').innerHTML = flag((LANGS.find((l) => l.id === lang) || LANGS[0]).id);
     tabs.innerHTML = MENU.map((c) => {
       const t = THEME[c.id] || THEME.aperitivos;
-      return `<button class="tab${c.id === curCat ? ' on' : ''}" data-cat="${c.id}" style="--c:${t.c};--c2:${t.c2}">${ICON[c.id] || ''}<span>${esc(T(c.name))}</span></button>`;
+      return `<button class="tab${c.id === curCat ? ' on' : ''}" data-cat="${c.id}" style="--c:${t.c};--c2:${t.c2}"><span class="tic">${ICON[c.id] || ''}</span><span>${esc(T(c.name))}</span></button>`;
     }).join('');
     $('#icoStudent').innerHTML = ICON.student;
     $('#icoWorker').innerHTML = ICON.worker;
   }
 
   /* ---------- pintar la carta */
+  // Tira con la foto de cada sabor (refrescos, cervezas, cafés…)
+  const flavorStrip = (it) => {
+    const o = (it.opts || [])[0];
+    if (!o || !o.choices.some((c) => c.img)) return '';
+    const max = 5;
+    const thumbs = o.choices.slice(0, max).map((c) => `<span class="ft-i${c.pk ? ' pk' : ''}" title="${esc(T(c.n))}"><img src="${photo(c.img)}" alt="" loading="lazy"></span>`).join('');
+    const more = o.choices.length > max ? `<span class="ft-more">+${o.choices.length - max}</span>` : '';
+    return `<p class="flv" aria-label="${esc(T(o.t))}">${thumbs}${more}</p>`;
+  };
   const card = (it, k) => {
     const pr = priceRange(it);
     const price = pr.from != null ? `<b class="pr">${pr.varies ? `<small>${esc(T('desde'))}</small> ` : ''}${fmt(pr.from)}</b>` : '';
@@ -120,7 +129,7 @@
       <div class="bd">
         <h4>${esc(T(it.n))}</h4>
         ${it.d ? `<p class="ds">${esc(T(it.d))}</p>` : ''}
-        ${it.opts ? `<p class="custom">${ICON.spark}<span>${esc(T(it.opts[0].t))}</span></p>` : ''}
+        ${flavorStrip(it) || (it.opts ? `<p class="custom">${ICON.spark}<span>${esc(T(it.opts[0].t))}</span></p>` : '')}
         <div class="ft">${price}<button class="add" data-add="${it.k}" aria-label="${esc(T('Añadir a tu mesa'))}: ${esc(T(it.n))}">${PLUS}</button></div>
       </div>
     </article>`;
@@ -255,6 +264,7 @@
   /* ---------- hojas (detalle, creador, menús, mesa) */
   let lastFocus = null;
   function openS(el) {
+    if (!el.classList.contains('open')) history.pushState({ cubeSheet: el.id }, '');
     lastFocus = document.activeElement;
     el.classList.add('open');
     el.setAttribute('aria-hidden', 'false');
@@ -262,14 +272,19 @@
     const f = el.querySelector('.sheet-x, button');
     if (f) setTimeout(() => f.focus({ preventScroll: true }), 60);
   }
-  function closeS(el) {
+  function closeS(el, fromPop) {
+    if (!el.classList.contains('open')) return;
+    if (!fromPop && history.state && history.state.cubeSheet === el.id) { history.back(); return; }
     el.classList.remove('open');
     el.setAttribute('aria-hidden', 'true');
     if (!$('.sheet.open, .lang.open')) document.body.style.overflow = '';
     if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
   }
   $$('[data-close]').forEach((b) => b.addEventListener('click', () => closeS(b.closest('.sheet'))));
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') $$('.sheet.open').forEach(closeS); });
+  const openSheets = () => [...document.querySelectorAll('.sheet.open')];
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') { const o = openSheets(); if (o.length) closeS(o[o.length - 1]); } });
+  // Botón o gesto de "atrás" del móvil: cierra la hoja abierta en vez de salir de la carta
+  addEventListener('popstate', () => { const o = openSheets(); if (o.length) closeS(o[o.length - 1], true); });
 
   let toastT;
   function toast(m) {
@@ -292,7 +307,8 @@
       let tag = '';
       if (o.type === 'one' && c.p != null && c.p !== base) tag = fmt(c.p);
       if (isMany && c.add) tag = '+' + fmt(c.add);
-      return `<button class="chip${on ? ' on' : ''}" data-g="${gi}" data-c="${ci}" aria-pressed="${on}">${isMany || isPick ? `<span class="box">${CHECK}</span>` : '<span class="dotr"></span>'}<span>${esc(T(c.n))}</span>${tag ? `<em>${tag}</em>` : ''}</button>`;
+      const lead = c.img ? `<span class="cimg${c.pk ? ' pk' : ''}"><img src="${photo(c.img)}" alt="" loading="lazy"></span>` : (isMany || isPick ? `<span class="box">${CHECK}</span>` : '<span class="dotr"></span>');
+      return `<button class="chip${c.img ? ' has-img' : ''}${on ? ' on' : ''}" data-g="${gi}" data-c="${ci}" aria-pressed="${on}">${lead}<span>${esc(T(c.n))}</span>${tag ? `<em>${tag}</em>` : ''}</button>`;
     }).join('');
     return `<fieldset class="og" data-type="${o.type}"><legend>${esc(T(o.t))}${need}</legend><div class="chips">${chips}</div></fieldset>`;
   }
@@ -344,7 +360,11 @@
     const ci = Number(b.dataset.c);
     const o = cur.it.opts[gi];
     const s = cur.sel[gi];
-    if (o.type === 'one') cur.sel[gi] = (s[0] === ci && !o.req) ? [] : [ci];
+    if (o.type === 'one') {
+      cur.sel[gi] = (s[0] === ci && !o.req) ? [] : [ci];
+      const c = o.choices[ci];
+      if (c.img) document.getElementById('shMedia').innerHTML = imgTag({ img: c.img, pk: c.pk, grp: cur.it.grp }, false);
+    }
     else if (s.includes(ci)) cur.sel[gi] = s.filter((x) => x !== ci);
     else if (o.type === 'pick' && s.length >= o.n) { cur.sel[gi] = [...s.slice(1), ci]; }
     else cur.sel[gi] = [...s, ci];
@@ -397,6 +417,9 @@
       ['Mayonesa de la casa', '#fff3c4'], ['Salsa brava', '#e8501a'], ['Mayo de limón', '#f6f0a0'], ['Salsa picante', '#c62828'], ['Guasacaca', '#7cb342'],
     ].map(([n, c]) => ({ n, c, add: 0 })) },
   ];
+  // Foto recortada de cada ingrediente: img/carta/ing/<clave>.webp
+  const ING_KEY = { 'Heura (vegana)': 'heura', 'Mayonesa de la casa': 'mayonesa', 'Mayo de limón': 'mayo-limon' };
+  const ingKey = (n) => ING_KEY[n] || slug(n);
   const builder = $('#builder');
   let bSel = []; // lista ordenada de [grupo, índice]
   const bPrice = () => {
@@ -421,7 +444,7 @@
       if (grp.type === 'protein') tag = (on ? (bSel.filter(([a]) => a === bStep).findIndex(([, c]) => c === i) === 0) : prot === 0) ? T('Incluido') : '+' + fmt(3);
       else if (it.add) tag = '+' + fmt(it.add);
       else tag = T('Gratis');
-      return `<button class="ing-card${on ? ' on' : ''}" data-g="${bStep}" data-i="${i}" aria-pressed="${on}" style="--sw:${it.c}"><span class="sw"></span><span class="in">${esc(T(it.n))}</span><em>${tag}</em><span class="tick">${CHECK}</span></button>`;
+      return `<button class="ing-card${on ? ' on' : ''}" data-g="${bStep}" data-i="${i}" aria-pressed="${on}" style="--sw:${it.c}"><span class="sw"><img src="img/carta/ing/${ingKey(it.n)}.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="in">${esc(T(it.n))}</span><em>${tag}</em><span class="tick">${CHECK}</span></button>`;
     }).join('');
     $('#bOpts').innerHTML = `${grp.hint ? `<p class="b-hint2">${esc(T(grp.hint))}</p>` : ''}<div class="ing-grid">${chips}</div>
       ${bStep < ING.length - 1 ? `<button class="b-next" data-step="${bStep + 1}">${esc(T('Siguiente'))}: ${esc(T(ING[bStep + 1].t))} →</button>` : ''}`;
