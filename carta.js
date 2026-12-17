@@ -430,7 +430,6 @@
   };
   const bHas = (g, i) => bSel.some(([a, b]) => a === g && b === i);
   let bStep = 0;
-  let use3d = false;
   function paintBuilder() {
     const prot = bSel.filter(([g]) => ING[g].type === 'protein').length;
     $('#bSteps').innerHTML = ING.map((grp, g) => {
@@ -456,36 +455,37 @@
     $('#bCount').textContent = n ? `${n} ${T(n === 1 ? 'ingrediente' : 'ingredientes')}` : T('Elige tu relleno principal para empezar');
     drawArepa();
   }
-  // Vista previa: arepa abierta en capas, con inclinación 3D
+  // Vista previa en 2D: la arepa en su plato, vista desde arriba, y cada ingrediente elegido
+  // aparece a su alrededor como en un bodegón (foto redonda), en el orden en que se eligió.
   let lastLayers = 0;
   function drawArepa() {
     const layers = bSel.map(([g, i]) => ING[g].items[i]);
-    if (use3d && window.Arepa3D) { window.Arepa3D.set(layers); lastLayers = layers.length; return; }
+    const ring = $('#bPile');
+    const old = new Map([...ring.children].map((el) => [el.dataset.n, el]));
     const n = layers.length;
-    const lift = Math.min(n, 9) * 9;
-    const wave = (y, amp) => `M48 ${y} C 82 ${y - amp} 112 ${y + amp} 146 ${y} S 210 ${y - amp} 244 ${y} S 272 ${y + amp * 0.6} 274 ${y}`;
-    const fill = layers.map((ing, k) => {
-      const y = 166 - k * 9;
-      const fresh = k >= lastLayers ? ' fresh' : '';
-      const dots = [70, 110, 150, 190, 230].map((x, j) => `<circle cx="${x + (k % 2) * 12}" cy="${y - 2 + (j % 2) * 3}" r="2.6" fill="rgba(0,0,0,.18)"/>`).join('');
-      return `<g class="layer${fresh}" style="animation-delay:${(k - lastLayers) * 60}ms"><path d="${wave(y, 7)} L 274 ${y + 12} C 210 ${y + 20} 112 ${y + 4} 48 ${y + 12} Z" fill="${ing.c}" stroke="rgba(60,30,15,.35)" stroke-width="1.5"/>${dots}</g>`;
-    }).join('');
+    const size = n > 10 ? 44 : n > 7 ? 50 : 58;
+    layers.forEach((ing, idx) => {
+      let el = old.get(ing.n);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'pi drop';
+        el.dataset.n = ing.n;
+        el.style.setProperty('--sw', ing.c);
+        el.innerHTML = `<img src="img/carta/ing/${ingKey(ing.n)}.webp" alt="" onerror="this.remove()">`;
+        ring.appendChild(el);
+      }
+      old.delete(ing.n);
+      // reparto en elipse alrededor del plato, empezando arriba a la izquierda
+      const ang = (-150 + (360 / Math.max(n, 6)) * idx) * Math.PI / 180;
+      const st = $('#bStage');
+      const rx = Math.min(st.clientWidth * 0.36, 170), ry = st.clientHeight * 0.29;
+      el.style.setProperty('--x', `${Math.round(Math.cos(ang) * rx)}px`);
+      el.style.setProperty('--y', `${Math.round(Math.sin(ang) * ry)}px`);
+      el.style.setProperty('--d', `${size}px`);
+    });
+    old.forEach((el) => { el.classList.add('out'); setTimeout(() => el.remove(), 260); });
+    $('#bStage').classList.toggle('empty', !n);
     lastLayers = n;
-    $('#bSvg').innerHTML = `
-      <defs>
-        <radialGradient id="aT" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffe3a6"/><stop offset=".7" stop-color="#f2c06a"/><stop offset="1" stop-color="#d9993f"/></radialGradient>
-        <linearGradient id="aS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8ad55"/><stop offset="1" stop-color="#b9772c"/></linearGradient>
-      </defs>
-      <ellipse cx="160" cy="226" rx="150" ry="18" fill="rgba(0,0,0,.35)"/>
-      <ellipse cx="160" cy="214" rx="146" ry="28" fill="#fbeee0" stroke="#3e1f1f" stroke-width="4"/>
-      <g><path d="M46 188a114 30 0 0 0 228 0v-14H46Z" fill="url(#aS)" stroke="#3e1f1f" stroke-width="4" stroke-linejoin="round"/><ellipse cx="160" cy="174" rx="114" ry="30" fill="#f6d08a" stroke="#3e1f1f" stroke-width="4"/></g>
-      ${fill}
-      <g class="lid" style="transform:translateY(${-lift}px)"><g transform="rotate(-6 160 120)">
-        <path d="M46 132a114 28 0 0 0 228 0v-10H46Z" fill="url(#aS)" stroke="#3e1f1f" stroke-width="4" stroke-linejoin="round"/>
-        <ellipse cx="160" cy="120" rx="114" ry="32" fill="url(#aT)" stroke="#3e1f1f" stroke-width="4"/>
-        <g fill="#a0622d" opacity=".85"><circle cx="118" cy="112" r="5"/><circle cx="156" cy="100" r="4"/><circle cx="198" cy="110" r="5"/><circle cx="180" cy="132" r="4"/><circle cx="136" cy="132" r="3.5"/></g>
-        <path d="M96 108c20-14 50-18 74-16" fill="none" stroke="#fff6dc" stroke-width="5" stroke-linecap="round" opacity=".7"/>
-      </g></g>`;
   }
   $('#bSteps').addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) { bStep = Number(b.dataset.step); paintBuilder(); } });
   $('#bOpts').addEventListener('click', (e) => {
@@ -516,24 +516,7 @@
     lastLayers = bSel.length;
     paintBuilder();
     openS(builder);
-    if (window.Arepa3D) {
-      window.Arepa3D.mount($('#b3d')).then((ok) => {
-        use3d = ok;
-        $('#bStage').classList.toggle('is3d', ok);
-        drawArepa();
-      });
-    }
   }
-  // inclinación con el dedo o el ratón
-  const tilt = $('#bTilt');
-  $('#bStage').addEventListener('pointermove', (e) => {
-    if (reduceMotion) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
-    tilt.style.transform = `rotateX(${18 - y * 18}deg) rotateY(${x * 26}deg)`;
-  });
-  $('#bStage').addEventListener('pointerleave', () => { tilt.style.transform = ''; });
 
   /* ---------- menú estudiante y menú trabajador: solo en persona */
   const MENUS = {
@@ -565,9 +548,23 @@
     $('#mesaCount').textContent = n;
     $('#mesaCount').hidden = !n;
     $('#mesaTotal').textContent = fmt(mesa.reduce((a, l) => a + (l.unit || 0) * l.qty, 0));
+    const TRASH = '<svg viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm120-160q17 0 28.5-11.5T440-320v-280q0-17-11.5-28.5T400-640q-17 0-28.5 11.5T360-600v280q0 17 11.5 28.5T400-280Zm160 0q17 0 28.5-11.5T600-320v-280q0-17-11.5-28.5T560-640q-17 0-28.5 11.5T520-600v280q0 17 11.5 28.5T560-280Z"/></svg>';
     $('#mesaList').innerHTML = mesa.length
-      ? mesa.map((l, i) => `<li><img src="${photo(l.img)}" alt=""><div class="mn">${esc(T(l.name))}${l.picks.length ? `<small>${esc(l.picks.map(T).join(', '))}</small>` : ''}${l.unit != null ? `<small class="mp">${fmt(l.unit * l.qty)}</small>` : ''}</div><div class="qty"><button data-q="-1" data-i="${i}" aria-label="${esc(T('Quitar uno'))}">−</button><b>${l.qty}</b><button data-q="1" data-i="${i}" aria-label="${esc(T('Añadir uno'))}">+</button></div></li>`).join('')
-      : `<li class="mesa-empty">${esc(T('Todavía no has apuntado nada. Pulsa + en cualquier plato.'))}</li>`;
+      ? mesa.map((l, i) => {
+        const title = l.picks.length === 1 && l.k.startsWith('bebidas-') ? l.picks[0] : l.name;
+        const sub = l.picks.length === 1 && l.k.startsWith('bebidas-') ? [] : l.picks;
+        return `<li>
+          <img src="${photo(l.img)}" alt="">
+          <div class="mn"><b>${esc(T(title))}</b>${sub.length ? `<small>${esc(sub.map(T).join(' · '))}</small>` : ''}${l.unit != null ? `<span class="mp">${fmt(l.unit * l.qty)}${l.qty > 1 ? ` <i>${l.qty} × ${fmt(l.unit)}</i>` : ''}</span>` : ''}</div>
+          <div class="stepper">
+            <button data-q="-1" data-i="${i}" aria-label="${esc(T(l.qty === 1 ? 'Quitar' : 'Quitar uno'))}" class="${l.qty === 1 ? 'del' : ''}">${l.qty === 1 ? TRASH : '−'}</button>
+            <b aria-live="polite">${l.qty}</b>
+            <button data-q="1" data-i="${i}" aria-label="${esc(T('Añadir uno'))}">+</button>
+          </div>
+        </li>`;
+      }).join('')
+      : `<li class="mesa-empty"><b>${esc(T('Tu mesa está vacía'))}</b><span>${esc(T('Todavía no has apuntado nada. Pulsa + en cualquier plato.'))}</span></li>`;
+    $('#mesaFoot').hidden = !mesa.length;
     store.set(MESA_KEY, mesa);
   }
   function addLine(line, from) {
