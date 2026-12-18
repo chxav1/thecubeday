@@ -15,7 +15,8 @@ Sitio estático (HTML, CSS y JS sin build), desplegado en Vercel: https://the-cu
 | `app.js` | Lógica e interacciones de la home (intro, scroll, dock, WebGL) |
 | `menu.js` | Datos de la carta: platos, precios y descripciones |
 | `rounded-box.js` | Geometría auxiliar para el cubo 3D |
-| `carta.html` / `carta.css` / `carta.js` | Página de la carta |
+| `carta.html` / `carta.css` / `carta.js` | Página de la carta: idiomas, opciones de cada plato, "Crea tu propia arepa", menú estudiante/trabajador y Tu mesa |
+| `carta-i18n.js` | Traducciones de la carta (EN, CA, FR, DE, IT). Clave = texto en español; lo que falte sale en español |
 | `vercel.json` | URLs limpias, cabeceras de caché y la ruta corta `/ruleta` (la del QR) |
 | `img/` | Fotos y logos en WebP (logos de marca: `logo-*.webp`) |
 | `img/carta/` | Fotos **provisionales** de la carta y fondo de selva (Unsplash, uso libre). Sustituir por fotos propias cuando las haya, con el mismo nombre |
@@ -25,7 +26,10 @@ Sitio estático (HTML, CSS y JS sin build), desplegado en Vercel: https://the-cu
 ## Cambiar la carta (cada mes)
 
 Todos los platos y precios están en `menu.js` (`window.MENU`): categorías → grupos → platos.
-Cada plato es `{ n: nombre, p: precio, d: descripción, img: foto en img/ sin extensión, g: icono, veg, vegan }`.
+Cada plato es `{ n: nombre, p: precio, d: descripción, img: foto en img/ sin extensión, g: icono, veg, vegan }`,
+y opcionalmente `tag` (destacado), `ch` (opciones y extras con suplemento) y `k`/`was` (los usa la portada).
+El formato completo está explicado al principio de `menu.js`. Los ingredientes y precios de "Crea tu propia arepa" están en `window.AREPA_BUILDER`, al final de `menu.js`.
+Si cambias un texto en español, cambia también su clave en `carta-i18n.js`.
 Si renombras o quitas un plato que sale destacado en la home, cambia también su nombre en `app.js`
 (busca el nombre antiguo entre comillas). Para volver a una carta anterior, recupera `menu.js` de un commit anterior.
 
