@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Reservar mesa · The Cube del Alma</title>
+  <meta name="description" content="Reserva mesa en The Cube Day, The Cube Fusion o The Cube de la Font en Tarragona.">
+  <meta name="theme-color" content="#191a1c">
+  <link rel="icon" href="/img/logo-alma-emblema.webp" type="image/webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/reservas.css?v=2">
+  <script>try{if(sessionStorage.getItem("cube_flag_in")==="1"){sessionStorage.removeItem("cube_flag_in");document.documentElement.classList.add("flag-enter")}}catch(e){}</script>
+</head>
+<body data-loc="">
+  <div class="bg-themes" aria-hidden="true">
+    <i class="bg-day"></i>
+    <i class="bg-fusion"></i>
+    <i class="bg-font"></i>
+  </div>
+
+  <div class="fx" id="fx" aria-hidden="true">
+    <i class="fx-y"></i><i class="fx-b"></i><i class="fx-r"></i>
+    <div class="fx-stars" id="fxStars"></div>
+  </div>
+
+  <a class="home" href="/" aria-label="Volver a la web de The Cube del Alma">
+    <img src="/img/logo-alma-emblema.webp" alt="">
+  </a>
+
+  <main class="page">
+    <!-- Selector de restaurante -->
+    <section class="pick" id="pick" aria-labelledby="pickTitle">
+      <header class="pick__head">
+        <p class="pick__kicker">Reservar mesa</p>
+        <h1 class="pick__title" id="pickTitle">¿Dónde<br>te esperamos?</h1>
+      </header>
+
+      <div class="pick__cards">
+        <button type="button" class="card-loc" data-loc="day">
+          <img class="card-loc__bg" src="/img/day-lamp.webp" alt="">
+          <img class="card-loc__logo" src="/img/logo-day.webp" alt="Logo The Cube Day">
+          <b>Day</b>
+          <span>C/ Castellers de Tarragona, 1</span>
+          <em>Reservar aquí</em>
+        </button>
+
+        <button type="button" class="card-loc" data-loc="fusion">
+          <img class="card-loc__bg" src="/img/fusion-bar.webp" alt="">
+          <img class="card-loc__logo" src="/img/logo-fusion.webp" alt="Logo The Cube Fusion">
+          <b>Fusion</b>
+          <span>Cócteles y happy hour</span>
+          <em>Reservar aquí</em>
+        </button>
+
+        <button type="button" class="card-loc" data-loc="font">
+          <img class="card-loc__bg" src="/img/font-in.webp" alt="">
+          <img class="card-loc__logo" src="/img/logo-font.webp" alt="Logo The Cube de la Font">
+          <b>de la Font</b>
+          <span>Bravas, mesas largas</span>
+          <em>Reservar aquí</em>
+        </button>
+      </div>
+
+      <p class="pick__alt">¿Grupo grande o duda? Llama a Day: <a href="tel:+34657063825">657 06 38 25</a></p>
+    </section>
+
+    <!-- Formulario de reserva -->
+    <section class="book" id="book" aria-labelledby="bookTitle" hidden>
+      <div class="book__head">
+        <button type="button" class="book__back" id="changeLoc">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Cambiar de restaurante
+        </button>
+
+        <div class="book__brand">
+          <img class="book__logo" id="bookLogo" src="/img/logo-day.webp" alt="">
+          <div>
+            <p class="book__kicker">Reserva mesa</p>
+            <h1 class="book__title" id="bookTitle">The Cube <span class="book__name" id="bookName">Day</span></h1>
+          </div>
+        </div>
+      </div>
+
+      <div class="book__body">
+        <form class="form" id="reservaForm" onsubmit="return false">
+          <div class="form__grid">
+            <div class="form__field form__field--full">
+              <label class="form__label" for="name">Nombre y Apellidos</label>
+              <input class="form__inpt" id="name" name="name" type="text" autocomplete="name" required>
+            </div>
+
+            <div class="form__field">
+              <label class="form__label" for="email">Email</label>
+              <input class="form__inpt" id="email" name="email" type="email" autocomplete="email" required>
+            </div>
+
+            <div class="form__field">
+              <label class="form__label" for="phone">Número de Teléfono</label>
+              <input class="form__inpt" id="phone" name="phone" type="tel" placeholder="+34 xxx xxx xxx" autocomplete="tel" required>
+            </div>
+
+            <div class="form__field">
+              <label class="form__label" for="people">Número de personas</label>
+              <input class="form__inpt" id="people" name="people" type="number" min="1" inputmode="numeric" required>
+            </div>
+
+            <div class="form__field">
+              <label class="form__label" for="date">Fecha</label>
+              <input class="form__inpt" id="date" name="date" type="date" required>
+            </div>
+
+            <div class="form__field">
+              <label class="form__label" for="hour">Hora</label>
+              <select class="form__inpt form__inpt--select" id="hour" name="hour" required>
+                <option value="" disabled selected>Seleccione una fecha antes</option>
+              </select>
+            </div>
+
+            <div class="form__field">
+              <label class="form__label" for="allergy">Alergias</label>
+              <input class="form__inpt" id="allergy" name="allergy" type="text" placeholder="(ALERGIAS)">
+            </div>
+
+            <button type="submit" class="form__btn">¡QUE APROVECHE!</button>
+          </div>
+        </form>
+
+        <aside class="book__visual">
+          <div class="book__media">
+            <img class="book__media-logo" id="bookMediaLogo" src="/img/logo-day.webp" alt="">
+            <video class="book__video" id="bookVideo" muted loop playsinline autoplay preload="metadata">
+              <source id="bookVideoSrc" src="/vid/day.mp4" type="video/mp4">
+            </video>
+          </div>
+          <p class="book__note" id="bookNote"></p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Aviso de error -->
+  <div class="error" id="error" role="alert" aria-live="assertive">
+    <p class="error__msg" id="errorMsg"></p>
+  </div>
+
+  <!-- Reserva realizada -->
+  <div class="ok" id="ok" role="dialog" aria-modal="true" aria-labelledby="okTitle" hidden>
+    <div class="ok__card">
+      <button type="button" class="ok__close" id="okClose" aria-label="Cerrar"><i></i><i></i></button>
+      <span class="ok__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <h2 class="ok__title" id="okTitle">TODO LISTO!</h2>
+      <p class="ok__text">Tu reserva se ha realizado<br>correctamente ;)</p>
+    </div>
+  </div>
+
+  <script src="/reservas.js?v=2"></script>
+</body>
+</html>

@@ -24,6 +24,7 @@ const sources = [
   ['main/blog', []],            // /blog y /blog/<post>
   ['admin', []],                // panel de Quim (/admin)
   ['cartas', ['qr-mesa']],      // qr-mesa es otro proyecto de Vercel (la carta del QR)
+  ['reservas', ['index.html']], // reservas.css y reservas.js (/reservas)
 ];
 const seen = new Map();
 for (const [dir, skip] of sources) {
@@ -37,11 +38,15 @@ for (const [dir, skip] of sources) {
     cpSync(from, join(out, name));
   }
 }
+if (existsSync(join(root, 'reservas', 'index.html'))) {
+  cpSync(join(root, 'reservas', 'index.html'), join(out, 'reservas.html'));
+  seen.set('reservas.html', 'reservas');
+}
 for (const dir of ['img', 'vid', 'qr']) {
   const from = join(root, 'assets', dir);
   if (existsSync(from)) cpSync(from, join(out, dir), { recursive: true });
 }
-for (const must of ['index.html', 'boot.js', 'app.js', 'ruleta.js', 'carta.html', 'menu.js']) {
+for (const must of ['index.html', 'boot.js', 'app.js', 'ruleta.js', 'carta.html', 'menu.js', 'reservas.html']) {
   if (!existsSync(join(out, must))) throw new Error(`build: falta ${must}`);
 }
 console.log(`build: dist/ listo (${seen.size} archivos + assets) en ${relative(process.cwd(), out) || '.'}`);
