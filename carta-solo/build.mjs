@@ -26,5 +26,7 @@ must(/\s*<a href="\.\/" data-t="Volver a la web">[^<]*<\/a>/, '', 'el enlace "Vo
 // modo solo carta: lo lee carta.js
 must(/(<script src="\.\/menu\.js)/, '<script>window.CARTA_SOLO = true;</script>\n  $1', 'el script de menu.js');
 if (/href="\.\/"|href="\/"|index\.html/.test(html)) throw new Error('build-carta: queda algún enlace a la web principal');
+// rutas absolutas para que cualquier dirección (/loquesea/otra) cargue bien la carta
+html = html.replace(/(src|href)="\.\//g, '$1="/').replace(/(src|href)="img\//g, '$1="/img/');
 writeFileSync(join(out, 'index.html'), html);
 console.log('carta-solo: dist/ listo');

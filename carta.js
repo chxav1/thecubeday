@@ -70,7 +70,7 @@
   const FALLBACK = { Vinos: 'carta/vino-tinto', Cervezas: 'carta/cerveza-pinta', 'Refrescos y zumos': 'carta/refresco', 'Bebidas venezolanas': 'carta/papelon-limon', Cafetería: 'carta/refresco' };
   // Carta del QR de mesa (carta-solo/): sin enlaces a la web ni "Crea tu propia arepa"
   const SOLO = window.CARTA_SOLO === true;
-  const photo = (img) => `img/${img}.webp`;
+  const photo = (img) => `${SOLO ? "/" : ""}img/${img}.webp`;
   // Fotos de producto (carta/p/) son packshots sobre blanco: se muestran enteras, sin recortar.
   const imgTag = (it, lazy = true, src = it.img) => `<img src="${photo(src)}" alt="" ${lazy ? 'loading="lazy"' : ''}${it.pk && src === it.img ? ' class="pack"' : ''} data-fb="${photo(FALLBACK[it.grp] || 'carta/arepa-budare')}">`;
   document.addEventListener('error', (e) => {
