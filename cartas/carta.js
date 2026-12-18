@@ -458,16 +458,17 @@
     $('#bCount').textContent = n ? `${n} ${T(n === 1 ? 'ingrediente' : 'ingredientes')}` : T('Elige tu relleno principal para empezar');
     drawArepa();
   }
-  // Vista previa en 2D: la arepa en su plato, vista desde arriba, y cada ingrediente elegido
-  // aparece a su alrededor como en un bodegón (foto redonda), en el orden en que se eligió.
+  // Vista previa: foto real de arepas vacías que pasa a una arepa rellena al elegir el relleno principal.
+  // Debajo, el nombre de tu arepa se va escribiendo y los ingredientes aparecen como fotos en fila.
   let lastLayers = 0;
+  const lista = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${T('y')} ${xs[xs.length - 1]}`);
   function drawArepa() {
-    const layers = bSel.map(([g, i]) => ING[g].items[i]);
-    const ring = $('#bPile');
-    const old = new Map([...ring.children].map((el) => [el.dataset.n, el]));
+    const layers = bSel.map(([g, i]) => ({ ...ING[g].items[i], tipo: ING[g].type }));
     const n = layers.length;
-    const size = n > 10 ? 44 : n > 7 ? 50 : 58;
-    layers.forEach((ing, idx) => {
+    const ring = $('#bPile');
+    const old = new Map([...ring.querySelectorAll('.pi')].map((el) => [el.dataset.n, el]));
+    const MAX = 7;
+    layers.slice(0, MAX).forEach((ing, idx) => {
       let el = old.get(ing.n);
       if (!el) {
         el = document.createElement('div');
@@ -475,19 +476,21 @@
         el.dataset.n = ing.n;
         el.style.setProperty('--sw', ing.c);
         el.innerHTML = `<img src="img/carta/ing/${ingKey(ing.n)}.webp" alt="" onerror="this.remove()">`;
-        ring.appendChild(el);
       }
       old.delete(ing.n);
-      // reparto en elipse alrededor del plato, empezando arriba a la izquierda
-      const ang = (-150 + (360 / Math.max(n, 6)) * idx) * Math.PI / 180;
-      const st = $('#bStage');
-      const rx = Math.min(st.clientWidth * 0.36, 170), ry = st.clientHeight * 0.29;
-      el.style.setProperty('--x', `${Math.round(Math.cos(ang) * rx)}px`);
-      el.style.setProperty('--y', `${Math.round(Math.sin(ang) * ry)}px`);
-      el.style.setProperty('--d', `${size}px`);
+      el.style.zIndex = String(20 - idx);
+      ring.appendChild(el); // mantiene el orden de elección
     });
     old.forEach((el) => { el.classList.add('out'); setTimeout(() => el.remove(), 260); });
-    $('#bStage').classList.toggle('empty', !n);
+    ring.querySelector('.b-more')?.remove();
+    if (n > MAX) ring.insertAdjacentHTML('beforeend', `<span class="b-more">+${n - MAX}</span>`);
+    const nombres = layers.map((l) => T(l.n).toLowerCase());
+    if (nombres.length) nombres[0] = nombres[0].charAt(0).toUpperCase() + nombres[0].slice(1);
+    const corto = nombres.length > 4 ? [...nombres.slice(0, 3), `${nombres.length - 3} ${T('más')}`] : nombres;
+    $('#bName').innerHTML = n ? `<small>${esc(T('Tu arepa'))}</small>${esc(lista(corto))}` : `<small>${esc(T('Tu arepa'))}</small>${esc(T('Elige tu relleno principal para empezar'))}`;
+    const stage = $('#bStage');
+    stage.classList.toggle('empty', !n);
+    stage.classList.toggle('filled', layers.some((l) => l.tipo === 'protein'));
     lastLayers = n;
   }
   $('#bSteps').addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) { bStep = Number(b.dataset.step); paintBuilder(); } });

@@ -1,0 +1,353 @@
+/*
+ * Panel de Quim · capa de datos.
+ * Dos implementaciones con la misma interfaz:
+ *   PanelData.supabase(client, config)  base de datos real (supabase/schema.sql)
+ *   PanelData.demo()                    datos de mentira en memoria (sin claves todavía o con ?demo=1)
+ *
+ * Interfaz (todas devuelven promesas salvo onTirada):
+ *   mode                         'supabase' | 'demo'
+ *   hasSession()                 true si ya hay sesión de administrador guardada
+ *   signIn(password)             entra con el email de CUBE_CONFIG.adminEmail
+ *   signOut()
+ *   onAuthLost(cb)               avisa si la sesión caduca o se cierra
+ *   getRuleta()                  { activa, dias, premios[], mensaje_pausa, updated_at }
+ *   saveRuleta(r)                guarda la fila id=1 y la devuelve
+ *   listTiradas({ desde, limit })   tiradas desde una fecha (más recientes primero)
+ *   listGanadoras({ limit })     tiradas con premio (gana = true)
+ *   buscarCodigo(codigo)         fila de la tirada o null
+ *   canjear(codigo)              { estado: 'ok' | 'ya' | 'no', row }
+ *   descanjear(codigo)           deshace un canje
+ *   onTirada(cb, onStatus)       tiempo real: cb({ type: 'INSERT' | 'UPDATE', row }); devuelve función para parar
+ *   listPosts()
+ *   savePost(post)               inserta o actualiza; devuelve la fila guardada
+ *   deletePost(post)
+ *   uploadImage(blob, path, onProgress)   sube al bucket "blog" y devuelve la URL pública
+ */
+(function () {
+  'use strict';
+
+  const SEED_PREMIOS = [
+    { t: 'Tequeños gratis', emoji: '🧀', win: 1, c: '#ff9500', f: '#191a1c', w: 8 },
+    { t: 'Sin premio', emoji: '', win: 0, c: '#191a1c', f: '#e5c6a5', w: 27 },
+    { t: 'Papelón con limón', emoji: '🍋', win: 1, c: '#fbeee0', f: '#603b2a', w: 12 },
+    { t: '10% de descuento', emoji: '💸', win: 1, c: '#603b2a', f: '#fbeee0', w: 10 },
+    { t: 'Sin premio', emoji: '', win: 0, c: '#191a1c', f: '#e5c6a5', w: 27 },
+    { t: 'Postre gratis', emoji: '🍰', win: 1, c: '#e5c6a5', f: '#191a1c', w: 6 },
+    { t: 'Maracuyito', emoji: '🍹', win: 1, c: '#e21b1b', f: '#fbeee0', w: 6 },
+    { t: 'Casi…', emoji: '⭐', win: 0, c: '#3e1f1f', f: '#ff9500', w: 4 }
+  ];
+
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  /* Errores comprensibles para Quim. err.auth = true si hay que volver a entrar. */
+  function friendly(e) {
+    if (e && e.friendly) return e;
+    const raw = (e && (e.message || e.error_description || e.msg)) || String(e || '');
+    const code = e && (e.code || e.status || e.statusCode);
+    const out = new Error(raw);
+    out.cause = e;
+    if (/failed to fetch|networkerror|network request failed|load failed|timeout/i.test(raw)) {
+      out.friendly = 'Sin conexión. Revisa internet y vuelve a intentarlo.';
+    } else if (/jwt|expired|invalid claim|not authenticated|refresh token/i.test(raw) || code === 401 || code === '401') {
+      out.friendly = 'Tu sesión ha caducado. Vuelve a entrar.';
+      out.auth = true;
+    } else if (code === '23505' || /duplicate key/i.test(raw)) {
+      out.friendly = 'Ya existe un post con esa dirección. Cambia la dirección del post.';
+    } else if (code === '42501' || /row-level security|permission denied/i.test(raw) || code === 403 || code === '403') {
+      out.friendly = 'No tienes permiso para guardar esto. Sal y vuelve a entrar.';
+      out.auth = true;
+    } else if (code === '23514' || /violates check constraint/i.test(raw)) {
+      out.friendly = 'Hay un dato que no es válido (demasiado largo o con un formato raro). Revísalo.';
+    } else if (/payload too large|exceeded the maximum/i.test(raw) || code === 413 || code === '413') {
+      out.friendly = 'La foto es demasiado grande. Prueba con otra.';
+    } else {
+      out.friendly = 'Algo ha fallado: ' + raw.slice(0, 120);
+    }
+    return out;
+  }
+
+  const POST_FIELDS = ['slug', 'titulo', 'resumen', 'cuerpo', 'portada', 'fotos', 'etiqueta', 'publicado',
+    'destacado', 'popup', 'popup_hasta', 'boton_texto', 'boton_url', 'publicado_at'];
+  const pickPost = (p) => { const o = {}; for (const k of POST_FIELDS) if (k in p) o[k] = p[k]; return o; };
+
+  /* =================================================================== */
+  /* Supabase                                                            */
+  /* =================================================================== */
+  function supabaseAdapter(sb, cfg) {
+    const unwrap = ({ data, error }) => { if (error) throw friendly(error); return data; };
+    let authLost = () => {};
+
+    sb.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT' || (!session && event !== 'INITIAL_SESSION')) authLost();
+    });
+
+    async function guard(fn) {
+      try { return await fn(); } catch (e) { throw friendly(e); }
+    }
+
+    return {
+      mode: 'supabase',
+      async hasSession() {
+        const { data } = await sb.auth.getSession();
+        return !!(data && data.session);
+      },
+      async signIn(password) {
+        const { error } = await sb.auth.signInWithPassword({ email: cfg.adminEmail, password });
+        if (error) {
+          const raw = error.message || '';
+          const e = friendly(error);
+          if (/invalid login|invalid credentials|invalid grant/i.test(raw) || error.status === 400) {
+            e.friendly = 'Esa no es la contraseña. Prueba otra vez.';
+            e.wrong = true;
+          }
+          throw e;
+        }
+        // ¿Es administrador? (fila en public.admins)
+        try {
+          const { data: u } = await sb.auth.getUser();
+          const uid = u && u.user && u.user.id;
+          const { data: rows, error: e2 } = await sb.from('admins').select('user_id').eq('user_id', uid).limit(1);
+          if (!e2 && rows && rows.length === 0) {
+            await sb.auth.signOut();
+            const e = new Error('not admin');
+            e.friendly = 'Esta cuenta no tiene permiso de administrador. Revisa supabase/schema.sql (tabla admins).';
+            throw e;
+          }
+        } catch (e) { if (e.friendly) throw e; }
+      },
+      async signOut() { await sb.auth.signOut(); },
+      onAuthLost(cb) { authLost = cb; },
+
+      getRuleta: () => guard(async () => {
+        const row = unwrap(await sb.from('ruleta').select('*').eq('id', 1).maybeSingle());
+        return row || { id: 1, activa: true, dias: 3, premios: clone(SEED_PREMIOS), mensaje_pausa: 'Volvemos pronto con premios nuevos.', updated_at: null };
+      }),
+      saveRuleta: (r) => guard(async () => {
+        const row = { id: 1, activa: !!r.activa, dias: r.dias, premios: r.premios, mensaje_pausa: r.mensaje_pausa };
+        return unwrap(await sb.from('ruleta').upsert(row).select().single());
+      }),
+
+      listTiradas: ({ desde, limit = 5000 } = {}) => guard(async () => {
+        let q = sb.from('tiradas').select('*').order('created_at', { ascending: false }).limit(limit);
+        if (desde) q = q.gte('created_at', new Date(desde).toISOString());
+        return unwrap(await q);
+      }),
+      listGanadoras: ({ limit = 200 } = {}) => guard(async () =>
+        unwrap(await sb.from('tiradas').select('*').eq('gana', true).order('created_at', { ascending: false }).limit(limit))),
+      buscarCodigo: (codigo) => guard(async () =>
+        unwrap(await sb.from('tiradas').select('*').eq('codigo', codigo).maybeSingle())),
+      canjear: (codigo) => guard(async () => {
+        const row = unwrap(await sb.from('tiradas').update({ canjeado_at: new Date().toISOString() })
+          .eq('codigo', codigo).is('canjeado_at', null).select().maybeSingle());
+        if (row) return { estado: 'ok', row };
+        const actual = unwrap(await sb.from('tiradas').select('*').eq('codigo', codigo).maybeSingle());
+        return actual ? { estado: 'ya', row: actual } : { estado: 'no', row: null };
+      }),
+      descanjear: (codigo) => guard(async () =>
+        unwrap(await sb.from('tiradas').update({ canjeado_at: null }).eq('codigo', codigo).select().maybeSingle())),
+
+      onTirada(cb, onStatus = () => {}) {
+        onStatus('connecting');
+        const ch = sb.channel('panel-tiradas')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'tiradas' }, (p) => {
+            if (p.eventType === 'INSERT' || p.eventType === 'UPDATE') cb({ type: p.eventType, row: p.new });
+          })
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') onStatus('live');
+            else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') onStatus('off');
+          });
+        return () => { sb.removeChannel(ch); };
+      },
+
+      listPosts: () => guard(async () =>
+        unwrap(await sb.from('posts').select('*').order('created_at', { ascending: false }))),
+      savePost: (p) => guard(async () => {
+        const row = pickPost(p);
+        if (p.id) return unwrap(await sb.from('posts').update(row).eq('id', p.id).select().single());
+        return unwrap(await sb.from('posts').insert(row).select().single());
+      }),
+      deletePost: (p) => guard(async () => {
+        unwrap(await sb.from('posts').delete().eq('id', p.id));
+        // Borra sus fotos del almacenamiento (si falla no pasa nada: el post ya no existe).
+        const marker = '/storage/v1/object/public/blog/';
+        const paths = [p.portada, ...(p.fotos || [])]
+          .filter((u) => typeof u === 'string' && u.includes(marker))
+          .map((u) => decodeURIComponent(u.split(marker)[1].split('?')[0]));
+        if (paths.length) { try { await sb.storage.from('blog').remove(paths); } catch (e) { /* sin importancia */ } }
+      }),
+      async uploadImage(blob, path, onProgress = () => {}) {
+        const { data } = await sb.auth.getSession();
+        const token = data && data.session && data.session.access_token;
+        if (!token) { const e = new Error('no session'); e.friendly = 'Tu sesión ha caducado. Vuelve a entrar.'; e.auth = true; throw e; }
+        const base = cfg.supabaseUrl.replace(/\/+$/, '');
+        await new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', base + '/storage/v1/object/blog/' + path.split('/').map(encodeURIComponent).join('/'));
+          xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+          xhr.setRequestHeader('apikey', cfg.supabaseKey);
+          xhr.setRequestHeader('Content-Type', blob.type || 'image/webp');
+          xhr.setRequestHeader('cache-control', 'max-age=31536000');
+          xhr.setRequestHeader('x-upsert', 'false');
+          xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) onProgress(ev.loaded / ev.total); };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) { onProgress(1); resolve(); return; }
+            let msg = xhr.statusText || 'error';
+            try { const j = JSON.parse(xhr.responseText); msg = j.message || j.error || msg; } catch (e) { /* texto plano */ }
+            reject(friendly({ message: msg, status: xhr.status }));
+          };
+          xhr.onerror = () => reject(friendly(new Error('Failed to fetch')));
+          xhr.send(blob);
+        });
+        return sb.storage.from('blog').getPublicUrl(path).data.publicUrl;
+      }
+    };
+  }
+
+  /* =================================================================== */
+  /* Demo (en memoria)                                                   */
+  /* =================================================================== */
+  function demoAdapter() {
+    const wait = (ms = 220) => new Promise((r) => setTimeout(r, ms + Math.random() * 180));
+    const ALFA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const used = new Set();
+    const newCode = () => {
+      let c;
+      do { c = 'CUBE-'; for (let i = 0; i < 5; i++) c += ALFA[Math.floor(Math.random() * ALFA.length)]; } while (used.has(c));
+      used.add(c);
+      return c;
+    };
+    const pick = (premios) => {
+      const total = premios.reduce((s, p) => s + Math.max(+p.w || 0, 0), 0);
+      let r = Math.random() * total;
+      for (const p of premios) { r -= Math.max(+p.w || 0, 0); if (r < 0) return p; }
+      return premios[premios.length - 1];
+    };
+
+    const ruleta = { id: 1, activa: true, dias: 3, premios: clone(SEED_PREMIOS), mensaje_pausa: 'Volvemos pronto con premios nuevos.', updated_at: new Date(Date.now() - 3 * 864e5).toISOString() };
+
+    let nextId = 1;
+    const tiradas = [];
+    const now = Date.now();
+    const DAY = 864e5;
+    // ~25 tiradas repartidas en los últimos 7 días (más el fin de semana y por la noche)
+    const perDay = [2, 3, 2, 4, 5, 6, 3];
+    perDay.forEach((n, i) => {
+      const dayStart = new Date(now - (6 - i) * DAY); dayStart.setHours(0, 0, 0, 0);
+      for (let k = 0; k < n; k++) {
+        const hour = 12 + Math.floor(Math.random() * 11);
+        let t = dayStart.getTime() + hour * 36e5 + Math.floor(Math.random() * 36e5);
+        if (t > now - 5 * 60e3) t = now - (5 + Math.random() * 120) * 60e3;
+        const p = pick(SEED_PREMIOS);
+        const gana = p.win === 1;
+        const codigo = gana ? newCode() : null;
+        const old = now - t > 20 * 36e5;
+        tiradas.push({ id: 0, created_at: new Date(t).toISOString(), premio: p.t, gana, codigo,
+          canjeado_at: gana && old && Math.random() < 0.6 ? new Date(t + (20 + Math.random() * 90) * 60e3).toISOString() : null });
+      }
+    });
+    // asegura al menos dos premios sin canjear para probar el canje
+    for (let k = 0; k < 2; k++) {
+      const p = SEED_PREMIOS[k === 0 ? 0 : 2];
+      tiradas.push({ id: 0, created_at: new Date(now - (40 + k * 75) * 60e3).toISOString(), premio: p.t, gana: true, codigo: newCode(), canjeado_at: null });
+    }
+    tiradas.sort((a, b) => a.created_at.localeCompare(b.created_at)).forEach((t) => { t.id = nextId++; });
+    tiradas.reverse();
+
+    const iso = (msAgo) => new Date(now - msAgo).toISOString();
+    let posts = [
+      { id: 'demo-1', slug: 'noche-de-tequenos', titulo: 'Noche de tequeños: 2x1 todos los jueves', resumen: 'Este jueves y todos los jueves de enero, los tequeños van al 2x1 a partir de las 20:00. Trae a tu gente.',
+        cuerpo: 'Los jueves son para compartir. **Tequeños al 2x1** a partir de las 20:00 en The Cube Day.\n\nVálido en mesa, no en pedidos a domicilio. Reserva en [nuestra web](/#reserva) para asegurar sitio.',
+        portada: '/img/d-teq3.webp', fotos: ['/img/d-teq2.webp', '/img/cocktails.webp'], etiqueta: 'Promoción', publicado: true, destacado: true, popup: true,
+        popup_hasta: null, boton_texto: 'Reservar mesa', boton_url: '/#reserva', publicado_at: iso(2 * DAY), created_at: iso(2 * DAY), updated_at: iso(2 * DAY) },
+      { id: 'demo-2', slug: 'nueva-barra-fusion', titulo: 'Estrenamos barra en The Cube Fusion', resumen: 'Cócteles de autor con frutas venezolanas: maracuyá, parchita, papelón. Ven a probarlos.',
+        cuerpo: 'Después de meses de pruebas, la barra de **The Cube Fusion** ya está lista.\n\nPregunta por el Maracuyito: el favorito de la casa.',
+        portada: '/img/fusion-bar.webp', fotos: ['/img/d-maracuyito.webp'], etiqueta: 'Novedad', publicado: true, destacado: false, popup: false,
+        popup_hasta: null, boton_texto: '', boton_url: '', publicado_at: iso(9 * DAY), created_at: iso(9 * DAY), updated_at: iso(9 * DAY) },
+      { id: 'demo-3', slug: 'banoffee-casero', titulo: 'El banoffee vuelve a la carta', resumen: 'Plátano, dulce de leche y nata. Lo pedisteis y vuelve.',
+        cuerpo: 'Borrador: falta la foto buena del postre.', portada: '/img/d-banofee.webp', fotos: [], etiqueta: 'Carta', publicado: false, destacado: false, popup: false,
+        popup_hasta: null, boton_texto: 'Ver la carta', boton_url: '/carta', publicado_at: null, created_at: iso(DAY / 3), updated_at: iso(DAY / 3) }
+    ];
+
+    const listeners = new Set();
+    const emit = (evt) => listeners.forEach((l) => { try { l(evt); } catch (e) { console.warn(e); } });
+    let loggedIn = false;
+    let authLost = () => {};
+
+    // una tirada nueva cada ~8 s para ver el directo funcionando
+    setInterval(() => {
+      if (!ruleta.activa || !listeners.size || !ruleta.premios.length) return;
+      const p = pick(ruleta.premios);
+      const gana = p.win === 1;
+      const row = { id: nextId++, created_at: new Date().toISOString(), premio: String(p.t).slice(0, 80), gana, codigo: gana ? newCode() : null, canjeado_at: null };
+      tiradas.unshift(row);
+      emit({ type: 'INSERT', row: clone(row) });
+    }, 8000);
+
+    return {
+      mode: 'demo',
+      async hasSession() { return loggedIn; },
+      async signIn() { await wait(350); loggedIn = true; },
+      async signOut() { loggedIn = false; },
+      onAuthLost(cb) { authLost = cb; void authLost; },
+      async getRuleta() { await wait(); return clone(ruleta); },
+      async saveRuleta(r) {
+        await wait(450);
+        Object.assign(ruleta, { activa: !!r.activa, dias: r.dias, premios: clone(r.premios), mensaje_pausa: r.mensaje_pausa, updated_at: new Date().toISOString() });
+        return clone(ruleta);
+      },
+      async listTiradas({ desde, limit = 5000 } = {}) {
+        await wait();
+        const d = desde ? new Date(desde).toISOString() : '';
+        return clone(tiradas.filter((t) => t.created_at >= d).slice(0, limit));
+      },
+      async listGanadoras({ limit = 200 } = {}) { await wait(); return clone(tiradas.filter((t) => t.gana).slice(0, limit)); },
+      async buscarCodigo(codigo) { await wait(300); const t = tiradas.find((x) => x.codigo === codigo); return t ? clone(t) : null; },
+      async canjear(codigo) {
+        await wait(400);
+        const t = tiradas.find((x) => x.codigo === codigo);
+        if (!t) return { estado: 'no', row: null };
+        if (t.canjeado_at) return { estado: 'ya', row: clone(t) };
+        t.canjeado_at = new Date().toISOString();
+        emit({ type: 'UPDATE', row: clone(t) });
+        return { estado: 'ok', row: clone(t) };
+      },
+      async descanjear(codigo) {
+        await wait(300);
+        const t = tiradas.find((x) => x.codigo === codigo);
+        if (t) { t.canjeado_at = null; emit({ type: 'UPDATE', row: clone(t) }); }
+        return t ? clone(t) : null;
+      },
+      onTirada(cb, onStatus = () => {}) {
+        onStatus('connecting');
+        listeners.add(cb);
+        setTimeout(() => onStatus('live'), 600);
+        return () => listeners.delete(cb);
+      },
+      async listPosts() { await wait(); return clone(posts).sort((a, b) => b.created_at.localeCompare(a.created_at)); },
+      async savePost(p) {
+        await wait(450);
+        const row = pickPost(p);
+        if (posts.some((x) => x.slug === row.slug && x.id !== p.id)) throw friendly({ code: '23505', message: 'duplicate key' });
+        const stamp = new Date().toISOString();
+        if (p.id) {
+          const i = posts.findIndex((x) => x.id === p.id);
+          if (i < 0) throw friendly(new Error('El post ya no existe'));
+          posts[i] = Object.assign({}, posts[i], row, { updated_at: stamp });
+          return clone(posts[i]);
+        }
+        const nuevo = Object.assign({ id: 'demo-' + Date.now(), created_at: stamp, updated_at: stamp }, row);
+        posts.unshift(nuevo);
+        return clone(nuevo);
+      },
+      async deletePost(p) { await wait(350); posts = posts.filter((x) => x.id !== p.id); },
+      async uploadImage(blob, path, onProgress = () => {}) {
+        // simula la subida con progreso; la foto se queda en memoria del navegador
+        for (let i = 1; i <= 10; i++) { await new Promise((r) => setTimeout(r, 70)); onProgress(i / 10); }
+        void path;
+        return URL.createObjectURL(blob);
+      }
+    };
+  }
+
+  window.PanelData = { supabase: supabaseAdapter, demo: demoAdapter, SEED_PREMIOS, friendly };
+})();

@@ -1088,3 +1088,6 @@ a,button{color:inherit}
 /* Transición al abrir la carta (misma pestaña): barrido de color */
 .page-wipe{position:fixed;inset:0;z-index:999;pointer-events:none;background:linear-gradient(120deg,#ff8a00,#e8262b 45%,#06180e 100%);clip-path:circle(0 at 50% 100%);animation:wipe .55s cubic-bezier(.7,0,.3,1) forwards}
 @keyframes wipe{to{clip-path:circle(150% at 50% 100%)}}
+/* Enlace al blog en el menú de atajos */
+.top-links .tl-blog{display:inline-flex;align-items:center;padding:9px 16px;border-radius:999px;font-weight:600;font-size:14px;text-decoration:none;color:inherit;transition:background .3s,color .3s}
+.top-links .tl-blog:hover{background:var(--crema);color:var(--noche)}

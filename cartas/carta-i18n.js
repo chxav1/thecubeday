@@ -351,7 +351,10 @@ window.I18N = {
   "Ensalada oceánica": "Ocean salad",
   "Hojas verdes y vegetales de temporada con lo mejor del mar.": "Green leaves and seasonal vegetables with the best of the sea.",
   "Tarta tres leches": "Tres leches cake",
-  "Bizcocho esponjoso empapado en tres leches y cubierto de merengue suave. Un clásico venezolano.": "Fluffy sponge soaked in three kinds of milk and topped with soft meringue. A Venezuelan classic."
+  "Bizcocho esponjoso empapado en tres leches y cubierto de merengue suave. Un clásico venezolano.": "Fluffy sponge soaked in three kinds of milk and topped with soft meringue. A Venezuelan classic.",
+  "Tu arepa": "Your arepa",
+  "y": "and",
+  "más": "more"
  },
  "ca": {
   "Agua Sant Aniol 50 cl": "Aigua Sant Aniol 50 cl",
@@ -701,7 +704,10 @@ window.I18N = {
   "Ensalada oceánica": "Amanida oceànica",
   "Hojas verdes y vegetales de temporada con lo mejor del mar.": "Fulles verdes i verdures de temporada amb el millor del mar.",
   "Tarta tres leches": "Pastís tres llets",
-  "Bizcocho esponjoso empapado en tres leches y cubierto de merengue suave. Un clásico venezolano.": "Pa de pessic esponjós amarat en tres llets i cobert de merenga suau. Un clàssic veneçolà."
+  "Bizcocho esponjoso empapado en tres leches y cubierto de merengue suave. Un clásico venezolano.": "Pa de pessic esponjós amarat en tres llets i cobert de merenga suau. Un clàssic veneçolà.",
+  "Tu arepa": "La teva arepa",
+  "y": "i",
+  "más": "més"
  },
  "fr": {
   "Agua Sant Aniol 50 cl": "Eau Sant Aniol 50 cl",
@@ -1055,7 +1061,10 @@ window.I18N = {
   "Ensalada oceánica": "Salade océane",
   "Hojas verdes y vegetales de temporada con lo mejor del mar.": "Jeunes pousses et légumes de saison avec le meilleur de la mer.",
   "Tarta tres leches": "Gâteau tres leches",
-  "Bizcocho esponjoso empapado en tres leches y cubierto de merengue suave. Un clásico venezolano.": "Génoise moelleuse imbibée de trois laits et nappée de meringue légère. Un classique vénézuélien."
+  "Bizcocho esponjoso empapado en tres leches y cubierto de merengue suave. Un clásico venezolano.": "Génoise moelleuse imbibée de trois laits et nappée de meringue légère. Un classique vénézuélien.",
+  "Tu arepa": "Votre arepa",
+  "y": "et",
+  "más": "de plus"
  },
  "de": {
   "Agua Sant Aniol 50 cl": "Wasser Sant Aniol 50 cl",
@@ -1406,7 +1415,10 @@ window.I18N = {
   "Ensalada oceánica": "Ozean-Salat",
   "Hojas verdes y vegetales de temporada con lo mejor del mar.": "Grüne Blätter und Saisongemüse mit dem Besten aus dem Meer.",
   "Tarta tres leches": "Tres-Leches-Kuchen",
-  "Bizcocho esponjoso empapado en tres leches y cubierto de merengue suave. Un clásico venezolano.": "Lockerer Biskuit, getränkt in drei Milchsorten, mit zarter Baiserhaube. Ein venezolanischer Klassiker."
+  "Bizcocho esponjoso empapado en tres leches y cubierto de merengue suave. Un clásico venezolano.": "Lockerer Biskuit, getränkt in drei Milchsorten, mit zarter Baiserhaube. Ein venezolanischer Klassiker.",
+  "Tu arepa": "Deine Arepa",
+  "y": "und",
+  "más": "weitere"
  },
  "it": {
   "Agua Sant Aniol 50 cl": "Acqua Sant Aniol 50 cl",
@@ -1753,6 +1765,9 @@ window.I18N = {
   "Ensalada oceánica": "Insalata oceanica",
   "Hojas verdes y vegetales de temporada con lo mejor del mar.": "Foglie verdi e verdure di stagione con il meglio del mare.",
   "Tarta tres leches": "Torta tres leches",
-  "Bizcocho esponjoso empapado en tres leches y cubierto de merengue suave. Un clásico venezolano.": "Pan di Spagna soffice imbevuto di tre latti e ricoperto di meringa morbida. Un classico venezuelano."
+  "Bizcocho esponjoso empapado en tres leches y cubierto de merengue suave. Un clásico venezolano.": "Pan di Spagna soffice imbevuto di tre latti e ricoperto di meringa morbida. Un classico venezuelano.",
+  "Tu arepa": "La tua arepa",
+  "y": "e",
+  "más": "in più"
  }
 };

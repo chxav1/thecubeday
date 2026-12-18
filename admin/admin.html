@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#06180e">
+<meta name="color-scheme" content="dark">
+<title>Panel de Quim · The Cube del Alma</title>
+<link rel="icon" href="/img/logo-alma-emblema.webp" type="image/webp">
+<link rel="apple-touch-icon" href="/img/logo-alma-emblema.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..900&family=Hanken+Grotesk:wght@400..800&display=swap">
+<link rel="stylesheet" href="/admin.css">
+<script src="/admin-data.js" defer></script>
+<script src="/admin-blog.js" defer></script>
+<script src="/admin.js" defer></script>
+</head>
+<body>
+
+<!-- Iconos -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6.5H9V21H4.5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-wheel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M12 3v6.8M12 14.2V21M3 12h6.8M14.2 12H21M5.6 5.6l4.8 4.8M13.6 13.6l4.8 4.8M18.4 5.6l-4.8 4.8M10.4 13.6l-4.8 4.8"/></g></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 6.5v11" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2.4"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19.3 8.7a2.1 2.1 0 0 0 0-3L18.3 4.7a2.1 2.1 0 0 0-3 0L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m13.5 6.5 4 4" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></g></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l16 16M10.6 6.1A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-2.9 3.6M6.4 7.6A15.7 15.7 0 0 0 2.5 12S6 18 12 18a9 9 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.8"/><path d="m4 18 5.5-5.5 4 4 2.5-2.5L20.5 18"/></g></symbol>
+    <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7 4.5h6a3.6 3.6 0 0 1 0 7.2H7zM7 11.7h7a3.9 3.9 0 0 1 0 7.8H7z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></g></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></g></symbol>
+    <symbol id="i-sound-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></g></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></g></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.2 2.9 17.5A2 2 0 0 0 4.6 20.5h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17.2v.1"/></g></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z" fill="currentColor"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="8" width="17" height="4.5" rx="1"/><path d="M5 12.5V20h14v-7.5M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8zM12 8s1.5-4.5 4-3.5S15 8 12 8z"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></symbol>
+    <symbol id="i-none" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="m9 9 6 6M15 9l-6 6"/></g></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2" stroke-linecap="round"/></g></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<!-- Cargando -->
+<div id="boot" class="boot" role="status" aria-live="polite">
+  <img src="/img/logo-alma-emblema.webp" alt="" width="88" height="88">
+  <p>Abriendo el panel</p>
+</div>
+
+<!-- Entrar -->
+<section id="login" class="login" hidden aria-labelledby="login-title">
+  <div class="login-card">
+    <img class="login-logo" src="/img/logo-alma-emblema.webp" alt="The Cube del Alma" width="112" height="112">
+    <p class="eyebrow">The Cube del Alma</p>
+    <h1 id="login-title">Panel de Quim</h1>
+    <form id="login-form" novalidate>
+      <input type="text" name="username" autocomplete="username" value="quim" hidden>
+      <label class="sr-only" for="login-pass">Contraseña</label>
+      <div class="pass-wrap">
+        <input id="login-pass" name="password" type="password" autocomplete="current-password" placeholder="Contraseña" required>
+        <button type="button" class="pass-eye" id="login-eye" aria-label="Mostrar contraseña" aria-pressed="false"><svg class="i"><use href="#i-eye"/></svg></button>
+      </div>
+      <p id="login-error" class="login-error" role="alert"></p>
+      <button class="btn btn-primary btn-xl" type="submit" id="login-btn"><span>Entrar</span></button>
+      <p id="login-demo" class="login-hint" hidden>Modo demo: escribe cualquier cosa (o nada) y entra.</p>
+    </form>
+  </div>
+</section>
+
+<!-- Panel -->
+<div id="app" class="app" hidden>
+  <aside class="side" aria-label="Menú del panel">
+    <div class="brand">
+      <img src="/img/logo-alma-emblema.webp" alt="" width="44" height="44">
+      <div><strong>Panel de Quim</strong><span>The Cube del Alma</span></div>
+    </div>
+    <nav class="side-nav" aria-label="Secciones">
+      <a href="#inicio" data-nav="inicio"><svg class="i"><use href="#i-home"/></svg><span>Inicio</span></a>
+      <a href="#ruleta" data-nav="ruleta"><svg class="i"><use href="#i-wheel"/></svg><span>Ruleta</span></a>
+      <a href="#codigos" data-nav="codigos"><svg class="i"><use href="#i-ticket"/></svg><span>Códigos</span></a>
+      <a href="#blog" data-nav="blog"><svg class="i"><use href="#i-pen"/></svg><span>Blog</span></a>
+    </nav>
+    <div class="side-foot">
+      <span class="live-pill" data-live="connecting"><i></i><span class="live-text">Conectando</span></span>
+      <a class="side-link" href="/" target="_blank" rel="noopener"><svg class="i"><use href="#i-external"/></svg>Ver la web</a>
+      <button class="side-link" type="button" data-action="logout"><svg class="i"><use href="#i-logout"/></svg>Salir</button>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <img src="/img/logo-alma-emblema.webp" alt="" width="36" height="36">
+    <strong id="topbar-title">Inicio</strong>
+    <span class="demo-badge" hidden>Modo demo</span>
+    <span class="live-dot" data-live="connecting" title="Conectando"><i></i></span>
+    <button class="icon-btn" type="button" data-action="logout" aria-label="Salir"><svg class="i"><use href="#i-logout"/></svg></button>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <span class="demo-badge demo-badge-desk" hidden>Modo demo · los cambios no se guardan de verdad</span>
+
+    <!-- INICIO -->
+    <section class="view" id="v-inicio" data-view="inicio" aria-labelledby="h-inicio">
+      <header class="view-head">
+        <div>
+          <p class="eyebrow" id="hoy-fecha"></p>
+          <h1 id="h-inicio">Hola, Quim</h1>
+        </div>
+        <span class="state-chip" id="ruleta-state-chip"></span>
+      </header>
+
+      <div class="stats" id="stats">
+        <article class="stat stat-hero"><p class="stat-label">Tiradas hoy</p><p class="stat-num" data-stat="hoy">0</p><p class="stat-sub" data-stat="hoy-sub"></p></article>
+        <article class="stat"><p class="stat-label">Premios dados hoy</p><p class="stat-num" data-stat="premios">0</p><p class="stat-sub" data-stat="premios-sub"></p></article>
+        <article class="stat"><p class="stat-label">Canjeados hoy</p><p class="stat-num" data-stat="canjeados">0</p><p class="stat-sub" data-stat="canjeados-sub"></p></article>
+        <article class="stat stat-last"><p class="stat-label">Última tirada</p><p class="stat-last-main" data-stat="ultima">Todavía nada</p><p class="stat-sub" data-stat="ultima-sub"></p></article>
+      </div>
+
+      <div class="home-grid">
+        <article class="card">
+          <header class="card-head">
+            <h2>Últimos 7 días</h2>
+            <p class="legend"><span class="lg lg-win"></span>Con premio <span class="lg lg-all"></span>Sin premio</p>
+          </header>
+          <div class="chart" id="chart" role="img" aria-label="Tiradas por día en los últimos 7 días"></div>
+          <h3 class="mini-title">Lo que más ha salido</h3>
+          <ul class="top-list" id="top-premios"></ul>
+        </article>
+
+        <article class="card feed-card">
+          <header class="card-head">
+            <h2><span class="live-dot" data-live="connecting"><i></i></span> En directo</h2>
+            <button class="icon-btn" type="button" id="sound-btn" aria-pressed="false" aria-label="Sonido al llegar una tirada" title="Sonido al llegar una tirada"><svg class="i"><use href="#i-sound-off"/></svg></button>
+          </header>
+          <ol class="feed" id="feed" aria-live="polite" aria-relevant="additions"></ol>
+        </article>
+      </div>
+
+      <div class="quick">
+        <a class="quick-card" href="#codigos"><svg class="i"><use href="#i-ticket"/></svg><span><strong>Comprobar un código</strong><small>Cuando un cliente viene a por su premio</small></span></a>
+        <a class="quick-card" href="#ruleta"><svg class="i"><use href="#i-wheel"/></svg><span><strong>Cambiar premios</strong><small>Textos, colores y probabilidades</small></span></a>
+        <a class="quick-card" href="#blog/nuevo"><svg class="i"><use href="#i-pen"/></svg><span><strong>Escribir un post</strong><small>Novedades, eventos y pop-ups</small></span></a>
+      </div>
+    </section>
+
+    <!-- RULETA -->
+    <section class="view" id="v-ruleta" data-view="ruleta" aria-labelledby="h-ruleta" hidden>
+      <header class="view-head">
+        <div>
+          <p class="eyebrow">La ruleta de la web</p>
+          <h1 id="h-ruleta">Ruleta</h1>
+        </div>
+      </header>
+
+      <div class="ruleta-grid">
+        <div class="ruleta-left">
+          <article class="card wheel-card">
+            <div class="wheel-stage">
+              <svg class="wheel" id="wheel" viewBox="0 0 500 500" role="img" aria-label="Vista previa de la ruleta"></svg>
+            </div>
+            <p class="spin-result" id="spin-result" aria-live="polite">Así se ve en la web. Cambia algo y lo verás al momento.</p>
+            <button class="btn btn-gold" type="button" id="spin-btn"><svg class="i"><use href="#i-play"/></svg>Probar la ruleta</button>
+            <p class="hint">Solo es una prueba: no cuenta como tirada.</p>
+          </article>
+
+          <article class="card settings-card">
+            <h2>Ajustes</h2>
+            <div class="setting">
+              <div>
+                <label class="setting-title" for="r-activa">Ruleta activa</label>
+                <p class="setting-help" id="r-activa-help">Los clientes pueden tirar.</p>
+              </div>
+              <input type="checkbox" role="switch" class="switch" id="r-activa" aria-describedby="r-activa-help">
+            </div>
+            <div class="setting">
+              <div>
+                <span class="setting-title" id="r-dias-label">Días entre tiradas</span>
+                <p class="setting-help" id="r-dias-help"></p>
+              </div>
+              <div class="stepper" role="group" aria-labelledby="r-dias-label">
+                <button type="button" class="step" data-step="-1" aria-label="Un día menos">−</button>
+                <input type="number" id="r-dias" min="0" max="60" inputmode="numeric" aria-labelledby="r-dias-label" aria-describedby="r-dias-help">
+                <button type="button" class="step" data-step="1" aria-label="Un día más">+</button>
+              </div>
+            </div>
+            <div class="setting setting-col" id="r-pausa-box">
+              <label class="setting-title" for="r-pausa">Mensaje cuando está en pausa</label>
+              <textarea id="r-pausa" rows="2" maxlength="160" placeholder="Volvemos pronto con premios nuevos."></textarea>
+            </div>
+          </article>
+        </div>
+
+        <article class="card prizes-card">
+          <header class="card-head">
+            <h2>Premios <span class="count" id="prize-count"></span></h2>
+            <button class="btn btn-soft btn-sm" type="button" id="prize-add"><svg class="i"><use href="#i-plus"/></svg>Añadir</button>
+          </header>
+          <div class="sum-box" id="sum-box">
+            <div class="sum-bar" id="sum-bar" aria-hidden="true"></div>
+            <div class="sum-row">
+              <p id="sum-text"></p>
+              <button class="btn btn-soft btn-sm" type="button" id="sum-fix" hidden>Ajustar a 100%</button>
+            </div>
+            <p class="hint" id="sum-odds"></p>
+          </div>
+          <ol class="prizes" id="prizes"></ol>
+        </article>
+      </div>
+
+      <div class="savebar" id="r-savebar" data-dirty="false">
+        <p class="savebar-state"><i></i><span id="r-save-state">Todo guardado</span></p>
+        <div class="savebar-actions">
+          <button class="btn btn-ghost" type="button" id="r-discard" hidden>Descartar</button>
+          <button class="btn btn-primary" type="button" id="r-save" disabled>Guardar cambios</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CÓDIGOS -->
+    <section class="view" id="v-codigos" data-view="codigos" aria-labelledby="h-codigos" hidden>
+      <header class="view-head">
+        <div>
+          <p class="eyebrow">Premios de la ruleta</p>
+          <h1 id="h-codigos">Códigos</h1>
+        </div>
+      </header>
+
+      <article class="card code-card">
+        <form id="code-form" class="code-form" novalidate>
+          <label for="code-input" class="code-label">Escribe el código del cliente</label>
+          <div class="code-field">
+            <span class="code-prefix" aria-hidden="true">CUBE-</span>
+            <input id="code-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="XXXXX" aria-describedby="code-help">
+            <button class="btn btn-primary" type="submit" id="code-check"><svg class="i"><use href="#i-search"/></svg><span>Comprobar</span></button>
+          </div>
+          <p class="hint" id="code-help">Son 5 letras o números después de CUBE-. No hace falta escribir el guion.</p>
+        </form>
+        <div id="code-result" class="code-result" aria-live="polite"></div>
+      </article>
+
+      <article class="card">
+        <header class="card-head card-head-wrap">
+          <h2>Premios repartidos</h2>
+          <div class="seg" role="tablist" aria-label="Filtrar premios" id="win-filter">
+            <button type="button" role="tab" data-f="todos" aria-selected="true">Todos <b></b></button>
+            <button type="button" role="tab" data-f="pendientes" aria-selected="false">Sin canjear <b></b></button>
+            <button type="button" role="tab" data-f="canjeados" aria-selected="false">Canjeados <b></b></button>
+          </div>
+        </header>
+        <ul class="wins" id="wins"></ul>
+      </article>
+    </section>
+
+    <!-- BLOG -->
+    <section class="view" id="v-blog" data-view="blog" aria-labelledby="h-blog" hidden>
+      <div id="blog-root"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Secciones">
+    <a href="#inicio" data-nav="inicio"><svg class="i"><use href="#i-home"/></svg><span>Inicio</span></a>
+    <a href="#ruleta" data-nav="ruleta"><svg class="i"><use href="#i-wheel"/></svg><span>Ruleta</span></a>
+    <a href="#codigos" data-nav="codigos"><svg class="i"><use href="#i-ticket"/></svg><span>Códigos</span></a>
+    <a href="#blog" data-nav="blog"><svg class="i"><use href="#i-pen"/></svg><span>Blog</span></a>
+  </nav>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<!-- Confirmación -->
+<dialog class="dlg" id="dlg-confirm" aria-labelledby="dlg-confirm-title">
+  <form method="dialog" class="dlg-body">
+    <h2 id="dlg-confirm-title"></h2>
+    <p id="dlg-confirm-text"></p>
+    <div class="dlg-actions" id="dlg-confirm-actions"></div>
+  </form>
+</dialog>
+
+<!-- Emojis -->
+<dialog class="dlg dlg-sheet" id="dlg-emoji" aria-labelledby="dlg-emoji-title">
+  <div class="dlg-body">
+    <header class="dlg-head">
+      <h2 id="dlg-emoji-title">Elige un emoji</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="emoji-grid" id="emoji-grid"></div>
+    <div class="emoji-own">
+      <label for="emoji-own">Otro emoji</label>
+      <input id="emoji-own" type="text" maxlength="8" placeholder="Pega o escribe uno">
+      <button class="btn btn-soft btn-sm" type="button" id="emoji-own-ok">Usar</button>
+    </div>
+    <button class="btn btn-ghost btn-block" type="button" id="emoji-none">Sin emoji</button>
+  </div>
+</dialog>
+
+</body>
+</html>

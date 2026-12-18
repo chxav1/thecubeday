@@ -15,8 +15,13 @@ main/              Portada (la home)
   styles.css       Estilos de la portada
   app.js           Lógica de la portada (intro, scroll, cubo 3D, Tu mesa...)
   faq.js, rounded-box.js
+  cube-config.js   Conexión con Supabase (URL y clave pública)
+  popup.js         Pop-up del post marcado en el panel
   ruleta/
-    ruleta.js      La ruleta: premios, probabilidades, días entre tiradas y su ventana
+    ruleta.js      La ruleta (premios por defecto; si hay Supabase, los del panel y la tirada la decide el servidor)
+  blog/            Blog: /blog y /blog/<post>
+admin/             Panel de Quim (/admin): ruleta en directo, códigos, blog y pop-up
+supabase/          Base de datos del panel: schema.sql y cómo ponerla en marcha
 cartas/            La carta
   carta.html, carta.css, carta.js   Página /carta (idiomas, opciones, Tu mesa, Crea tu arepa)
   menu.js          Platos, precios y opciones (un dato por línea)
