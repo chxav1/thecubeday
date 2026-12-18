@@ -81,7 +81,7 @@ python -m http.server 5173 -d dist
 
 ## Despliegue
 
-El proyecto de Vercel (`the-cube-tarragona`) está conectado a este repo:
+Los dos proyectos de Vercel (`the-cube-tarragona` y `thecube-carta`) están en el equipo **PymeWebTeam** (plan Pro) y conectados a este repo:
 
 - Cada push a `main` publica la web en producción automáticamente.
 - Cualquier otra rama o pull request genera una URL de preview para revisar antes de fusionar.
