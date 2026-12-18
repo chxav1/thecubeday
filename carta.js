@@ -3,7 +3,7 @@
      Plato: k clave estable, n nombre, p precio (o null), d descripción, img foto (img/<img>.webp), veg, vegan,
             opts: grupos de opciones
               { type:'one',  t, req, choices:[{n, p?}] }   elegir una; si la opción trae p, ese es el precio del plato
-              { type:'many', t, choices:[{n, add}] }        extras; add se suma al precio
+              { type:'many', t, req?, max?, choices:[{n, add}] }  extras; add se suma al precio (max = tope de elecciones)
               { type:'pick', t, n, choices:[{n}] }          elegir exactamente n (p. ej. 2 sabores)
    Traducciones en carta-i18n.js (window.I18N[idioma]["texto en español"] = "traducción"). */
 (() => {
@@ -68,6 +68,8 @@
   };
   // Foto de reserva si falta la de un producto
   const FALLBACK = { Vinos: 'carta/vino-tinto', Cervezas: 'carta/cerveza-pinta', 'Refrescos y zumos': 'carta/refresco', 'Bebidas venezolanas': 'carta/papelon-limon', Cafetería: 'carta/refresco' };
+  // Carta del QR de mesa (carta-solo/): sin enlaces a la web ni "Crea tu propia arepa"
+  const SOLO = window.CARTA_SOLO === true;
   const photo = (img) => `img/${img}.webp`;
   // Fotos de producto (carta/p/) son packshots sobre blanco: se muestran enteras, sin recortar.
   const imgTag = (it, lazy = true, src = it.img) => `<img src="${photo(src)}" alt="" ${lazy ? 'loading="lazy"' : ''}${it.pk && src === it.img ? ' class="pack"' : ''} data-fb="${photo(FALLBACK[it.grp] || 'carta/arepa-budare')}">`;
@@ -162,7 +164,7 @@
               ${g.tip ? `<p class="gh-tip">${ICON.spark}${esc(T(g.tip))}</p>` : ''}
               <div class="strip">${imgTag(g.items[0], true, g.banner || g.items[0].img).replace(' class="pack"', '')}</div>
             </header>
-            ${g.builder && !q && !vegOnly ? builderCta() : ''}
+            ${g.builder && !SOLO && !q && !vegOnly ? builderCta() : ''}
             <div class="cards">${its.map(card).join('')}</div>
           </section>`;
       });
@@ -301,7 +303,7 @@
   function optHtml(o, gi, sel, base) {
     const isMany = o.type === 'many';
     const isPick = o.type === 'pick';
-    const need = isPick ? `<small class="o-need">${sel.length}/${o.n}</small>` : (o.req ? `<small class="o-need">${esc(T('Obligatorio'))}</small>` : '');
+    const need = isPick ? `<small class="o-need">${sel.length}/${o.n}</small>` : (isMany && o.max ? `<small class="o-need">${sel.length}/${o.max}</small>` : (o.req ? `<small class="o-need">${esc(T('Obligatorio'))}</small>` : ''));
     const chips = o.choices.map((c, ci) => {
       const on = sel.includes(ci);
       let tag = '';
@@ -340,7 +342,7 @@
     sheet.style.setProperty('--c', t.c);
     sheet.style.setProperty('--c2', t.c2);
     const sel = (it.opts || []).map((o) => {
-      if (o.type !== 'one' || !o.req) return [];
+      if (o.type !== 'one' || !o.req || o.nopre) return [];
       const idx = o.choices.findIndex((c) => c.p == null || c.p === it.p);
       return o.choices.length && idx >= 0 ? [idx] : [0];
     });
@@ -367,6 +369,7 @@
     }
     else if (s.includes(ci)) cur.sel[gi] = s.filter((x) => x !== ci);
     else if (o.type === 'pick' && s.length >= o.n) { cur.sel[gi] = [...s.slice(1), ci]; }
+    else if (o.type === 'many' && o.max && s.length >= o.max) { cur.sel[gi] = [...s.slice(1), ci]; }
     else cur.sel[gi] = [...s, ci];
     paintSheet();
   });
@@ -383,7 +386,7 @@
   list.addEventListener('click', (e) => {
     const go2 = e.target.closest('[data-go]');
     if (go2) { go(document.getElementById(go2.dataset.go)); return; }
-    if (e.target.closest('#buildCta')) { openBuilder(); return; }
+    if (e.target.closest('#buildCta') && !SOLO) { openBuilder(); return; }
     const a = e.target.closest('[data-add]');
     if (a) {
       e.stopPropagation();
