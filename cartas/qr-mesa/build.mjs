@@ -6,13 +6,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const src = join(here, '..');
+const src = join(here, '..');                 // cartas/
+const assets = join(here, '..', '..', 'assets'); // fotos compartidas
 const out = join(here, 'dist');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
 for (const f of ['carta.css', 'carta.js', 'carta-i18n.js', 'menu.js']) cpSync(join(src, f), join(out, f));
-cpSync(join(src, 'img'), join(out, 'img'), { recursive: true });
+cpSync(join(assets, 'img'), join(out, 'img'), { recursive: true });
 
 let html = readFileSync(join(src, 'carta.html'), 'utf8');
 const must = (re, to, what) => {

@@ -1,1 +1,6 @@
+# Finales de línea iguales en Windows y Mac: evita conflictos "fantasma" en todo el archivo
 * text=auto eol=lf
+*.webp binary
+*.png binary
+*.jpg binary
+*.mp4 binary

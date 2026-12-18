@@ -2,54 +2,82 @@
 
 Web de The Cube Day, The Cube Fusion y The Cube de la Font: carta, reservas y pedidos a domicilio.
 
-Sitio estático (HTML, CSS y JS sin build), desplegado en Vercel: https://the-cube-tarragona.vercel.app
+Sitio estático (HTML, CSS y JS), desplegado en Vercel: https://the-cube-tarragona.vercel.app
+Carta del QR de mesa (proyecto aparte): https://thecube-carta.vercel.app
 
 ## Estructura
 
-| Archivo | Qué hace |
-|---|---|
-| `index.html` | Pantalla de carga; arranca `boot.js` |
-| `boot.js` | Carga `body.html`, estilos y scripts con barra de progreso |
-| `body.html` | Contenido de la home (paneles con scroll horizontal) |
-| `styles.css` | Estilos de la home |
-| `app.js` | Lógica e interacciones de la home (intro, scroll, dock, WebGL) |
-| `menu.js` | Datos de la carta: platos, precios y descripciones |
-| `rounded-box.js` | Geometría auxiliar para el cubo 3D |
-| `carta.html` / `carta.css` / `carta.js` | Página de la carta |
-| `vercel.json` | URLs limpias, cabeceras de caché y la ruta corta `/ruleta` (la del QR) |
-| `img/` | Fotos y logos en WebP (logos de marca: `logo-*.webp`) |
-| `img/carta/` | Fotos **provisionales** de la carta y fondo de selva (Unsplash, uso libre). Sustituir por fotos propias cuando las haya, con el mismo nombre |
-| `vid/` | Vídeos de los tres locales |
-| `qr/` | QR de la ruleta para imprimir (PNG y SVG) → `/ruleta` |
+```
+main/              Portada (la home)
+  index.html       Pantalla de carga; arranca boot.js
+  boot.js          Carga body.html, estilos y scripts con barra de progreso
+  body.html        Contenido de la portada (paneles con scroll horizontal)
+  styles.css       Estilos de la portada
+  app.js           Lógica de la portada (intro, scroll, cubo 3D, Tu mesa...)
+  faq.js, rounded-box.js
+  ruleta/
+    ruleta.js      La ruleta: premios, probabilidades, días entre tiradas y su ventana
+cartas/            La carta
+  carta.html, carta.css, carta.js   Página /carta (idiomas, opciones, Tu mesa, Crea tu arepa)
+  menu.js          Platos, precios y opciones (un dato por línea)
+  carta-i18n.js    Traducciones (EN, CA, FR, DE, IT)
+  qr-mesa/         Carta del QR de mesa: build propio, sin enlaces a la web ni creador de arepas
+reservas/          Sistema de reservas (por hacer)
+assets/            Compartido: img/ (fotos y logos), vid/ (vídeos), qr/ (QR imprimibles)
+scripts/build.mjs  Monta la web en dist/ para Vercel
+vercel.json        Build, URLs limpias, caché y la ruta corta /ruleta
+```
+
+Las carpetas solo ordenan el código: al publicar, `scripts/build.mjs` lo junta todo en la raíz,
+así que las direcciones no cambian (`/`, `/carta`, `/img/...`). El build falla si dos carpetas tienen un archivo con el mismo nombre.
+
+Para probar en local: `node scripts/build.mjs` y servir `dist/` (por ejemplo `python -m http.server -d dist`).
+
+## Trabajar dos personas a la vez (sin conflictos de merge)
+
+Un conflicto aparece cuando dos personas cambian **las mismas líneas del mismo archivo**, esté en la carpeta que esté. Para evitarlo:
+
+1. **Una rama por tarea**, nunca directamente en `main`: `git switch -c ruleta-premios`.
+   Al terminar, Pull Request a `main`. Vercel publica cada rama en una URL de vista previa para revisarla antes.
+2. **Antes de empezar y antes de abrir el PR**: `git pull --rebase origin main`. Ramas cortas, PR pequeños.
+3. **Repartir por carpeta**: si uno está con `main/` (portada o ruleta) y el otro con `cartas/`, no se pisan.
+4. `cartas/menu.js` y `cartas/carta-i18n.js` tienen un dato por línea: dos personas pueden cambiar platos distintos a la vez.
+   Si los generas con un script, mantén el formato (`JSON.stringify(datos, null, 2)`).
+5. `main/app.js` está minificado (pocas líneas muy largas): cualquier cambio de dos personas a la vez choca.
+   Avisa antes de tocarlo. La ruleta ya está fuera, en `main/ruleta/ruleta.js`.
+6. `.gitattributes` fija los finales de línea (LF), así Windows y Mac no generan cambios falsos en archivos enteros.
 
 ## Cambiar la carta (cada mes)
 
-Todos los platos y precios están en `menu.js` (`window.MENU`): categorías → grupos → platos.
+Todos los platos y precios están en `cartas/menu.js` (`window.MENU`): categorías → grupos → platos.
 Cada plato es `{ n: nombre, p: precio, d: descripción, img: foto en img/ sin extensión, g: icono, veg, vegan }`.
-Si renombras o quitas un plato que sale destacado en la home, cambia también su nombre en `app.js`
-(busca el nombre antiguo entre comillas). Para volver a una carta anterior, recupera `menu.js` de un commit anterior.
+Si renombras o quitas un plato que sale destacado en la home, cambia también su nombre en `main/app.js`
+(busca el nombre antiguo entre comillas). Para volver a una carta anterior, recupera `cartas/menu.js` de un commit anterior.
 
 ## Opciones, extras e idiomas de la carta
 
-- Opciones de cada plato en `menu.js`, campo `opts`: `one` (elegir una; si la opción lleva `p`, es el precio del plato),
+- Opciones de cada plato en `cartas/menu.js`, campo `opts`: `one` (elegir una; si la opción lleva `p`, es el precio del plato),
   `many` (extras; `add` se suma) y `pick` (elegir exactamente `n`, p. ej. 2 sabores de mini arepas).
 - Precios sincronizados con la carta oficial de Revo (cubeworld.revosolo.works). Vinos, cervezas y cócteles no salen ahí: mantienen el precio anterior.
-- "Crea tu propia arepa": ingredientes y precios en `carta.js` (constante `ING`, base 10 €).
-- Traducciones en `carta-i18n.js`: `window.I18N[idioma]["texto en español"]`. Si cambias un texto en español, añade su traducción
+- "Crea tu propia arepa": ingredientes y precios en `cartas/carta.js` (constante `ING`, base 10 €).
+- Traducciones en `cartas/carta-i18n.js`: `window.I18N[idioma]["texto en español"]`. Si cambias un texto en español, añade su traducción
   o se mostrará en español. Idiomas: es, en, ca, fr, de, it (`carta.html?lang=en` fuerza uno).
-- Fotos de producto en `img/carta/p/` (las de licencia CC se citan en el pie de la carta).
+- Fotos de producto en `assets/img/carta/p/` (las de licencia CC se citan en el pie de la carta).
 
 ## Colores de cada local
 
-En `styles.css`, reglas `.loc-day`, `.loc-fusion` y `.loc-font` (sacados de las guías de marca).
+En `main/styles.css`, reglas `.loc-day`, `.loc-fusion` y `.loc-font` (sacados de las guías de marca).
 
 ## Desarrollo local
 
-Cualquier servidor estático vale, por ejemplo:
+Monta la web y sírvela con cualquier servidor estático:
 
 ```
-python -m http.server 5173
+node scripts/build.mjs
+python -m http.server 5173 -d dist
 ```
+
+(El servidor de Python no entiende `/carta` sin `.html`; usa `/carta.html`. En Vercel funcionan las dos.)
 
 ## Despliegue
 
@@ -60,9 +88,9 @@ El proyecto de Vercel (`the-cube-tarragona`) está conectado a este repo:
 
 No hace falta desplegar a mano. Para cambios grandes, trabaja en una rama y abre un pull request.
 
-## Carta sola para el QR de mesa (`carta-solo/`)
+## Carta sola para el QR de mesa (`cartas/qr-mesa/`)
 
-- Dirección: https://thecube-carta.vercel.app (QR en `qr/carta-qr.png` y `qr/carta-qr.svg`).
-- Es otro proyecto de Vercel (`thecube-carta`) conectado a este mismo repo, con *Root Directory* `carta-solo`. En cada push, `carta-solo/build.mjs` copia la carta (`carta.html`, `carta.js`, `carta.css`, `carta-i18n.js`, `menu.js`, `img/`) a `dist/` y publica solo eso: los archivos de la web principal no se suben, y cualquier ruta de esa dirección muestra la carta.
+- Dirección: https://thecube-carta.vercel.app (QR en `assets/qr/carta-qr.png` y `assets/qr/carta-qr.svg`).
+- Es otro proyecto de Vercel (`thecube-carta`) conectado a este mismo repo, con *Root Directory* `cartas/qr-mesa`. En cada push, `cartas/qr-mesa/build.mjs` copia la carta (`carta.html`, `carta.js`, `carta.css`, `carta-i18n.js`, `menu.js` y `assets/img/`) a `dist/` y publica solo eso: los archivos de la web principal no se suben, y cualquier ruta de esa dirección muestra la carta.
 - `window.CARTA_SOLO = true` quita el enlace del emblema, el "Volver a la web" y "Crea tu propia arepa".
 - Los precios salen del mismo `menu.js`: cambiar un precio cambia las dos cartas.
