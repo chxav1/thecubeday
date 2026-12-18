@@ -59,3 +59,10 @@ El proyecto de Vercel (`the-cube-tarragona`) está conectado a este repo:
 - Cualquier otra rama o pull request genera una URL de preview para revisar antes de fusionar.
 
 No hace falta desplegar a mano. Para cambios grandes, trabaja en una rama y abre un pull request.
+
+## Carta sola para el QR de mesa (`carta-solo/`)
+
+- Dirección: https://thecube-carta.vercel.app (QR en `qr/carta-qr.png` y `qr/carta-qr.svg`).
+- Es otro proyecto de Vercel (`thecube-carta`) conectado a este mismo repo, con *Root Directory* `carta-solo`. En cada push, `carta-solo/build.mjs` copia la carta (`carta.html`, `carta.js`, `carta.css`, `carta-i18n.js`, `menu.js`, `img/`) a `dist/` y publica solo eso: los archivos de la web principal no se suben, y cualquier ruta de esa dirección muestra la carta.
+- `window.CARTA_SOLO = true` quita el enlace del emblema, el "Volver a la web" y "Crea tu propia arepa".
+- Los precios salen del mismo `menu.js`: cambiar un precio cambia las dos cartas.
