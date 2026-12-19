@@ -160,7 +160,7 @@
   };
 
   const realApi = {
-    config: () => request("reservas_config?select=local,activa,aforo_franja,max_personas,cerrados,aviso"),
+    config: () => request("reservas_config?select=local,activa,aforo_franja,max_personas,cerrados,cerrados_semana,aviso"),
     availability: (loc, date) => request("rpc/disponibilidad", { p_local: loc, p_fecha: date }),
     book: (p) => request("rpc/reservar", p),
     cancel: (code, tel) => request("rpc/cancelar_reserva", { p_codigo: code, p_telefono: tel }),
@@ -201,7 +201,7 @@
   const api = DEMO ? demoApi : realApi;
 
   /* ------------------------------------------------------------------ estado */
-  const DEFAULT_CFG = { activa: true, aforo_franja: 30, max_personas: 12, cerrados: [], aviso: "" };
+  const DEFAULT_CFG = { activa: true, aforo_franja: 30, max_personas: 12, cerrados: [], cerrados_semana: [], aviso: "" };
   const config = { loaded: false, byLoc: {} };
   const cfgFor = (loc) => config.byLoc[loc] || DEFAULT_CFG;
   const maxPeople = () => Math.max(1, Number(cfgFor(S.loc).max_personas) || 12);
@@ -308,6 +308,8 @@
     const c = cfgFor(S.loc);
     if (!c.activa) return true;
     if ((c.cerrados || []).includes(iso)) return true;
+    // días de la semana cerrados siempre (0 = domingo … 6 = sábado)
+    if ((c.cerrados_semana || []).includes(new Date(iso + "T12:00:00").getDay())) return true;
     if (iso < today() || iso > maxDate()) return true;
     if (iso === today()) return !staticHours(S.loc).some((h) => !isPast(iso, h));
     return false;

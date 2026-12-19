@@ -693,9 +693,9 @@ a,button{color:inherit}
 .r-wheel{filter:none}
 .r-pointer{top:-11%;left:50%;width:11%;margin-left:-5.5%;height:auto;border:0;transform:none;transform-origin:50% 35%;filter:drop-shadow(0 8px 10px rgba(0,0,0,.55))}
 .drift i svg,.r-pointer svg{width:100%;display:block}
-.r-hub{width:25%;background:radial-gradient(circle at 40% 35%,#2b2c30,var(--noche));box-shadow:0 0 0 6px #ffcf00,0 0 0 10px #8a4f00,0 16px 30px rgba(0,0,0,.6);flex-direction:column;gap:2px;display:flex;align-items:center;justify-content:center}
+.r-hub{width:21%;background:radial-gradient(circle at 40% 35%,#2b2c30,var(--noche));box-shadow:0 0 0 6px #ffcf00,0 0 0 10px #8a4f00,0 16px 30px rgba(0,0,0,.6);flex-direction:column;gap:2px;display:flex;align-items:center;justify-content:center}
 .r-hub img{width:58%}
-.r-hub span{font-weight:900;font-size:clamp(9px,1.4vh,12px);letter-spacing:.06em}
+.r-hub span{font-weight:900;font-size:clamp(8px,1.25vh,11px);letter-spacing:.06em}
 .r-kicker,.r-prizes li{font-weight:700;font-size:13px}
 .r-hub span,.r-kicker{font-family:var(--disp);color:var(--sol)}
 .r-kicker{margin-bottom:1vh}

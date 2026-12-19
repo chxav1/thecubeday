@@ -27,9 +27,9 @@
  * Reservas (supabase/reservas.sql):
  *   listReservas({ fecha, desde, hasta, local })   reservas de un día (o de un rango), ordenadas por fecha y hora
  *   saveReserva(r)               inserta (con código R-XXXXX, reintenta si se repite) o actualiza; devuelve la fila
- *   setEstado(id, estado)        'nueva' | 'confirmada' | 'sentada' | 'no_vino' | 'cancelada'; devuelve la fila
+ *   setEstado(id, estado)        'confirmada' (reservada) | 'sentada' (ha llegado) | 'cancelada' | 'no_vino'; devuelve la fila
  *   onReserva(cb)                tiempo real: cb({ type: 'INSERT' | 'UPDATE', row }); devuelve función para parar
- *   getReservasConfig()          [{ local, activa, aforo_franja, max_personas, cerrados[], aviso }]
+ *   getReservasConfig()          [{ local, activa, aforo_franja, max_personas, cerrados[], cerrados_semana[] (0 = domingo), aviso }]
  *   saveReservasConfig(c)        guarda la fila de un local y la devuelve
  */
 (function () {
@@ -88,7 +88,7 @@
 
   const RES_FIELDS = ['local', 'fecha', 'hora', 'personas', 'nombre', 'telefono', 'email', 'notas', 'estado', 'origen', 'mesa', 'nota_interna'];
   const pickRes = (r) => { const o = {}; for (const k of RES_FIELDS) if (k in r && r[k] !== undefined) o[k] = r[k]; return o; };
-  const CFG_FIELDS = ['local', 'activa', 'aforo_franja', 'max_personas', 'cerrados', 'aviso'];
+  const CFG_FIELDS = ['local', 'activa', 'aforo_franja', 'max_personas', 'cerrados', 'cerrados_semana', 'aviso'];
   const pickCfg = (c) => { const o = {}; for (const k of CFG_FIELDS) if (k in c) o[k] = c[k]; return o; };
   const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const codigoReserva = () => { let c = 'R-'; for (let i = 0; i < 5; i++) c += ALFABETO[Math.floor(Math.random() * 32)]; return c; };
@@ -356,8 +356,8 @@
       const created = o.created_at || new Date(now - (2 + Math.random() * 70) * 36e5).toISOString();
       return Object.assign({
         id: 'demo-r' + resSeq++, codigo: newResCode(), created_at: created, updated_at: created,
-        email: '', notas: '', estado: 'nueva', origen: 'web', mesa: '', nota_interna: ''
-      }, o, { hora: o.hora.length === 5 ? o.hora + ':00' : o.hora });
+        email: '', notas: '', estado: 'confirmada', origen: 'web', mesa: '', nota_interna: ''
+      }, o, { hora: o.hora.length === 5 ? o.hora + ':00' : o.hora, estado: o.estado && o.estado !== 'nueva' ? o.estado : 'confirmada' });
     };
     // estado de hoy según la hora: lo que ya pasó, casi todo "ha llegado"
     const hoyEstado = (hora, fallback) => {
@@ -402,7 +402,7 @@
       }
     }
     reservas.push(mkRes({ local: 'day', fecha: dayOff(-1), hora: '21:00', personas: 4, nombre: 'Pedro Alcalá', telefono: '612 000 341', estado: 'sentada' }));
-    const resCfg = ['day', 'fusion', 'font'].map((local) => ({ local, activa: true, aforo_franja: local === 'font' ? 24 : 30, max_personas: 12, cerrados: [], aviso: '', updated_at: new Date(now - 5 * DAY).toISOString() }));
+    const resCfg = ['day', 'fusion', 'font'].map((local) => ({ local, activa: true, aforo_franja: local === 'font' ? 24 : 30, max_personas: 12, cerrados: [], cerrados_semana: local === 'font' ? [1] : [], aviso: '', updated_at: new Date(now - 5 * DAY).toISOString() }));
     const resListeners = new Set();
     const emitRes = (evt) => resListeners.forEach((l) => { try { l(evt); } catch (e) { console.warn(e); } });
     // una reserva nueva por la web de vez en cuando, para ver cómo llegan

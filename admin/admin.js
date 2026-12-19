@@ -299,8 +299,8 @@
     db: null,
     demo: false,
     started: false,
-    tiradas: [],          // últimos 7 días, más recientes primero (incluye las manuales: se filtran al contar)
-    ganadoras: [],        // últimas tiradas con premio (y códigos manuales)
+    tiradas: [],          // últimos 7 días, más recientes primero (sin códigos manuales)
+    ganadoras: [],        // últimas tiradas con premio (sin códigos manuales)
     lastLoad: 0,
     view: 'inicio',
     filtro: 'todos',
@@ -439,7 +439,6 @@
       db: state.db, demo: state.demo, toast, ask, esc, icon, timeAgo, fullDate, handleError, DTF, cap, sheet, menu, savebar, pickEmoji,
       reducedMotion, isPhone, setNavDot,
       onRuletaSaved: () => { renderInicio(); renderWins(); },
-      onCodigo: () => refreshData(true),
       reload: () => refreshData()
     };
     initNav();
@@ -473,8 +472,9 @@
     state.lastLoad = Date.now();
     if (r.status === 'fulfilled') state.ruleta.load(r.value);
     else state.ruleta.loadError(r.reason);
-    if (t.status === 'fulfilled') state.tiradas = t.value;
-    if (g.status === 'fulfilled') state.ganadoras = g.value;
+    // los códigos creados a mano (manual) no salen en ninguna lista ni estadística: solo al buscarlos en Códigos
+    if (t.status === 'fulfilled') state.tiradas = t.value.filter((x) => !x.manual);
+    if (g.status === 'fulfilled') state.ganadoras = g.value.filter((x) => !x.manual);
     const failed = [r, t, g].find((x) => x.status === 'rejected');
     if (failed && !quiet) handleError(failed.reason, () => refreshData());
     renderInicio();
@@ -570,6 +570,10 @@
   }
 
   function onTirada({ type, row }) {
+    if (row.manual) {
+      if (codeShown && codeShown.codigo === row.codigo) { codeShown = row; renderCodeResult(row); }
+      return;
+    }
     if (type === 'INSERT') {
       upsertRow(state.tiradas, row, true);
       if (row.gana) upsertRow(state.ganadoras, row, true);
@@ -827,7 +831,7 @@
       <div class="ticket-prize">
         <span class="ticket-emoji" aria-hidden="true">${p.emoji ? esc(p.emoji) : icon('gift')}</span>
         <div>
-          <p class="ticket-code">${esc(row.codigo)}${row.manual ? ' · <span class="chip">creado a mano</span>' : ''}</p>
+          <p class="ticket-code">${esc(row.codigo)}</p>
           <h3>${esc(row.premio)}</h3>
           <p class="ticket-when">${row.manual ? 'Creado' : 'Ganado'} el ${esc(fullDate(row.created_at))}</p>
         </div>
@@ -847,7 +851,7 @@
     try {
       const r = await state.db.canjear(codigo);
       if (r.estado === 'no') { toast(`No existe ${codigo}.`, { type: 'error' }); return; }
-      if (r.row) { upsertRow(state.tiradas, r.row, false); upsertRow(state.ganadoras, r.row, true); }
+      if (r.row && !r.row.manual) { upsertRow(state.tiradas, r.row, false); upsertRow(state.ganadoras, r.row, true); }
       if (r.estado === 'ya') toast('Ese código ya estaba canjeado.', { type: 'error' });
       else toast(`Entregado: ${r.row.premio}.`, { action: 'Deshacer', onAction: () => descanjear(codigo) });
       if (codeShown && codeShown.codigo === codigo) { codeShown = r.row; renderCodeResult(r.row, r.estado === 'ok'); }
@@ -862,7 +866,7 @@
   async function descanjear(codigo) {
     try {
       const row = await state.db.descanjear(codigo);
-      if (row) { upsertRow(state.tiradas, row, false); upsertRow(state.ganadoras, row, true); }
+      if (row && !row.manual) { upsertRow(state.tiradas, row, false); upsertRow(state.ganadoras, row, true); }
       if (codeShown && codeShown.codigo === codigo && row) { codeShown = row; renderCodeResult(row); }
       toast('Canje deshecho: el código vuelve a estar sin canjear.', { type: 'info' });
       renderWins();
@@ -888,7 +892,7 @@
     }
     el.innerHTML = list.slice(0, state.winsShown).map((t) => `<li class="win-row${t.canjeado_at ? ' done' : ''}">
         ${prizeBadge(t.premio, true)}
-        <div class="win-main"><strong>${esc(t.premio)}</strong><small>${esc(timeAgo(t.created_at))}${t.manual ? ' · <span class="chip chip-manual">manual</span>' : ''}</small></div>
+        <div class="win-main"><strong>${esc(t.premio)}</strong><small>${esc(timeAgo(t.created_at))}</small></div>
         <button type="button" class="code-chip" data-code="${esc(t.codigo || '')}" title="Ver este código">${esc(t.codigo || 'sin código')}</button>
         ${t.canjeado_at
           ? `<span class="pill pill-done" title="${esc(fullDate(t.canjeado_at))}">${icon('check')}Canjeado</span>`

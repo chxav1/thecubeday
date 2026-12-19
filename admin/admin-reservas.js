@@ -1,22 +1,24 @@
 /*
- * Panel de Quim · Reservas: la agenda del día para el equipo.
+ * Panel de Quim · Reservas: la agenda para el equipo, pensada para el móvil.
  * admin.js la arranca con window.PanelReservas(ctx) y usa route(sub) y refresh(quiet).
  * Datos: supabase/reservas.sql (tablas reservas y reservas_config), a través de admin-data.js.
  *
- * Estados: nueva (sin confirmar) → confirmada → sentada ("ha llegado") | no_vino | cancelada.
+ * Pasos en pantalla: 1) restaurante  2) día  3) lista por horas.  Arriba, el buscador "¿Tiene reserva?".
+ * Estados: confirmada (= reservada; "nueva" se trata igual) → sentada ("ha llegado") | cancelada. "no_vino" se ve como cancelada.
  */
 (function () {
   'use strict';
 
   const LOCALES = {
-    day: { name: 'Day', full: 'The Cube Day', color: '#1b43b7' },
-    fusion: { name: 'Fusion', full: 'The Cube Fusion', color: '#ac1616' },
-    font: { name: 'de la Font', full: 'The Cube de la Font', color: '#c48a12' }
+    day: { name: 'Day', full: 'The Cube Day', color: '#1b43b7', logo: '/img/logo-day.webp' },
+    fusion: { name: 'Fusion', full: 'The Cube Fusion', color: '#ac1616', logo: '/img/logo-fusion.webp' },
+    font: { name: 'de la Font', full: 'The Cube de la Font', color: '#c48a12', logo: '/img/logo-font.webp' }
   };
-  const ORIGEN = { web: 'Web', telefono: 'Por teléfono', local: 'En el local' };
-  const ESTADO = { nueva: 'Sin confirmar', confirmada: 'Confirmada', sentada: 'Ha llegado', no_vino: 'No vino', cancelada: 'Cancelada' };
   const ACTIVE = (r) => r.estado !== 'cancelada' && r.estado !== 'no_vino';
   const ALERGIA = /alerg|cel[ií]ac|gluten|intoler|lactosa|frutos secos|marisco|vegan|vegetar|huevo|cacahuete/i;
+  // Lunes primero; el valor es el de getDay() (0 = domingo), igual que reservas_config.cerrados_semana
+  const SEMANA = [[1, 'L', 'lunes'], [2, 'M', 'martes'], [3, 'X', 'miércoles'], [4, 'J', 'jueves'], [5, 'V', 'viernes'], [6, 'S', 'sábado'], [0, 'D', 'domingo']];
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
   const pad2 = (n) => String(n).padStart(2, '0');
   const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -24,6 +26,8 @@
   const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
   const today = () => ymd(new Date());
   const hhmm = (h) => String(h || '').slice(0, 5);
+  const nowHM = () => `${pad2(new Date().getHours())}:${pad2(new Date().getMinutes())}`;
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const telHref = (t) => 'tel:' + String(t || '').replace(/[^0-9+]/g, '');
   const telShow = (t) => {
     const s = String(t || '').replace(/[^0-9+]/g, '');
@@ -40,38 +44,50 @@
   }
 
   function PanelReservas(ctx) {
-    const { db, root, homeCard, toast, ask, esc, icon, handleError, sheet, menu, DTF, cap, reducedMotion } = ctx;
+    const { db, root, homeCard, toast, ask, esc, icon, handleError, sheet, menu, DTF, cap } = ctx;
     const { horasReserva, horaKey, sortRes } = window.PanelData;
     const $ = (s, r = root) => r.querySelector(s);
     const $$ = (s, r = root) => Array.from(r.querySelectorAll(s));
 
     const st = {
       fecha: today(),
-      local: localStorage.getItem('panel-res-local') || 'todos',
-      onlyNew: false,
-      rows: null,            // reservas del día elegido (todos los locales)
+      local: localStorage.getItem('panel-res-local') || 'day',
+      rows: null,            // reservas del día elegido (los tres locales)
       error: null,
-      counts: {},            // ymd → { n, p }
       cfg: null,
       today: null,           // reservas de hoy (para Inicio)
-      fresh: new Set(),      // ids recién llegados (se resaltan)
-      prev: new Map(),       // id → estado anterior (para deshacer)
+      fresh: new Set(),      // recién llegadas (se resaltan)
+      q: '',                 // buscador
+      search: null,          // reservas de los próximos días para buscar
       showOff: false,
       sound: localStorage.getItem('panel-res-sonido') === '1',
       built: false,
       seq: 0
     };
-    if (!LOCALES[st.local] && st.local !== 'todos') st.local = 'todos';
+    if (!LOCALES[st.local] && st.local !== 'todos') st.local = 'day';
 
     const fmtFecha = (s) => {
       const t = today();
-      const base = cap(DTF.long.format(parseYmd(s)));
-      if (s === t) return 'Hoy, ' + base.charAt(0).toLowerCase() + base.slice(1);
-      if (s === addDays(t, 1)) return 'Mañana, ' + base.charAt(0).toLowerCase() + base.slice(1);
-      if (s === addDays(t, -1)) return 'Ayer, ' + base.charAt(0).toLowerCase() + base.slice(1);
-      return base;
+      const base = DTF.long.format(parseYmd(s));
+      if (s === t) return 'Hoy, ' + base;
+      if (s === addDays(t, 1)) return 'Mañana, ' + base;
+      if (s === addDays(t, -1)) return 'Ayer, ' + base;
+      return cap(base);
+    };
+    const shortFecha = (s) => {
+      const t = today();
+      if (s === t) return 'Hoy';
+      if (s === addDays(t, 1)) return 'Mañana';
+      return cap(DTF.short.format(parseYmd(s)).replace('.', ''));
     };
     const visible = () => (st.rows || []).filter((r) => st.local === 'todos' || r.local === st.local);
+    const isVisible = () => st.built && !root.closest('.view').hidden;
+    const cfgOf = (l) => st.cfg && st.cfg.find((c) => c.local === l);
+    const cerrado = (l, f) => {
+      const c = cfgOf(l);
+      if (!c) return false;
+      return (c.cerrados || []).includes(f) || (c.cerrados_semana || []).includes(parseYmd(f).getDay());
+    };
 
     /* ---------- datos ---------- */
     async function loadDay(quiet) {
@@ -90,30 +106,25 @@
       }
       if (isVisible()) renderDay();
     }
-    async function loadCounts() {
-      const [a, b] = weekRange();
-      try {
-        const rows = await db.listReservas({ desde: a, hasta: b });
-        const c = {};
-        rows.filter(ACTIVE).forEach((r) => { const x = c[r.fecha] || (c[r.fecha] = { n: 0, p: 0 }); x.n++; x.p += r.personas; });
-        st.counts = c;
-        st.countsRange = a + b;
-        if (isVisible()) renderWeek();
-      } catch (e) { /* los números de la semana son un extra */ }
-    }
     async function loadToday() {
-      try { st.today = await db.listReservas({ fecha: today() }); } catch (e) { st.today = null; st.todayErr = true; }
+      try { st.today = await db.listReservas({ fecha: today() }); st.todayErr = false; } catch (e) { st.today = null; st.todayErr = true; }
       paintHome();
     }
     async function loadCfg() {
       try { st.cfg = await db.getReservasConfig(); } catch (e) { st.cfg = null; }
-      if (isVisible()) renderNotice();
+      if (isVisible()) renderDay();
     }
-    const isVisible = () => st.built && !root.closest('.view').hidden;
-
+    async function loadSearch() {
+      if (st.search || st.searchLoading) return;
+      st.searchLoading = true;
+      try { st.search = await db.listReservas({ desde: addDays(today(), -1), hasta: addDays(today(), 120) }); } catch (e) { st.search = []; handleError(e); }
+      st.searchLoading = false;
+      if (st.q) renderDay();
+    }
     function refresh(quiet) {
       loadToday();
-      if (st.built) { loadDay(quiet); loadCounts(); loadCfg(); }
+      st.search = null;
+      if (st.built) { loadDay(quiet); loadCfg(); }
     }
 
     /* ---------- tarjeta de Inicio ---------- */
@@ -124,12 +135,10 @@
       if (!st.today) { num.textContent = st.todayErr ? 'Sin activar' : '…'; sub.textContent = st.todayErr ? 'Falta preparar la base de datos' : ''; return; }
       const act = st.today.filter(ACTIVE);
       const pers = act.reduce((s, r) => s + r.personas, 0);
-      const sin = act.filter((r) => r.estado === 'nueva').length;
       num.textContent = act.length ? `${act.length} ${act.length === 1 ? 'reserva' : 'reservas'} · ${pers} pers.` : 'Ninguna todavía';
-      const nowK = horaKey(`${pad2(new Date().getHours())}:${pad2(new Date().getMinutes())}`);
+      const nowK = horaKey(nowHM());
       const next = act.filter((r) => r.estado !== 'sentada' && horaKey(r.hora) >= nowK - 15).sort(sortRes)[0];
-      sub.textContent = sin ? `${sin} sin confirmar` : next ? `Próxima: ${hhmm(next.hora)} · ${next.nombre}` : act.length ? 'Todo al día' : 'Toca para apuntar una';
-      homeCard.classList.toggle('has-alert', sin > 0);
+      sub.textContent = next ? `Próxima: ${hhmm(next.hora)} · ${next.nombre} (${LOCALES[next.local] ? LOCALES[next.local].name : ''})` : act.length ? 'Ya han llegado todas' : 'Toca para verlas';
     }
 
     /* ---------- pantalla ---------- */
@@ -137,214 +146,209 @@
       st.built = true;
       root.innerHTML = `
         <header class="view-head res-head">
-          <div><h1 id="h-reservas">Reservas</h1><p class="lead" id="res-title"></p></div>
+          <h1 id="h-reservas">Reservas</h1>
           <div class="head-actions">
-            <button class="icon-btn" type="button" id="res-sound" aria-pressed="false" title="Sonido al llegar una reserva">${icon('sound-off')}</button>
-            <button class="icon-btn" type="button" id="res-print" aria-label="Imprimir el día" title="Imprimir el día">${icon('print')}</button>
-            <button class="icon-btn" type="button" id="res-settings" aria-label="Ajustes de reservas" title="Ajustes de reservas">${icon('gear')}</button>
-            <button class="btn btn-primary desk-only" type="button" data-new>${icon('plus')}Nueva reserva</button>
+            <button class="btn btn-primary res-new" type="button" data-new>${icon('plus')}<span>Nueva reserva</span></button>
+            <button class="icon-btn" type="button" id="res-more" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones">${icon('dots')}</button>
           </div>
         </header>
-        <div class="day-pick">
-          <div class="day-quick">
-            <button type="button" data-day="0">Hoy</button>
-            <button type="button" data-day="1">Mañana</button>
-            <label class="day-other">${icon('calendar')}<span>Otro día</span><input type="date" id="res-date" aria-label="Elegir otro día"></label>
+        <div class="res-layout">
+          <div class="res-ctrl">
+            <label class="res-search">${icon('search')}
+              <input type="search" id="res-q" placeholder="¿Tiene reserva? Busca nombre o teléfono" autocomplete="off" enterkeyhint="search" aria-label="Buscar una reserva por nombre, teléfono o código">
+              <button type="button" class="res-q-x" id="res-q-x" aria-label="Borrar búsqueda" hidden>${icon('x')}</button>
+            </label>
+            <div class="res-steps">
+              <p class="res-step">Restaurante</p>
+              <div class="loc-cards" role="group" aria-label="Restaurante">
+                ${Object.entries(LOCALES).map(([k, L]) => `<button type="button" class="loc-card" data-l="${k}" style="--l:${L.color}"><img src="${L.logo}" alt="" width="48" height="48"><span>${L.name}</span></button>`).join('')}
+              </div>
+              <button type="button" class="loc-all" data-l="todos">Ver los tres a la vez</button>
+              <p class="res-step">Día</p>
+              <div class="day-btns">
+                <button type="button" data-day="0">Hoy</button>
+                <button type="button" data-day="1">Mañana</button>
+                <button type="button" class="cal-btn" id="res-cal">${icon('calendar')}<span>Calendario</span></button>
+              </div>
+            </div>
           </div>
-          <div class="week" id="res-week" aria-label="Días"></div>
-        </div>
-        <div class="seg seg-locals" id="res-locals" aria-label="Local">
-          <button type="button" data-l="todos">Todos</button>
-          ${Object.entries(LOCALES).map(([k, L]) => `<button type="button" data-l="${k}"><i class="ldot" style="--l:${L.color}"></i>${L.name}</button>`).join('')}
-        </div>
-        <div id="res-notice"></div>
-        <div class="res-sum" id="res-sum"></div>
-        <div id="res-list" class="res-list" aria-live="polite"></div>
-        <button class="fab" type="button" data-new>${icon('plus')}<span>Nueva reserva</span></button>`;
-
+          <div class="res-main">
+            <div class="res-title" id="res-title"></div>
+            <div id="res-notice"></div>
+            <div id="res-list" class="res-list" aria-live="polite"></div>
+          </div>
+        </div>`;
       root.addEventListener('click', onClick);
-      $('#res-date').addEventListener('change', (e) => { if (e.target.value) setFecha(e.target.value); });
-      // abre el calendario al tocar en cualquier parte del botón
-      root.addEventListener('click', (e) => {
-        const inp = e.target.closest('input[type=date]');
-        if (inp && inp.showPicker) { try { inp.showPicker(); } catch (er) { /* ya abierto */ } }
+      const q = $('#res-q');
+      q.addEventListener('input', () => {
+        st.q = q.value.trim();
+        $('#res-q-x').hidden = !q.value;
+        if (st.q.length >= 2) loadSearch();
+        renderDay();
       });
-      $('#res-sound').addEventListener('click', () => {
-        st.sound = !st.sound;
-        localStorage.setItem('panel-res-sonido', st.sound ? '1' : '0');
-        paintSound();
-        if (st.sound) chime();
-        toast(st.sound ? 'Sonará un aviso cuando llegue una reserva por la web.' : 'Sonido de reservas apagado.', { type: 'info' });
+      q.addEventListener('keydown', (e) => { if (e.key === 'Escape') clearSearch(); });
+      $('#res-q-x').addEventListener('click', () => { clearSearch(); q.focus(); });
+      $('#res-more').addEventListener('click', (e) => {
+        menu(e.currentTarget, [
+          { label: 'Ajustes de reservas', icon: 'gear', run: openSettings },
+          { label: 'Imprimir la lista del día', icon: 'print', run: printDay },
+          { label: st.sound ? 'Quitar el sonido de aviso' : 'Sonido al llegar una reserva', icon: st.sound ? 'sound-off' : 'sound', run: toggleSound }
+        ]);
       });
-      $('#res-print').addEventListener('click', printDay);
-      $('#res-settings').addEventListener('click', openSettings);
-      paintSound();
       renderDay();
       loadDay();
-      loadCounts();
       loadCfg();
     }
 
-    function paintSound() {
-      const b = $('#res-sound');
-      b.setAttribute('aria-pressed', String(st.sound));
-      b.setAttribute('aria-label', st.sound ? 'Sonido de reservas encendido' : 'Sonido de reservas apagado');
-      b.innerHTML = icon(st.sound ? 'sound' : 'sound-off');
+    function clearSearch() {
+      st.q = '';
+      $('#res-q').value = '';
+      $('#res-q-x').hidden = true;
+      renderDay();
+    }
+
+    function toggleSound() {
+      st.sound = !st.sound;
+      localStorage.setItem('panel-res-sonido', st.sound ? '1' : '0');
+      if (st.sound) chime();
+      toast(st.sound ? 'Sonará un aviso cuando llegue una reserva por la web.' : 'Sonido de aviso quitado.', { type: 'info' });
     }
 
     function setFecha(f) {
-      if (f === st.fecha) return;
-      st.fecha = f;
-      st.rows = null;
-      st.onlyNew = false;
+      if (!f) return;
+      if (f !== st.fecha) {
+        st.fecha = f;
+        st.rows = null;
+        loadDay();
+      }
       renderDay();
-      loadDay();
-      const [a, b] = weekRange();
-      if (st.countsRange !== a + b) loadCounts();
     }
-
-    function weekRange() {
-      const t = today();
-      let start = addDays(t, -1);
-      if (st.fecha < start || st.fecha > addDays(t, 13)) start = addDays(st.fecha, -3);
-      return [start, addDays(start, 14)];
-    }
-
-    function renderWeek() {
-      const [a] = weekRange();
-      const t = today();
-      const el = $('#res-week');
-      let html = '';
-      for (let i = 0; i < 15; i++) {
-        const f = addDays(a, i);
-        const d = parseYmd(f);
-        const c = st.counts[f];
-        const wd = f === t ? 'Hoy' : cap(DTF.wd.format(d).replace('.', ''));
-        html += `<button type="button" class="wday${f === st.fecha ? ' on' : ''}${f === t ? ' is-today' : ''}${f < t ? ' is-past' : ''}" data-f="${f}" aria-pressed="${f === st.fecha}" aria-label="${esc(cap(DTF.long.format(d)))}${c ? `, ${c.n} reservas` : ''}">
-          <small>${wd}</small><b>${d.getDate()}</b><span class="wcount">${c ? c.n : ''}</span></button>`;
-      }
-      el.innerHTML = html;
-      const on = $('.wday.on', el);
-      if (on && st.weekScrolled !== st.fecha) {
-        st.weekScrolled = st.fecha;
-        const x = on.offsetLeft - el.clientWidth / 2 + on.clientWidth / 2;
-        el.scrollTo({ left: Math.max(0, x), behavior: reducedMotion() ? 'auto' : 'smooth' });
-      }
-    }
-
-    function renderNotice() {
-      const box = $('#res-notice');
-      if (!box || !st.cfg) { if (box) box.innerHTML = ''; return; }
-      const locs = st.local === 'todos' ? Object.keys(LOCALES) : [st.local];
-      const msgs = [];
-      locs.forEach((k) => {
-        const c = st.cfg.find((x) => x.local === k);
-        if (!c) return;
-        if (!c.activa) msgs.push(`${LOCALES[k].name}: las reservas por la web están apagadas.`);
-        else if ((c.cerrados || []).includes(st.fecha)) msgs.push(`${LOCALES[k].name}: este día está cerrado para reservas por la web.`);
-      });
-      box.innerHTML = msgs.length ? `<p class="note note-warn">${icon('alert')}<span>${msgs.map(esc).join('<br>')}</span><button type="button" class="btn btn-soft btn-sm" data-act="settings">Cambiar</button></p>` : '';
+    function setLocal(l) {
+      st.local = l;
+      localStorage.setItem('panel-res-local', l);
+      renderDay();
     }
 
     function renderDay() {
       if (!st.built) return;
-      $('#res-title').textContent = fmtFecha(st.fecha);
       const t = today();
+      $$('.loc-card').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === st.local)));
+      $('.loc-all').setAttribute('aria-pressed', String(st.local === 'todos'));
       $$('[data-day]').forEach((b) => b.setAttribute('aria-pressed', String(addDays(t, +b.dataset.day) === st.fecha)));
       const other = st.fecha !== t && st.fecha !== addDays(t, 1);
-      $('.day-other').classList.toggle('on', other);
-      $('.day-other span').textContent = other ? cap(DTF.short.format(parseYmd(st.fecha))) : 'Otro día';
-      $('#res-date').value = st.fecha;
-      $$('#res-locals [data-l]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === st.local)));
-      renderWeek();
-      renderNotice();
+      $('#res-cal').setAttribute('aria-pressed', String(other));
+      $('#res-cal span').textContent = other ? shortFecha(st.fecha) : 'Calendario';
+      $('.res-steps').classList.toggle('is-dim', !!st.q);
+      if (st.q) { renderSearch(); return; }
+
+      const title = $('#res-title');
       const list = $('#res-list');
-      const sum = $('#res-sum');
+      const where = st.local === 'todos' ? 'Los tres restaurantes' : LOCALES[st.local].full;
       if (st.error && !st.rows) {
-        sum.innerHTML = '';
+        title.innerHTML = `<h2>${esc(fmtFecha(st.fecha))}</h2>`;
+        $('#res-notice').innerHTML = '';
         list.innerHTML = `<div class="card empty-card">${icon('alert', 'i empty-ico')}<h2>No se pueden ver las reservas</h2><p>${esc(st.error.friendly)}</p><button class="btn btn-primary" type="button" data-act="retry">Reintentar</button></div>`;
         return;
       }
       if (!st.rows) {
-        sum.innerHTML = '';
+        title.innerHTML = `<h2>${esc(fmtFecha(st.fecha))}</h2><p>${esc(where)}</p>`;
+        $('#res-notice').innerHTML = '';
         list.innerHTML = '<div class="card empty-card"><div class="loader" aria-label="Cargando"></div></div>';
         return;
       }
       const rows = visible();
       const act = rows.filter(ACTIVE);
       const pers = act.reduce((s, r) => s + r.personas, 0);
-      const llegados = act.filter((r) => r.estado === 'sentada');
-      const sin = act.filter((r) => r.estado === 'nueva').length;
-      sum.innerHTML = `
-        <div class="sum-tile"><b>${act.length}</b><span>${act.length === 1 ? 'reserva' : 'reservas'}</span></div>
-        <div class="sum-tile"><b>${pers}</b><span>personas${llegados.length ? ` · ${llegados.reduce((s, r) => s + r.personas, 0)} ya aquí` : ''}</span></div>
-        <button type="button" class="sum-tile sum-new${sin ? ' has' : ''}" data-act="only-new" aria-pressed="${st.onlyNew}" ${sin || st.onlyNew ? '' : 'disabled'}><b>${sin}</b><span>${st.onlyNew ? 'ver todas' : 'sin confirmar'}</span></button>`;
+      const llegados = act.filter((r) => r.estado === 'sentada').length;
+      title.innerHTML = `<h2>${esc(fmtFecha(st.fecha))}</h2>
+        <p><span class="res-where">${esc(where)}</span> · <strong>${act.length} ${act.length === 1 ? 'reserva' : 'reservas'} · ${pers} personas</strong>${llegados ? ` · ${llegados} ${llegados === 1 ? 'ha llegado' : 'han llegado'}` : ''}</p>`;
+      renderNotice();
 
-      const shown = st.onlyNew ? act.filter((r) => r.estado === 'nueva') : act;
-      const off = rows.filter((r) => !ACTIVE(r));
       if (!rows.length) {
-        list.innerHTML = `<div class="card empty-card empty-res">${icon('calendar', 'i empty-ico')}<h2>No hay reservas ${st.fecha === t ? 'para hoy' : 'este día'}</h2>
-          <p>${st.local === 'todos' ? 'Cuando alguien reserve por la web, saldrá aquí al momento.' : `Ninguna en ${esc(LOCALES[st.local].name)}.`}</p>
-          <button class="btn btn-primary btn-lg" type="button" data-new>${icon('plus')}Apuntar una reserva</button></div>`;
+        list.innerHTML = `<div class="card empty-card empty-res">${icon('calendar', 'i empty-ico')}<h2>No hay reservas</h2>
+          <p>${st.fecha < t ? 'Ese día no hubo reservas aquí.' : 'Cuando alguien reserve por la web, saldrá aquí al momento.'}</p></div>`;
         return;
       }
-      // agrupadas por hora; las de madrugada van al final del turno
       const groups = new Map();
-      shown.slice().sort(sortRes).forEach((r) => { const h = hhmm(r.hora); if (!groups.has(h)) groups.set(h, []); groups.get(h).push(r); });
-      const nowK = horaKey(`${pad2(new Date().getHours())}:${pad2(new Date().getMinutes())}`);
+      act.slice().sort(sortRes).forEach((r) => { const h = hhmm(r.hora); if (!groups.has(h)) groups.set(h, []); groups.get(h).push(r); });
+      const nowK = horaKey(nowHM());
       let html = '';
       let nowShown = st.fecha !== t;
       for (const [h, rs] of groups) {
-        if (!nowShown && horaKey(h) > nowK) {
-          nowShown = true;
-          html += `<div class="now-line"><span>Ahora · ${pad2(new Date().getHours())}:${pad2(new Date().getMinutes())}</span></div>`;
-        }
+        if (!nowShown && horaKey(h) > nowK) { nowShown = true; html += `<div class="now-line"><span>Ahora · ${nowHM()}</span></div>`; }
         const p = rs.reduce((s, r) => s + r.personas, 0);
-        const past = st.fecha === t && horaKey(h) + 60 < nowK;
-        html += `<section class="tgroup${past ? ' is-past' : ''}"><h3 class="thead"><span class="thour">${h}</span><span class="tinfo">${rs.length} ${rs.length === 1 ? 'mesa' : 'mesas'} · ${p} pers.</span></h3>
-          <ul class="rlist">${rs.map(card).join('')}</ul></section>`;
+        html += `<section class="tgroup"><h3 class="thead"><span class="thour">${h}</span><span class="tinfo">${p} ${p === 1 ? 'persona' : 'personas'}</span></h3>
+          <ul class="rlist">${rs.map((r) => card(r)).join('')}</ul></section>`;
       }
-      if (!nowShown && groups.size) html += `<div class="now-line"><span>Ahora · ${pad2(new Date().getHours())}:${pad2(new Date().getMinutes())}</span></div>`;
-      if (!shown.length && st.onlyNew) html += `<p class="empty-line center">No queda ninguna sin confirmar.</p>`;
-      if (off.length) {
-        html += `<details class="off-fold"${st.showOff ? ' open' : ''}><summary>No vinieron o cancelaron (${off.length})</summary><ul class="rlist">${off.sort(sortRes).map(card).join('')}</ul></details>`;
-      }
+      if (!nowShown && groups.size) html += `<div class="now-line"><span>Ahora · ${nowHM()}</span></div>`;
+      if (!act.length) html += '<p class="empty-line center">No queda ninguna reserva activa.</p>';
+      const off = rows.filter((r) => !ACTIVE(r));
+      if (off.length) html += `<details class="off-fold"${st.showOff ? ' open' : ''}><summary>Canceladas (${off.length})</summary><ul class="rlist">${off.sort(sortRes).map((r) => card(r)).join('')}</ul></details>`;
       list.innerHTML = html;
       const fold = $('.off-fold', list);
       if (fold) fold.addEventListener('toggle', () => { st.showOff = fold.open; });
       st.fresh.clear();
     }
 
-    function card(r) {
+    function renderNotice() {
+      const box = $('#res-notice');
+      if (!st.cfg) { box.innerHTML = ''; return; }
+      const locs = st.local === 'todos' ? Object.keys(LOCALES) : [st.local];
+      const msgs = [];
+      locs.forEach((k) => {
+        const c = cfgOf(k);
+        if (!c) return;
+        if (!c.activa) msgs.push(`${LOCALES[k].name}: la web no deja reservar ahora.`);
+        else if (cerrado(k, st.fecha)) msgs.push(`${LOCALES[k].name}: este día está cerrado para reservas por la web.`);
+      });
+      box.innerHTML = msgs.length ? `<p class="note note-warn">${icon('alert')}<span>${msgs.map(esc).join('<br>')}</span></p>` : '';
+    }
+
+    function renderSearch() {
+      const title = $('#res-title');
+      const list = $('#res-list');
+      $('#res-notice').innerHTML = '';
+      const q = st.q;
+      title.innerHTML = `<h2>Buscando «${esc(q)}»</h2><p>En las reservas de hoy y de los próximos días, de los tres restaurantes.</p>`;
+      if (q.length < 2) { list.innerHTML = '<p class="empty-line">Escribe al menos 2 letras o números.</p>'; return; }
+      if (!st.search) { list.innerHTML = '<div class="card empty-card"><div class="loader" aria-label="Buscando"></div></div>'; return; }
+      const nq = norm(q);
+      const digits = q.replace(/\D/g, '');
+      const code = q.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^R(?=[A-Z0-9]{5}$)/, '');
+      const res = st.search.filter((r) =>
+        norm(r.nombre).includes(nq) ||
+        (digits.length >= 3 && String(r.telefono || '').replace(/\D/g, '').includes(digits)) ||
+        (code.length >= 3 && String(r.codigo || '').replace('-', '').includes(code))
+      ).sort((a, b) => (ACTIVE(b) - ACTIVE(a)) || sortRes(a, b)).slice(0, 40);
+      list.innerHTML = res.length
+        ? `<ul class="rlist">${res.map((r) => card(r, true)).join('')}</ul>`
+        : `<div class="card empty-card">${icon('search', 'i empty-ico')}<h2>No hay ninguna reserva así</h2><p>Prueba con otra parte del nombre o con el teléfono.</p><button class="btn btn-primary" type="button" data-new>${icon('plus')}Nueva reserva</button></div>`;
+    }
+
+    function card(r, withDate) {
       const L = LOCALES[r.local] || LOCALES.day;
-      const fresh = st.fresh.has(r.id);
+      const off = !ACTIVE(r);
+      const here = r.estado === 'sentada';
       const alerg = r.notas && ALERGIA.test(r.notas);
-      let actions = '';
-      if (r.estado === 'nueva') {
-        actions = `<button type="button" class="btn btn-primary" data-act="confirmar">${icon('check')}Confirmar</button>
-          <button type="button" class="btn btn-soft" data-act="llega">${icon('arrive')}Ha llegado</button>`;
-      } else if (r.estado === 'confirmada') {
-        actions = `<button type="button" class="btn btn-primary" data-act="llega">${icon('arrive')}Ha llegado</button>
-          <button type="button" class="btn btn-ghost" data-act="novino">No vino</button>`;
-      } else {
-        actions = `<button type="button" class="btn btn-ghost btn-sm" data-act="deshacer">${icon('undo')}Deshacer</button>`;
-      }
-      return `<li class="rcard st-${r.estado}${fresh ? ' is-fresh' : ''}" data-id="${esc(r.id)}" style="--l:${L.color}">
-        <div class="rc-pax" aria-label="${r.personas} personas"><b>${r.personas}</b><span>${r.personas === 1 ? 'persona' : 'personas'}</span></div>
+      const canArrive = !off && r.fecha <= today() && r.fecha >= addDays(today(), -1);
+      const showLocal = withDate || st.local === 'todos';
+      return `<li class="rcard st-${off ? 'cancelada' : here ? 'sentada' : 'ok'}${st.fresh.has(r.id) ? ' is-fresh' : ''}" data-id="${esc(r.id)}" style="--l:${L.color}">
+        <div class="rc-pax" aria-label="${r.personas} ${r.personas === 1 ? 'persona' : 'personas'}"><b>${r.personas}</b><span>${r.personas === 1 ? 'persona' : 'personas'}</span></div>
         <div class="rc-main">
-          <p class="rc-name">${esc(r.nombre)}</p>
+          <div class="rc-top"><p class="rc-name">${esc(r.nombre)}</p>
+            <button type="button" class="rc-more" data-act="more" aria-haspopup="menu" aria-expanded="false" aria-label="Opciones de la reserva de ${esc(r.nombre)}">${icon('dots')}</button></div>
+          ${withDate ? `<p class="rc-when">${icon('clock')}<strong>${esc(shortFecha(r.fecha))} · ${hhmm(r.hora)}</strong></p>` : ''}
           <p class="rc-meta">
-            ${st.local === 'todos' ? `<span class="lchip" style="--l:${L.color}">${esc(L.name)}</span>` : ''}
-            <span class="rc-state">${esc(ESTADO[r.estado] || r.estado)}</span>
-            ${r.mesa ? `<span class="rc-mesa">${icon('table')}Mesa ${esc(r.mesa)}</span>` : ''}
-            <span class="rc-orig">${esc(ORIGEN[r.origen] || r.origen)}</span>
+            ${showLocal ? `<span class="lchip" style="--l:${L.color}">${esc(L.name)}</span>` : ''}
+            ${r.mesa ? `<span>${icon('table')}Mesa ${esc(r.mesa)}</span>` : ''}
+            ${off ? `<span class="rc-off">${r.estado === 'no_vino' ? 'No vino' : 'Cancelada'}</span>` : ''}
+            <span class="rc-code">${esc(r.codigo || '')}</span>
           </p>
           <a class="rc-tel" href="${esc(telHref(r.telefono))}">${icon('call')}${esc(telShow(r.telefono))}</a>
           ${r.notas ? `<p class="rc-note${alerg ? ' is-alert' : ''}">${icon(alerg ? 'alert' : 'note')}<span>${esc(r.notas)}</span></p>` : ''}
           ${r.nota_interna ? `<p class="rc-inote">${icon('pen')}<span>${esc(r.nota_interna)}</span></p>` : ''}
         </div>
-        <button type="button" class="rc-more icon-btn" data-act="more" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones de la reserva de ${esc(r.nombre)}">${icon('dots')}</button>
-        <div class="rc-actions">${actions}${r.estado === 'nueva' ? `<a class="btn btn-ghost btn-wa" href="${esc(waLink(r))}" target="_blank" rel="noopener" data-act="wa">${icon('whatsapp')}<span>WhatsApp</span></a>` : ''}</div>
+        ${canArrive ? `<button type="button" class="arrive" data-act="llega" aria-pressed="${here}" aria-label="${here ? `${esc(r.nombre)} ya ha llegado. Toca para deshacer` : `Marcar que ${esc(r.nombre)} ha llegado`}"><span class="arrive-box">${icon('arrive')}</span><span>${here ? 'Ha llegado' : 'Ha llegado'}</span></button>` : ''}
       </li>`;
     }
 
@@ -352,43 +356,31 @@
       const L = LOCALES[r.local] || LOCALES.day;
       const nombre = String(r.nombre || '').split(' ')[0];
       const dia = DTF.long.format(parseYmd(r.fecha));
-      const msg = `Hola ${nombre}, te escribimos de ${L.full}. Te confirmamos tu reserva para ${r.personas} ${r.personas === 1 ? 'persona' : 'personas'} el ${dia} a las ${hhmm(r.hora)}. Si al final no podéis venir, avísanos por aquí, por favor. ¡Os esperamos!`;
+      const msg = `Hola ${nombre}, te escribimos de ${L.full} por tu reserva para ${r.personas} ${r.personas === 1 ? 'persona' : 'personas'} el ${dia} a las ${hhmm(r.hora)}.`;
       return `https://wa.me/${waNumber(r.telefono)}?text=${encodeURIComponent(msg)}`;
     }
 
     /* ---------- clics ---------- */
+    const findRow = (id) => (st.rows || []).find((x) => String(x.id) === id) || (st.search || []).find((x) => String(x.id) === id);
     function onClick(e) {
-      const nb = e.target.closest('[data-new]');
-      if (nb) { openForm(null); return; }
+      if (e.target.closest('[data-new]')) { openForm(null); return; }
+      const lb = e.target.closest('[data-l]');
+      if (lb) { setLocal(lb.dataset.l); if (st.q) clearSearch(); return; }
       const day = e.target.closest('[data-day]');
-      if (day) { setFecha(addDays(today(), +day.dataset.day)); return; }
-      const wd = e.target.closest('.wday');
-      if (wd) { setFecha(wd.dataset.f); return; }
-      const lb = e.target.closest('#res-locals [data-l]');
-      if (lb) { st.local = lb.dataset.l; localStorage.setItem('panel-res-local', st.local); renderDay(); return; }
+      if (day) { if (st.q) clearSearch(); setFecha(addDays(today(), +day.dataset.day)); return; }
+      if (e.target.closest('#res-cal')) { openCalendar(); return; }
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const act = b.dataset.act;
       if (act === 'retry') { st.error = null; renderDay(); loadDay(); return; }
-      if (act === 'settings') { openSettings(); return; }
-      if (act === 'only-new') { st.onlyNew = !st.onlyNew; renderDay(); return; }
       const li = b.closest('.rcard');
-      const r = li && (st.rows || []).find((x) => String(x.id) === li.dataset.id);
+      const r = li && findRow(li.dataset.id);
       if (!r) return;
-      if (act === 'confirmar') setEstado(r, 'confirmada');
-      else if (act === 'llega') setEstado(r, 'sentada');
-      else if (act === 'novino') setEstado(r, 'no_vino');
-      else if (act === 'deshacer') setEstado(r, st.prev.get(r.id) || 'confirmada', true);
-      else if (act === 'wa') {
-        if (r.estado === 'nueva') setTimeout(() => toast('¿Ya le has escrito? Márcala como confirmada.', { type: 'info', action: 'Confirmar', onAction: () => setEstado(r, 'confirmada') }), 600);
-      } else if (act === 'more') {
-        const items = [
-          { label: 'Cambiar datos', icon: 'pen', run: () => openForm(r) },
-          { label: 'Llamar', icon: 'call', run: () => { location.href = telHref(r.telefono); } },
-          { label: 'Escribir por WhatsApp', icon: 'whatsapp', run: () => { window.open(waLink(r), '_blank', 'noopener'); } }
-        ];
-        if (r.estado === 'nueva') items.push({ label: 'Marcar «No vino»', icon: 'ban', run: () => setEstado(r, 'no_vino') });
-        if (r.estado !== 'cancelada') items.push({ label: 'Cancelar la reserva', icon: 'x', danger: true, run: () => cancelar(r) });
+      if (act === 'llega') setEstado(r, r.estado === 'sentada' ? 'confirmada' : 'sentada');
+      else if (act === 'more') {
+        const items = [{ label: 'Cambiar', icon: 'pen', run: () => openForm(r) }, { label: 'WhatsApp', icon: 'whatsapp', run: () => window.open(waLink(r), '_blank', 'noopener') }];
+        if (ACTIVE(r)) items.push({ label: 'Cancelar la reserva', icon: 'trash', danger: true, run: () => cancelar(r) });
+        else items.push({ label: 'Recuperar la reserva', icon: 'undo', run: () => setEstado(r, 'confirmada') });
         menu(b, items);
       }
     }
@@ -396,52 +388,117 @@
     async function cancelar(r) {
       const ok = await ask({
         title: `¿Cancelar la reserva de ${r.nombre}?`,
-        text: `${r.personas} ${r.personas === 1 ? 'persona' : 'personas'} a las ${hhmm(r.hora)} en ${LOCALES[r.local].name}. Se libera el sitio.`,
+        text: `${r.personas} ${r.personas === 1 ? 'persona' : 'personas'}, ${shortFecha(r.fecha).toLowerCase()} a las ${hhmm(r.hora)} en ${LOCALES[r.local].name}. Se libera el sitio.`,
         options: [{ value: '', label: 'No, dejarla', kind: 'ghost' }, { value: 'ok', label: 'Sí, cancelar', kind: 'danger' }]
       });
       if (ok === 'ok') setEstado(r, 'cancelada');
     }
 
-    const DONE_MSG = { confirmada: 'Confirmada', sentada: 'Ha llegado', no_vino: 'Marcada como «No vino»', cancelada: 'Reserva cancelada', nueva: 'Vuelve a estar sin confirmar' };
+    const DONE_MSG = { sentada: 'Ha llegado', cancelada: 'Reserva cancelada', confirmada: 'Reserva activa otra vez' };
     async function setEstado(r, estado, isUndo) {
       const before = r.estado;
       if (before === estado) return;
-      if (!isUndo) st.prev.set(r.id, before);
-      r.estado = estado;
+      const copies = [st.rows, st.search, st.today].map((l) => (l || []).find((x) => x.id === r.id)).filter(Boolean);
+      const apply = (v) => { r.estado = v; copies.forEach((x) => { x.estado = v; }); };
+      apply(estado);
       renderDay();
+      paintHome();
       try {
         const row = await db.setEstado(r.id, estado);
-        if (row) Object.assign(r, row);
-        if (!isUndo) toast(`${DONE_MSG[estado]}: ${r.nombre}.`, { action: 'Deshacer', onAction: () => setEstado(r, before, true) });
-        afterChange();
+        if (row) { Object.assign(r, row); copies.forEach((x) => Object.assign(x, row)); }
+        // marcar "ha llegado" y quitarlo es un toque: solo se ofrece deshacer al cancelar o recuperar
+        if (!isUndo && estado !== 'sentada' && !(before === 'sentada' && estado === 'confirmada')) {
+          toast(`${DONE_MSG[estado] || 'Hecho'}: ${r.nombre}.`, { action: 'Deshacer', onAction: () => setEstado(r, before, true) });
+        }
+        paintHome();
       } catch (e) {
-        r.estado = before;
+        apply(before);
         renderDay();
         handleError(e, () => setEstado(r, estado, isUndo));
       }
     }
 
-    function afterChange() {
-      if (st.fecha === today()) { st.today = st.rows; paintHome(); } else loadToday();
-      clearTimeout(afterChange.t);
-      afterChange.t = setTimeout(loadCounts, 800);
+    /* ---------- calendario ---------- */
+    // calendar(el, { month: 'YYYY-MM-01', isSel(f), counts: {f: n}, closed(f), onPick(f), onMonth(m) })
+    function calendar(el, o) {
+      const first = parseYmd(o.month);
+      const y = first.getFullYear();
+      const m = first.getMonth();
+      const lead = (first.getDay() + 6) % 7;
+      const days = new Date(y, m + 1, 0).getDate();
+      const t = today();
+      let cells = '';
+      for (let i = 0; i < lead; i++) cells += '<span></span>';
+      for (let d = 1; d <= days; d++) {
+        const f = `${y}-${pad2(m + 1)}-${pad2(d)}`;
+        const n = o.counts ? o.counts[f] : 0;
+        const cls = ['cday', f === t ? 'is-today' : '', f < t ? 'is-past' : '', o.isSel(f) ? 'is-sel' : '', o.closed && o.closed(f) ? 'is-closed' : ''].join(' ');
+        cells += `<button type="button" class="${cls}" data-f="${f}" aria-pressed="${o.isSel(f)}" aria-label="${esc(cap(DTF.long.format(parseYmd(f))))}${n ? `, ${n} reservas` : ''}${o.closed && o.closed(f) ? ', cerrado' : ''}"><b>${d}</b>${n ? `<small>${n}</small>` : '<small></small>'}</button>`;
+      }
+      el.innerHTML = `<div class="cal">
+        <div class="cal-head">
+          <button type="button" class="icon-btn" data-m="-1" aria-label="Mes anterior">${icon('left')}</button>
+          <strong>${cap(MESES[m])} ${y}</strong>
+          <button type="button" class="icon-btn" data-m="1" aria-label="Mes siguiente">${icon('right')}</button>
+        </div>
+        <div class="cal-grid">${SEMANA.map((x) => `<span class="cal-wd" aria-hidden="true">${x[1]}</span>`).join('')}${cells}</div>
+      </div>`;
+      el.onclick = (e) => {
+        const mb = e.target.closest('[data-m]');
+        if (mb) { const nm = new Date(y, m + +mb.dataset.m, 1, 12); o.onMonth(ymd(nm)); return; }
+        const db2 = e.target.closest('[data-f]');
+        if (db2) o.onPick(db2.dataset.f);
+      };
+    }
+    const monthOf = (f) => f.slice(0, 8) + '01';
+
+    function openCalendar() {
+      let month = monthOf(st.fecha);
+      let counts = {};
+      const s = sheet({
+        title: 'Elige el día',
+        size: 'sm',
+        body: '<div id="cal-box"></div><p class="hint center cal-hint">El número pequeño son las reservas de ese día.</p>',
+        foot: `<button type="button" class="btn btn-soft" data-today>Ir a hoy</button><button type="button" class="btn btn-ghost" data-sheet-close>Cerrar</button>`
+      });
+      const box = s.body.querySelector('#cal-box');
+      const paint = () => calendar(box, {
+        month, counts,
+        isSel: (f) => f === st.fecha,
+        closed: st.local !== 'todos' ? (f) => cerrado(st.local, f) : null,
+        onPick: (f) => { s.close(true); if (st.q) clearSearch(); setFecha(f); },
+        onMonth: (m) => { month = m; counts = {}; paint(); loadCounts(); }
+      });
+      async function loadCounts() {
+        const m0 = month;
+        const last = ymd(new Date(parseYmd(m0).getFullYear(), parseYmd(m0).getMonth() + 1, 0, 12));
+        try {
+          const rows = await db.listReservas({ desde: m0, hasta: last, local: st.local });
+          if (m0 !== month) return;
+          counts = {};
+          rows.filter(ACTIVE).forEach((r) => { counts[r.fecha] = (counts[r.fecha] || 0) + 1; });
+          paint();
+        } catch (e) { /* el calendario funciona sin números */ }
+      }
+      paint();
+      loadCounts();
+      s.foot.querySelector('[data-today]').addEventListener('click', () => { s.close(true); setFecha(today()); });
     }
 
     /* ---------- nueva / cambiar reserva ---------- */
     function openForm(r) {
       const isNew = !r;
-      const nowH = `${pad2(new Date().getHours())}:${pad2(new Date().getMinutes())}`;
       const d = r ? Object.assign({}, r, { hora: hhmm(r.hora) }) : {
         local: st.local !== 'todos' ? st.local : (localStorage.getItem('panel-res-ultimo') || 'day'),
-        fecha: st.fecha, hora: '', personas: 2, nombre: '', telefono: '', notas: '', mesa: '', nota_interna: '', origen: 'telefono'
+        fecha: st.fecha < today() ? today() : st.fecha, hora: '', personas: 2, nombre: '', telefono: '', notas: '', mesa: '', nota_interna: '', origen: 'telefono'
       };
       let dayRows = st.fecha === d.fecha ? st.rows : null;
       const s = sheet({
         title: isNew ? 'Nueva reserva' : 'Cambiar reserva',
         size: 'md',
         body: `<form class="rf" id="rf" novalidate>
-          <fieldset class="pe-block"><legend>Local</legend>
-            <div class="loc-pick">${Object.entries(LOCALES).map(([k, L]) => `<button type="button" data-rl="${k}" style="--l:${L.color}"><i class="ldot"></i>${L.name}</button>`).join('')}</div>
+          <fieldset class="pe-block"><legend>Restaurante</legend>
+            <div class="loc-pick">${Object.entries(LOCALES).map(([k, L]) => `<button type="button" data-rl="${k}" style="--l:${L.color}"><img src="${L.logo}" alt="" width="28" height="28">${L.name}</button>`).join('')}</div>
           </fieldset>
           <div class="rf-row">
             <div class="field"><label for="rf-fecha">Día</label><input type="date" id="rf-fecha" class="input"></div>
@@ -475,19 +532,17 @@
       f('#rf-notas').value = d.notas || '';
       f('#rf-mesa').value = d.mesa || '';
       f('#rf-inota').value = d.nota_interna || '';
-      if (!r && !d.hora) {
-        // hora más cercana a ahora si es para hoy (gente que llega sin reservar)
+      if (isNew && d.fecha === today()) {
         const hs = horasReserva(d.local);
-        d.hora = d.fecha === today() ? (hs.find((h) => horaKey(h) >= horaKey(nowH)) || '') : '';
+        d.hora = hs.find((h) => horaKey(h) >= horaKey(nowHM())) || '';
       }
-
       const paintLoc = () => $$('[data-rl]', body).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rl === d.local)));
       const paintOrigen = () => $$('[data-o]', body).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.o === d.origen)));
       function paintHours() {
-        const cfg = st.cfg && st.cfg.find((c) => c.local === d.local);
+        const cfg = cfgOf(d.local);
         const aforo = cfg ? cfg.aforo_franja : 0;
         const ocupado = {};
-        (dayRows || []).filter((x) => x.local === d.local && x.estado !== 'cancelada' && x.id !== d.id)
+        (dayRows || []).filter((x) => x.local === d.local && ACTIVE(x) && x.id !== d.id)
           .forEach((x) => { const h = hhmm(x.hora); ocupado[h] = (ocupado[h] || 0) + x.personas; });
         const hs = horasReserva(d.local);
         if (d.hora && !hs.includes(d.hora)) hs.push(d.hora);
@@ -495,11 +550,12 @@
         const part = (name, list) => list.length ? `<div class="hpart"><small>${name}</small><div class="hchips">${list.map((h) => {
           const libres = aforo ? aforo - (ocupado[h] || 0) : null;
           const full = libres != null && libres < (+d.personas || 1);
-          const past = isToday && horaKey(h) + 30 < horaKey(nowH);
+          const past = isToday && horaKey(h) + 30 < horaKey(nowHM());
           return `<button type="button" class="hchip${full ? ' is-full' : ''}${past ? ' is-past' : ''}" data-h="${h}" aria-pressed="${h === d.hora}">${h}${libres != null && dayRows ? `<small>${full ? 'lleno' : libres + ' libres'}</small>` : ''}</button>`;
         }).join('')}</div></div>` : '';
         const sorted = hs.slice().sort((a, b) => horaKey(a) - horaKey(b));
-        f('#rf-hours').innerHTML = part('Mediodía', sorted.filter((h) => horaKey(h) < 17 * 60)) +
+        f('#rf-hours').innerHTML = (cerrado(d.local, d.fecha) ? `<p class="note note-warn">${icon('alert')}<span>Ese día ${esc(LOCALES[d.local].name)} está cerrado para reservas por la web. Puedes apuntarla igualmente.</span></p>` : '') +
+          part('Mediodía', sorted.filter((h) => horaKey(h) < 17 * 60)) +
           part('Noche', sorted.filter((h) => horaKey(h) >= 17 * 60 && horaKey(h) <= 24 * 60)) +
           part('Madrugada', sorted.filter((h) => horaKey(h) > 24 * 60));
       }
@@ -512,7 +568,7 @@
       }
       paintLoc(); paintOrigen(); paintHours();
       if (!dayRows) loadDayRows();
-
+      const err = (m) => { const el = f('#rf-err'); el.textContent = m; el.hidden = !m; };
       body.addEventListener('click', (e) => {
         const l = e.target.closest('[data-rl]');
         if (l) { d.local = l.dataset.rl; paintLoc(); paintHours(); return; }
@@ -526,8 +582,6 @@
       f('#rf-pers').addEventListener('input', (e) => { const v = parseInt(e.target.value, 10); if (v > 0) { d.personas = Math.min(60, v); paintHours(); } });
       f('#rf-pers').addEventListener('blur', (e) => { e.target.value = d.personas; });
       f('#rf-fecha').addEventListener('change', (e) => { if (e.target.value) { d.fecha = e.target.value; loadDayRows(); } });
-      const err = (m) => { const el = f('#rf-err'); el.textContent = m; el.hidden = !m; };
-
       s.foot.querySelector('#rf-save').addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         d.nombre = f('#rf-nombre').value.trim();
@@ -549,10 +603,12 @@
           const row = await db.saveReserva(payload);
           localStorage.setItem('panel-res-ultimo', d.local);
           s.close(true);
+          st.search = null;
           upsertLocal(row, isNew);
-          const otherDay = row.fecha !== st.fecha;
-          toast(isNew ? `Reserva apuntada: ${row.nombre}, ${row.personas} pers. a las ${hhmm(row.hora)}.` : 'Cambios guardados.', otherDay ? { action: 'Ver ese día', onAction: () => setFecha(row.fecha) } : {});
-          afterChange();
+          const visibleHere = row.fecha === st.fecha && (st.local === 'todos' || st.local === row.local);
+          toast(isNew ? `Reserva guardada: ${row.nombre}, ${row.personas} pers., ${shortFecha(row.fecha).toLowerCase()} a las ${hhmm(row.hora)}.` : 'Cambios guardados.',
+            visibleHere ? {} : { action: 'Verla', onAction: () => { if (st.local !== 'todos') setLocal(row.local); setFecha(row.fecha); } });
+          if (row.fecha === today()) loadToday();
         } catch (ex) {
           handleError(ex);
         } finally {
@@ -581,25 +637,25 @@
           if (i >= 0) st.rows[i] = Object.assign(st.rows[i], row);
           else { st.rows.push(row); if (type === 'INSERT') st.fresh.add(row.id); }
         } else if (i >= 0) st.rows.splice(i, 1);
-        if (isVisible()) renderDay();
+      }
+      if (st.search) {
+        const j = st.search.findIndex((x) => x.id === row.id);
+        if (j >= 0) st.search[j] = row; else st.search.push(row);
       }
       if (row.fecha === today()) {
         if (st.today) { const j = st.today.findIndex((x) => x.id === row.id); if (j >= 0) st.today[j] = row; else st.today.push(row); }
-        if (st.rows && st.fecha === today()) st.today = st.rows;
         paintHome();
       }
+      if (isVisible()) renderDay();
       if (type === 'INSERT' && row.origen === 'web') {
         const L = LOCALES[row.local] || LOCALES.day;
-        const cuando = row.fecha === today() ? 'hoy' : row.fecha === addDays(today(), 1) ? 'mañana' : DTF.short.format(parseYmd(row.fecha));
-        toast(`Reserva nueva: ${row.nombre}, ${row.personas} pers., ${cuando} a las ${hhmm(row.hora)} (${L.name}).`, {
+        toast(`Reserva nueva: ${row.nombre}, ${row.personas} pers., ${shortFecha(row.fecha).toLowerCase()} a las ${hhmm(row.hora)} (${L.name}).`, {
           type: 'info', duration: 9000, action: 'Ver',
-          onAction: () => { location.hash = 'reservas'; setFecha(row.fecha); }
+          onAction: () => { location.hash = 'reservas'; if (st.local !== 'todos') setLocal(row.local); setFecha(row.fecha); }
         });
         if (st.sound) chime();
         ctx.setNavDot('reservas', !isVisible());
       }
-      clearTimeout(onLive.t);
-      onLive.t = setTimeout(loadCounts, 1500);
     }
 
     let audio = null;
@@ -623,17 +679,20 @@
       } catch (e) { /* sin sonido */ }
     }
 
-    /* ---------- ajustes por local ---------- */
+    /* ---------- ajustes por restaurante ---------- */
     async function openSettings() {
       if (!st.cfg) { try { st.cfg = await db.getReservasConfig(); } catch (e) { handleError(e); return; } }
-      const drafts = {};
-      st.cfg.forEach((c) => { drafts[c.local] = JSON.parse(JSON.stringify(c)); drafts[c.local].cerrados = (c.cerrados || []).slice(); });
-      let cur = st.local !== 'todos' && drafts[st.local] ? st.local : Object.keys(drafts)[0];
       const t = today();
+      const drafts = {};
+      st.cfg.forEach((c) => {
+        drafts[c.local] = Object.assign({}, c, { cerrados: (c.cerrados || []).filter((x) => x >= t).slice(), cerrados_semana: (c.cerrados_semana || []).slice() });
+      });
+      let cur = st.local !== 'todos' && drafts[st.local] ? st.local : Object.keys(drafts)[0];
+      let month = monthOf(t);
       const s = sheet({
         title: 'Ajustes de reservas',
         size: 'md',
-        body: `<div class="seg seg-full" id="cf-tabs">${Object.keys(drafts).map((k) => `<button type="button" data-cl="${k}"><i class="ldot" style="--l:${LOCALES[k].color}"></i>${LOCALES[k].name}</button>`).join('')}</div><div id="cf-body" class="cf"></div>`,
+        body: `<div class="loc-pick" id="cf-tabs">${Object.keys(drafts).map((k) => `<button type="button" data-cl="${k}" style="--l:${LOCALES[k].color}"><img src="${LOCALES[k].logo}" alt="" width="28" height="28">${LOCALES[k].name}</button>`).join('')}</div><div id="cf-body" class="cf"></div>`,
         foot: `<button type="button" class="btn btn-ghost" data-sheet-close>Cerrar</button><button type="button" class="btn btn-primary btn-lg" id="cf-save">Guardar ajustes</button>`
       });
       const body = s.body;
@@ -641,13 +700,24 @@
         const c = drafts[cur];
         const L = LOCALES[cur];
         $$('[data-cl]', body).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cl === cur)));
-        const futuros = c.cerrados.filter((x) => x >= t).sort();
+        const fechas = c.cerrados.slice().sort();
         body.querySelector('#cf-body').innerHTML = `
           <label class="onoff-row${c.activa ? '' : ' is-off'}" for="cf-activa">
             <span class="onoff-ico" aria-hidden="true"></span>
-            <span class="onoff-txt"><strong>${c.activa ? 'Se puede reservar por la web' : 'Reservas por la web apagadas'}</strong><small>${c.activa ? `Los clientes pueden reservar en ${esc(L.name)} desde la web.` : `La web no deja reservar en ${esc(L.name)}. Por teléfono sí podéis apuntar.`}</small></span>
+            <span class="onoff-txt"><strong>${c.activa ? 'Se puede reservar por la web' : 'Reservas por la web apagadas'}</strong><small>${c.activa ? `Los clientes pueden reservar en ${esc(L.name)} desde la web.` : `La web no deja reservar en ${esc(L.name)}. Por teléfono sí podéis apuntarlas.`}</small></span>
             <input type="checkbox" role="switch" class="switch switch-lg" id="cf-activa" ${c.activa ? 'checked' : ''}>
           </label>
+          <div class="field cf-week">
+            <span class="label">Días que cerráis todas las semanas</span>
+            <div class="week-toggles" role="group" aria-label="Días que cerráis todas las semanas">${SEMANA.map(([v, l, n]) => `<button type="button" data-wd="${v}" aria-pressed="${c.cerrados_semana.includes(v)}" aria-label="${n}" title="${n}">${l}</button>`).join('')}</div>
+            <p class="hint">${c.cerrados_semana.length ? `Cerrado todos los ${SEMANA.filter((x) => c.cerrados_semana.includes(x[0])).map((x) => x[2]).join(', ')}.` : 'Abierto todos los días de la semana.'}</p>
+          </div>
+          <div class="field cf-closed">
+            <span class="label">Días concretos cerrados <span class="opt">(festivos, vacaciones…)</span></span>
+            <p class="hint">Toca en el calendario todos los días que queráis cerrar. Vuelve a tocar para abrirlo.</p>
+            <div id="cf-cal"></div>
+            <div class="closed-chips">${fechas.length ? fechas.map((x) => `<span class="cchip">${esc(cap(DTF.short.format(parseYmd(x)).replace('.', '')))}<button type="button" data-rm="${x}" aria-label="Abrir el ${esc(DTF.long.format(parseYmd(x)))}">${icon('x')}</button></span>`).join('') : '<span class="hint">Ningún día concreto cerrado.</span>'}</div>
+          </div>
           <div class="setting">
             <div><span class="setting-title" id="cf-aforo-l">Personas que caben cada media hora</span><p class="setting-help">Cuando se llena una hora, la web ya no la ofrece.</p></div>
             <div class="stepper" role="group" aria-labelledby="cf-aforo-l"><button type="button" class="step" data-cf="aforo" data-d="-1" aria-label="Menos">−</button><input type="number" id="cf-aforo" min="1" max="500" inputmode="numeric" value="${c.aforo_franja}" aria-labelledby="cf-aforo-l"><button type="button" class="step" data-cf="aforo" data-d="1" aria-label="Más">+</button></div>
@@ -656,32 +726,46 @@
             <div><span class="setting-title" id="cf-max-l">Grupo más grande por la web</span><p class="setting-help">Si son más, tendrán que llamar.</p></div>
             <div class="stepper" role="group" aria-labelledby="cf-max-l"><button type="button" class="step" data-cf="max" data-d="-1" aria-label="Menos">−</button><input type="number" id="cf-max" min="1" max="60" inputmode="numeric" value="${c.max_personas}" aria-labelledby="cf-max-l"><button type="button" class="step" data-cf="max" data-d="1" aria-label="Más">+</button></div>
           </div>
-          <div class="field cf-closed">
-            <span class="label">Días cerrados <span class="opt">(festivos, vacaciones…)</span></span>
-            <div class="closed-chips">${futuros.length ? futuros.map((x) => `<span class="cchip">${esc(cap(DTF.long.format(parseYmd(x))))}<button type="button" data-rm="${x}" aria-label="Quitar ${esc(x)}">${icon('x')}</button></span>`).join('') : '<span class="hint">Ninguno: se puede reservar todos los días.</span>'}</div>
-            <div class="closed-add">
-              <button type="button" class="btn btn-soft btn-sm" data-close-day="${t}" ${futuros.includes(t) ? 'disabled' : ''}>Cerrar hoy</button>
-              <button type="button" class="btn btn-soft btn-sm" data-close-day="${addDays(t, 1)}" ${futuros.includes(addDays(t, 1)) ? 'disabled' : ''}>Cerrar mañana</button>
-              <label class="btn btn-soft btn-sm file-btn">${icon('calendar')}Otro día<input type="date" id="cf-date" min="${t}" aria-label="Elegir día cerrado"></label>
-            </div>
-          </div>
           <div class="field">
             <label for="cf-aviso">Aviso en el formulario de la web <span class="opt">(opcional)</span></label>
             <textarea id="cf-aviso" class="input" rows="2" maxlength="200" placeholder="Por ejemplo: en agosto cerramos los lunes.">${esc(c.aviso || '')}</textarea>
           </div>`;
         const b = body.querySelector('#cf-body');
+        paintCal();
         b.querySelector('#cf-activa').addEventListener('change', (e) => { c.activa = e.target.checked; paint(); });
         b.querySelector('#cf-aforo').addEventListener('change', (e) => { c.aforo_franja = Math.min(500, Math.max(1, parseInt(e.target.value, 10) || 1)); e.target.value = c.aforo_franja; });
         b.querySelector('#cf-max').addEventListener('change', (e) => { c.max_personas = Math.min(60, Math.max(1, parseInt(e.target.value, 10) || 1)); e.target.value = c.max_personas; });
         b.querySelector('#cf-aviso').addEventListener('input', (e) => { c.aviso = e.target.value; });
-        b.querySelector('#cf-date').addEventListener('change', (e) => { const v = e.target.value; if (v && !c.cerrados.includes(v)) { c.cerrados.push(v); paint(); } });
+      }
+      function paintCal() {
+        const c = drafts[cur];
+        calendar(body.querySelector('#cf-cal'), {
+          month,
+          isSel: (f) => c.cerrados.includes(f),
+          closed: (f) => c.cerrados_semana.includes(parseYmd(f).getDay()),
+          onPick: (f) => {
+            if (f < t) return;
+            c.cerrados = c.cerrados.includes(f) ? c.cerrados.filter((x) => x !== f) : c.cerrados.concat(f);
+            const y = window.scrollY;
+            const sc = body.scrollTop;
+            paint();
+            body.scrollTop = sc;
+            window.scrollTo(0, y);
+          },
+          onMonth: (m) => { if (m >= monthOf(t)) { month = m; paintCal(); } }
+        });
       }
       body.addEventListener('click', (e) => {
-        const di = e.target.closest('#cf-date');
-        if (di && di.showPicker) { try { di.showPicker(); } catch (er) { /* ya abierto */ } }
         const tab = e.target.closest('[data-cl]');
         if (tab) { cur = tab.dataset.cl; paint(); return; }
         const c = drafts[cur];
+        const wd = e.target.closest('[data-wd]');
+        if (wd) {
+          const v = +wd.dataset.wd;
+          c.cerrados_semana = c.cerrados_semana.includes(v) ? c.cerrados_semana.filter((x) => x !== v) : c.cerrados_semana.concat(v).sort();
+          const sc = body.scrollTop; paint(); body.scrollTop = sc;
+          return;
+        }
         const stp = e.target.closest('[data-cf]');
         if (stp) {
           const d = +stp.dataset.d;
@@ -690,20 +774,18 @@
           return;
         }
         const rm = e.target.closest('[data-rm]');
-        if (rm) { c.cerrados = c.cerrados.filter((x) => x !== rm.dataset.rm); paint(); return; }
-        const cd = e.target.closest('[data-close-day]');
-        if (cd && !c.cerrados.includes(cd.dataset.closeDay)) { c.cerrados.push(cd.dataset.closeDay); paint(); }
+        if (rm) { c.cerrados = c.cerrados.filter((x) => x !== rm.dataset.rm); const sc = body.scrollTop; paint(); body.scrollTop = sc; }
       });
       paint();
       s.foot.querySelector('#cf-save').addEventListener('click', async (e) => {
         const btn = e.currentTarget;
+        const key = (a) => JSON.stringify([!!a.activa, a.aforo_franja, a.max_personas, (a.cerrados || []).filter((x) => x >= t).sort(), (a.cerrados_semana || []).slice().sort(), String(a.aviso || '').trim()]);
         const changed = Object.keys(drafts).filter((k) => {
           const a = drafts[k];
-          const o = st.cfg.find((x) => x.local === k);
           a.cerrados = a.cerrados.filter((x) => x >= t).sort();
+          a.cerrados_semana = a.cerrados_semana.slice().sort();
           a.aviso = String(a.aviso || '').trim().slice(0, 200);
-          return JSON.stringify([a.activa, a.aforo_franja, a.max_personas, a.cerrados, a.aviso]) !==
-            JSON.stringify([o.activa, o.aforo_franja, o.max_personas, (o.cerrados || []).filter((x) => x >= t).sort(), o.aviso || '']);
+          return key(a) !== key(cfgOf(k));
         });
         if (!changed.length) { s.close(); return; }
         btn.disabled = true;
@@ -716,7 +798,7 @@
           }
           s.close(true);
           toast(changed.length === 1 ? `Ajustes de ${LOCALES[changed[0]].name} guardados.` : 'Ajustes guardados.');
-          renderNotice();
+          renderDay();
         } catch (ex) {
           handleError(ex);
         } finally {
@@ -730,11 +812,11 @@
     function printDay() {
       const rows = visible().filter(ACTIVE).sort(sortRes);
       const area = document.getElementById('print-area');
-      const locName = st.local === 'todos' ? 'Todos los locales' : LOCALES[st.local].full;
+      const locName = st.local === 'todos' ? 'Los tres restaurantes' : LOCALES[st.local].full;
       const pers = rows.reduce((s, r) => s + r.personas, 0);
       area.innerHTML = `<h1>Reservas · ${esc(fmtFecha(st.fecha))}</h1><p>${esc(locName)} · ${rows.length} reservas · ${pers} personas</p>
         ${rows.length ? `<table><thead><tr><th></th><th>Hora</th><th>Pers.</th><th>Nombre</th><th>Teléfono</th>${st.local === 'todos' ? '<th>Local</th>' : ''}<th>Mesa</th><th>Notas</th></tr></thead><tbody>
-        ${rows.map((r) => `<tr><td class="pbox">${r.estado === 'sentada' ? '✓' : ''}</td><td><b>${hhmm(r.hora)}</b></td><td><b>${r.personas}</b></td><td>${esc(r.nombre)}${r.estado === 'nueva' ? ' <i>(sin confirmar)</i>' : ''}</td><td>${esc(telShow(r.telefono))}</td>${st.local === 'todos' ? `<td>${esc(LOCALES[r.local].name)}</td>` : ''}<td>${esc(r.mesa || '')}</td><td>${esc([r.notas, r.nota_interna].filter(Boolean).join(' · '))}</td></tr>`).join('')}
+        ${rows.map((r) => `<tr><td class="pbox">${r.estado === 'sentada' ? '✓' : ''}</td><td><b>${hhmm(r.hora)}</b></td><td><b>${r.personas}</b></td><td>${esc(r.nombre)}</td><td>${esc(telShow(r.telefono))}</td>${st.local === 'todos' ? `<td>${esc(LOCALES[r.local].name)}</td>` : ''}<td>${esc(r.mesa || '')}</td><td>${esc([r.notas, r.nota_interna].filter(Boolean).join(' · '))}</td></tr>`).join('')}
         </tbody></table>` : '<p>No hay reservas.</p>'}
         <p class="pfoot">Impreso el ${esc(DTF.long.format(new Date()))} a las ${esc(DTF.time.format(new Date()))}</p>`;
       window.print();
@@ -753,8 +835,7 @@
 
     db.onReserva(onLive);
     loadToday();
-    // a medianoche "Hoy" cambia
-    setInterval(() => { if (isVisible() && st.rows) renderDay(); paintHome(); }, 60000);
+    setInterval(() => { if (isVisible() && st.rows && !st.q) renderDay(); paintHome(); }, 60000);
     return { route, refresh };
   }
 

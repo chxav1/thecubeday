@@ -105,26 +105,30 @@
 
 <!-- Panel -->
 <div id="app" class="app" hidden>
-  <header class="top">
-    <div class="top-in">
-      <a class="brand" href="#inicio" aria-label="Panel de Quim, inicio">
-        <img src="/img/logo-alma-emblema.webp" alt="" width="40" height="40">
-        <span><strong>Panel de Quim</strong><small>The Cube del Alma</small></span>
-      </a>
-      <strong class="top-title" id="topbar-title">Inicio</strong>
-      <nav class="nav" aria-label="Secciones">
-        <a href="#inicio" data-nav="inicio"><svg class="i"><use href="#i-home"/></svg><span>Inicio</span></a>
-        <a href="#reservas" data-nav="reservas"><svg class="i"><use href="#i-calendar"/></svg><span>Reservas</span></a>
-        <a href="#ruleta" data-nav="ruleta"><svg class="i"><use href="#i-wheel"/></svg><span>Ruleta</span></a>
-        <a href="#codigos" data-nav="codigos"><svg class="i"><use href="#i-ticket"/></svg><span>Códigos</span></a>
-        <a href="#blog" data-nav="blog"><svg class="i"><use href="#i-pen"/></svg><span>Blog</span></a>
-      </nav>
-      <div class="top-actions">
-        <span class="demo-badge" hidden>Demo</span>
-        <a class="icon-btn top-web" href="/" target="_blank" rel="noopener" aria-label="Ver la web" title="Ver la web"><svg class="i"><use href="#i-external"/></svg></a>
-        <button class="icon-btn" type="button" data-action="logout" aria-label="Salir" title="Salir"><svg class="i"><use href="#i-logout"/></svg></button>
-      </div>
+  <aside class="side" aria-label="Menú del panel">
+    <div class="brand">
+      <img src="/img/logo-alma-emblema.webp" alt="" width="44" height="44">
+      <div><strong>Panel de Quim</strong><span>The Cube del Alma</span></div>
     </div>
+    <nav class="side-nav" aria-label="Secciones">
+      <a href="#inicio" data-nav="inicio"><svg class="i"><use href="#i-home"/></svg><span>Inicio</span></a>
+      <a href="#reservas" data-nav="reservas"><svg class="i"><use href="#i-calendar"/></svg><span>Reservas</span></a>
+      <a href="#ruleta" data-nav="ruleta"><svg class="i"><use href="#i-wheel"/></svg><span>Ruleta</span></a>
+      <a href="#codigos" data-nav="codigos"><svg class="i"><use href="#i-ticket"/></svg><span>Códigos</span></a>
+      <a href="#blog" data-nav="blog"><svg class="i"><use href="#i-pen"/></svg><span>Blog</span></a>
+    </nav>
+    <div class="side-foot">
+      <span class="demo-badge" hidden>Modo demo</span>
+      <a class="side-link" href="/" target="_blank" rel="noopener"><svg class="i"><use href="#i-external"/></svg>Ver la web</a>
+      <button class="side-link" type="button" data-action="logout"><svg class="i"><use href="#i-logout"/></svg>Salir</button>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <img src="/img/logo-alma-emblema.webp" alt="" width="36" height="36">
+    <strong id="topbar-title">Inicio</strong>
+    <span class="demo-badge" hidden>Demo</span>
+    <button class="icon-btn" type="button" data-action="logout" aria-label="Salir"><svg class="i"><use href="#i-logout"/></svg></button>
   </header>
 
   <main id="main" tabindex="-1">
@@ -152,7 +156,6 @@
 
       <div class="quick">
         <a class="quick-btn" href="#codigos"><svg class="i"><use href="#i-ticket"/></svg><span>Comprobar un código</span></a>
-        <a class="quick-btn" href="#reservas/nueva"><svg class="i"><use href="#i-plus"/></svg><span>Apuntar una reserva</span></a>
         <a class="quick-btn" href="#blog/nuevo"><svg class="i"><use href="#i-pen"/></svg><span>Escribir un post</span></a>
       </div>
 

@@ -76,12 +76,12 @@ n.gain.exponentialRampToValueAtTime(1e-4,ht.currentTime+t),r.connect(n).connect(
   a+="</defs>";
   dt.forEach((e,i)=>{a+=`<path d="${ut(i)}" fill="url(#rSeg${i})"/>`});
   a+=`<circle cx="${C}" cy="${C}" r="226" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/><path id="rWin" d="" fill="#fff6d6" opacity="0"/>`;
-  dt.forEach((e,t)=>{const o=t*ft+ft/2,r=(e=>{if(e.length<11)return[e];const t=e.split(" ");let a=[e],o=1e9;for(let e=1;e<t.length;e++){const r=t.slice(0,e).join(" "),n=t.slice(e).join(" "),i=Math.abs(r.length-n.length);i<o&&(o=i,a=[r,n])}return a})(e.t),n=r.length>1||e.t.length>9?14:16,
+  dt.forEach((e,t)=>{const o=t*ft+ft/2,r=(e=>{if(e.length<11)return[e];const t=e.split(" ");let a=[e],o=1e9;for(let e=1;e<t.length;e++){const r=t.slice(0,e).join(" "),n=t.slice(e).join(" "),i=Math.abs(r.length-n.length);i<o&&(o=i,a=[r,n])}return a})(e.t),n=Math.min(r.length>1||e.t.length>9?14:16,92/(.62*Math.max(...r.map(x=>x.length),1))),
     halo=lum(e.f)>lum(e.c)?mix(e.c,"#000000",.4):mix(e.c,"#ffffff",.4);
     a+=`<g transform="rotate(${o} 250 250)" color="${e.f}"><g transform="translate(250 54)">${ico(e)}</g>`;
-    a+=`<text transform="translate(250 132) rotate(-90)" text-anchor="middle" fill="${e.f}" stroke="${halo}" stroke-opacity=".5" stroke-width="3" stroke-linejoin="round" paint-order="stroke" font-size="${n}">${r.map((e,t)=>`<tspan x="0" dy="${t?1.1*n:r.length>1?.45*-n:.35*n}">${esc(e)}</tspan>`).join("")}</text></g>`});
-  for(let i=0;i<pt;i++){const g=i*ft*Math.PI/180;a+=`<line x1="${C+60*Math.sin(g)}" y1="${C-60*Math.cos(g)}" x2="${C+RR*Math.sin(g)}" y2="${C-RR*Math.cos(g)}" stroke="url(#goldR)" stroke-width="3.5"/>`}
-  a+=`<circle cx="${C}" cy="${C}" r="241" fill="none" stroke="url(#goldR)" stroke-width="11"/><circle cx="${C}" cy="${C}" r="235.5" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="1.5"/><circle cx="${C}" cy="${C}" r="62" fill="none" stroke="url(#goldR)" stroke-width="7"/>`;
+    a+=`<text transform="translate(250 124) rotate(-90)" text-anchor="middle" fill="${e.f}" stroke="${halo}" stroke-opacity=".5" stroke-width="3" stroke-linejoin="round" paint-order="stroke" font-size="${n}">${r.map((e,t)=>`<tspan x="0" dy="${t?1.1*n:r.length>1?.45*-n:.35*n}">${esc(e)}</tspan>`).join("")}</text></g>`});
+  for(let i=0;i<pt;i++){const g=i*ft*Math.PI/180;a+=`<line x1="${C+56*Math.sin(g)}" y1="${C-56*Math.cos(g)}" x2="${C+RR*Math.sin(g)}" y2="${C-RR*Math.cos(g)}" stroke="url(#goldR)" stroke-width="3.5"/>`}
+  a+=`<circle cx="${C}" cy="${C}" r="241" fill="none" stroke="url(#goldR)" stroke-width="11"/><circle cx="${C}" cy="${C}" r="235.5" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="1.5"/><circle cx="${C}" cy="${C}" r="56" fill="none" stroke="url(#goldR)" stroke-width="6"/>`;
   for(let i=0;i<pt;i++){const g=i*ft*Math.PI/180;a+=`<circle cx="${C+241*Math.sin(g)}" cy="${C-241*Math.cos(g)}" r="6.5" fill="url(#rPeg)" stroke="#6b3d00" stroke-width="1.2"/>`}
   e("#rWheel").innerHTML=a+"</svg>";
   e("#rFrame").innerHTML=Array.from({length:28},(x,i)=>{const g=i/28*Math.PI*2;return`<i style="left:${50+46.6*Math.sin(g)}%;top:${50-46.6*Math.cos(g)}%;--i:${i}"></i>`}).join("");
