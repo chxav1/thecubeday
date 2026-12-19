@@ -1019,3 +1019,115 @@ input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rg
 @media (max-width: 430px) { .loc-pick button { flex-direction: column; gap: 4px; min-height: 72px; font-size: 14px; } }
 .cal { max-width: 400px; margin-inline: auto; width: 100%; }
 .cday { aspect-ratio: auto; min-height: 50px; }
+
+/* borrar tiradas */
+.row-del { width: 40px; height: 40px; flex: none; border: 0; border-radius: 12px; background: transparent; color: var(--text-3); display: grid; place-items: center; }
+.row-del .i { width: 18px; height: 18px; }
+.row-del:hover, .row-del:focus-visible { background: #ffe8e3; color: var(--red-ink); }
+.wins-clear { width: 40px; height: 40px; background: transparent; color: var(--text-3); margin-left: auto; }
+.wins-clear:hover { background: #ffe8e3; color: var(--red-ink); }
+.card-head-wrap h2 { flex: 1; }
+@media (max-width: 560px) { .win-row .row-del { margin-left: 0; } }
+
+/* ---------- tarjeta de reserva (v3): hora y personas mandan; luego nombre; teléfono en una línea ---------- */
+.rlist { gap: 8px; }
+.rcard {
+  display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 12px 8px 12px 14px; border: 0; border-left: 0; border-radius: 18px;
+  background: var(--surface); box-shadow: 0 1px 2px rgba(62, 31, 31, .06), 0 4px 14px rgba(62, 31, 31, .06);
+}
+.rc-lead { display: grid; justify-items: start; gap: 2px; align-self: start; padding-top: 1px; }
+.rc-day { font-size: 11.5px; font-weight: 800; color: var(--accent-ink); text-transform: uppercase; letter-spacing: .04em; }
+.rc-hour { font: 900 19px/1 var(--head); letter-spacing: -.02em; }
+.rc-pax { display: inline-flex; align-items: center; gap: 3px; color: var(--text-2); }
+.rc-pax b { font: 900 26px/1.05 var(--head); color: var(--text); letter-spacing: -.03em; }
+.rc-pax .i { width: 17px; height: 17px; }
+.rc-body { display: grid; gap: 5px; min-width: 0; }
+.rc-name { font: 700 17.5px/1.25 var(--body); overflow-wrap: anywhere; }
+.rc-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 14px; color: var(--text-2); }
+.rc-tel { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--text); font-weight: 700; font-size: 15px; text-decoration: none; background: none; padding: 0; border-radius: 8px; }
+.rc-tel .i { width: 16px; height: 16px; color: var(--accent-ink); }
+.rc-tel:hover { text-decoration: underline; }
+.rc-extra { font-weight: 600; }
+.rc-loc { color: color-mix(in srgb, var(--l) 85%, #000); font-weight: 800; }
+.rc-off { color: var(--red-ink); font-weight: 800; }
+.rc-note { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; padding: 6px 10px; border-radius: 10px; background: #fff6e0; color: #5a3d00; font-weight: 600; font-size: 14px; line-height: 1.35; }
+.rc-note.is-alert { background: #ffeeea; color: #8f1111; }
+.rc-note > .i { width: 16px; height: 16px; flex: none; }
+.ntag { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; white-space: nowrap; }
+.ntag .i { width: 17px; height: 17px; flex: none; }
+.ntag-ico { gap: 0; }
+.ntext { min-width: 0; overflow-wrap: anywhere; }
+.rc-inote { display: flex; gap: 6px; color: var(--text-2); font-size: 13.5px; font-style: italic; }
+.rc-inote .i { width: 15px; height: 15px; margin-top: 2px; flex: none; }
+.rc-side { display: grid; justify-items: center; gap: 2px; }
+.arrive { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 2.5px solid #d6c4b5; background: #fff; color: #e2d4c8; transition: background-color .2s, border-color .2s, color .2s, transform .15s var(--ease); }
+.arrive .i { width: 28px; height: 28px; }
+.arrive:hover { border-color: var(--cacao); color: rgba(62, 31, 31, .35); }
+.arrive:active { transform: scale(.92); }
+.arrive[aria-pressed="true"] { background: var(--cacao); border-color: var(--cacao); color: var(--gold); }
+.rc-more { width: 40px; height: 32px; margin: 0; border-radius: 10px; }
+.rcard.is-here { background: var(--surface-2); box-shadow: none; }
+.rcard.is-here .rc-lead, .rcard.is-here .rc-body { opacity: .5; }
+.rcard.is-here .rc-name { text-decoration: line-through; text-decoration-thickness: 2.5px; text-decoration-color: var(--accent); }
+.rcard.is-off { background: var(--surface-2); box-shadow: none; }
+.rcard.is-off .rc-lead, .rcard.is-off .rc-name, .rcard.is-off .rc-tel { opacity: .55; }
+.rcard.is-off .rc-name { text-decoration: line-through; }
+.rlist > .now-line { margin: 6px 0; }
+.res-tip { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--text-2); font-size: 14px; }
+.res-tip .i { width: 18px; height: 18px; padding: 2px; border-radius: 50%; border: 2px solid #d6c4b5; color: #cdb9a9; }
+@media (min-width: 960px) {
+  .rcard { grid-template-columns: 76px minmax(0, 1fr) auto; padding: 14px 10px 14px 18px; }
+  .rc-hour { font-size: 21px; }
+}
+
+/* "Nueva reserva" en el móvil: botón redondo y pequeño a la derecha */
+@media (max-width: 959px) {
+  .res-new { width: 58px; height: 58px; --h: 58px; padding: 0; border-radius: 50%; right: 14px; bottom: calc(var(--tab) + var(--safe-b) + 12px); }
+  .res-new span { display: none; }
+  .res-new .i { width: 28px; height: 28px; }
+  body[data-view="reservas"] main { padding-bottom: calc(var(--tab) + 92px + var(--safe-b)); }
+}
+@media (min-width: 520px) and (max-width: 959px) {
+  .res-new { width: auto; height: auto; --h: 52px; padding: 0 20px 0 16px; border-radius: 999px; }
+  .res-new span { display: inline; }
+}
+
+/* ajustes: los tres a la vez o uno */
+.cf-tabs { display: grid; gap: 8px; }
+.cf-all { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 16px; border: 2px solid var(--line-2); background: var(--surface); font-weight: 800; font-size: 15.5px; color: var(--text); }
+.cf-all .i { width: 20px; height: 20px; }
+.cf-all[aria-pressed="true"] { background: var(--cacao); border-color: var(--cacao); color: var(--cream); }
+.cf-mode { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--l, #603b2a) 10%, #fff); border: 1.5px solid color-mix(in srgb, var(--l, #603b2a) 40%, #fff); font-size: 14.5px; color: var(--text); }
+.cf-mode.is-all { background: #f3e7dc; border-color: #d9c3b0; }
+.cf-mode .i { width: 26px; height: 26px; flex: none; color: var(--cacao); }
+.cf-mode img { width: 30px; height: 30px; flex: none; object-fit: contain; }
+.cf-mode strong { display: block; }
+.week-toggles button.is-mixed { background: repeating-linear-gradient(-45deg, #ffe1dc 0 5px, #fff 5px 10px); border-color: #f0a99e; color: var(--red-ink); }
+.cday.is-mixed { background: repeating-linear-gradient(-45deg, #ffd9d2 0 5px, #fff 5px 10px); color: var(--red-ink); font-weight: 800; }
+
+.qchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.qchip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px 0 10px; border-radius: 999px; border: 1.5px solid var(--line-2); background: var(--surface); font-weight: 700; font-size: 14px; color: var(--text); }
+.qchip .i { width: 18px; height: 18px; color: var(--accent-ink); }
+.qchip[aria-pressed="true"] { background: var(--cacao); border-color: var(--cacao); color: var(--cream); }
+.qchip[aria-pressed="true"] .i { color: var(--gold); }
+/* ajustes finos de la tarjeta */
+.rcard { grid-template-columns: 68px minmax(0, 1fr) auto; gap: 10px; padding-left: 12px; }
+.rc-hour { font-size: 18px; }
+.rc-note { display: block; }
+.rc-note .ntag, .rc-note > .i { margin-right: 8px; vertical-align: -3px; }
+.rc-note .ntag-ico { margin-right: 4px; }
+@media (min-width: 960px) { .rcard { grid-template-columns: 80px minmax(0, 1fr) auto; } .rc-hour { font-size: 20px; } }
+@media (max-width: 560px) {
+  .win-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 8px; align-items: center; }
+  .win-row .pbadge { grid-row: 1 / 3; align-self: start; }
+  .win-row .win-main { grid-column: 2; grid-row: 1; }
+  .win-row .row-del { grid-column: 3; grid-row: 1; margin: 0; }
+  .win-row .code-chip { grid-column: 2; grid-row: 2; justify-self: start; margin: 0; }
+  .win-row .btn, .win-row .pill { grid-column: 3; grid-row: 2; margin: 0; }
+}
+.feed-code { display: none; }
+@media (max-width: 420px) {
+  .feed-item .code-chip, .feed-item .pill { display: none; }
+  .feed-code { display: inline; }
+}

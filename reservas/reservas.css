@@ -297,12 +297,15 @@ body{--acc-soft:color-mix(in srgb,var(--acc) 9%,#fff);--acc-mid:color-mix(in srg
 .field__err:not(:empty)~.field__hint,.field__hint:has(~.field__err:not(:empty)){display:none}
 .field__count{align-self:flex-end;font-weight:600;font-size:12.5px;color:var(--muted)}
 .tags{display:flex;flex-wrap:wrap;gap:8px}
-.tag{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 15px 0 11px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-weight:700;font-size:14.5px;color:var(--cacao-d);transition:background .2s,border-color .2s,color .2s,scale .2s var(--ease)}
-.tag svg{width:18px;height:18px;transition:rotate .3s var(--ease)}
+.tag{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 15px 0 12px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-weight:700;font-size:14.5px;color:var(--cacao-d);transition:background .2s,border-color .2s,color .2s,scale .2s var(--ease)}
+.tag svg{width:20px;height:20px}
+.tag__ico{color:var(--acc)}
+.tag__check{display:none;width:16px!important;height:16px!important;margin:0 -3px 0 -1px}
 .tag:hover{border-color:var(--acc-mid)}
 .tag:active{scale:.95}
 .tag[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-.tag[aria-pressed="true"] svg{rotate:45deg}
+.tag[aria-pressed="true"] .tag__ico{color:inherit}
+.tag[aria-pressed="true"] .tag__check{display:block;animation:chipPop .35s var(--spring)}
 
 /* ---------- ticket de resumen (escritorio a la derecha, móvil en el paso 5) ---------- */
 .side{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px}

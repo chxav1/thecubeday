@@ -15,7 +15,31 @@
     font: { name: 'de la Font', full: 'The Cube de la Font', color: '#c48a12', logo: '/img/logo-font.webp' }
   };
   const ACTIVE = (r) => r.estado !== 'cancelada' && r.estado !== 'no_vino';
-  const ALERGIA = /alerg|cel[ií]ac|gluten|intoler|lactosa|frutos secos|marisco|vegan|vegetar|huevo|cacahuete/i;
+  // Peticiones (las de la web llegan como "Cumpleaños, Trona. texto libre")
+  const NOTE_TAGS = [
+    { re: /cumplea|\bcumple\b|tarta/i, ico: 'cake', label: 'Cumpleaños' },
+    { re: /silla de ruedas|movilidad reducida/i, ico: 'wheelchair', label: 'Silla de ruedas' },
+    { re: /carrito/i, ico: 'stroller', label: 'Carrito de bebé' },
+    { re: /trona/i, ico: 'highchair', label: 'Trona' },
+    { re: /cel[ií]ac|gluten/i, ico: 'wheat-off', label: 'Sin gluten', alert: true },
+    { re: /frutos secos|cacahuete|nuez|nueces|almendra/i, ico: 'nut', label: 'Frutos secos', alert: true },
+    { re: /vegan/i, ico: 'sprout', label: 'Vegano' },
+    { re: /vegetarian/i, ico: 'leaf', label: 'Vegetariano' },
+    { re: /alerg|intoler|lactosa|marisco|huevo|marisc/i, ico: 'alert', label: 'Alergia', alert: true }
+  ];
+  const WEB_TAGS = ['celíaco', 'vegetariano', 'vegano', 'alergia a frutos secos', 'carrito de bebé', 'trona', 'silla de ruedas', 'cumpleaños'];
+  function parseNotas(text) {
+    const t = String(text || '').trim();
+    if (!t) return null;
+    const i = t.indexOf('. ');
+    const head = (i >= 0 ? t.slice(0, i) : t).replace(/\.$/, '');
+    const parts = head.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+    const fromWeb = parts.length > 0 && parts.every((p) => WEB_TAGS.includes(p));
+    const rest = fromWeb ? (i >= 0 ? t.slice(i + 2).trim() : '') : t;
+    let tags = NOTE_TAGS.filter((x) => x.re.test(fromWeb ? head : t));
+    if (tags.some((x) => x.alert && x.ico !== 'alert')) tags = tags.filter((x) => x.ico !== 'alert');
+    return { tags, rest, fromWeb, alert: tags.some((x) => x.alert) };
+  }
   // Lunes primero; el valor es el de getDay() (0 = domingo), igual que reservas_config.cerrados_semana
   const SEMANA = [[1, 'L', 'lunes'], [2, 'M', 'martes'], [3, 'X', 'miércoles'], [4, 'J', 'jueves'], [5, 'V', 'viernes'], [6, 'S', 'sábado'], [0, 'D', 'domingo']];
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -269,18 +293,18 @@
           <p>${st.fecha < t ? 'Ese día no hubo reservas aquí.' : 'Cuando alguien reserve por la web, saldrá aquí al momento.'}</p></div>`;
         return;
       }
-      const groups = new Map();
-      act.slice().sort(sortRes).forEach((r) => { const h = hhmm(r.hora); if (!groups.has(h)) groups.set(h, []); groups.get(h).push(r); });
       const nowK = horaKey(nowHM());
+      const nowLine = `<li class="now-line" aria-hidden="true"><span>Ahora · ${nowHM()}</span></li>`;
       let html = '';
+      if (st.fecha === t && act.some((r) => r.estado !== 'sentada')) html += `<p class="res-tip">${icon('arrive')}Toca el círculo cuando llegue el cliente.</p>`;
+      let items = '';
       let nowShown = st.fecha !== t;
-      for (const [h, rs] of groups) {
-        if (!nowShown && horaKey(h) > nowK) { nowShown = true; html += `<div class="now-line"><span>Ahora · ${nowHM()}</span></div>`; }
-        const p = rs.reduce((s, r) => s + r.personas, 0);
-        html += `<section class="tgroup"><h3 class="thead"><span class="thour">${h}</span><span class="tinfo">${p} ${p === 1 ? 'persona' : 'personas'}</span></h3>
-          <ul class="rlist">${rs.map((r) => card(r)).join('')}</ul></section>`;
-      }
-      if (!nowShown && groups.size) html += `<div class="now-line"><span>Ahora · ${nowHM()}</span></div>`;
+      act.slice().sort(sortRes).forEach((r) => {
+        if (!nowShown && horaKey(r.hora) > nowK) { nowShown = true; items += nowLine; }
+        items += card(r);
+      });
+      if (!nowShown && act.length) items += nowLine;
+      if (items) html += `<ul class="rlist">${items}</ul>`;
       if (!act.length) html += '<p class="empty-line center">No queda ninguna reserva activa.</p>';
       const off = rows.filter((r) => !ACTIVE(r));
       if (off.length) html += `<details class="off-fold"${st.showOff ? ' open' : ''}><summary>Canceladas (${off.length})</summary><ul class="rlist">${off.sort(sortRes).map((r) => card(r)).join('')}</ul></details>`;
@@ -325,30 +349,39 @@
         : `<div class="card empty-card">${icon('search', 'i empty-ico')}<h2>No hay ninguna reserva así</h2><p>Prueba con otra parte del nombre o con el teléfono.</p><button class="btn btn-primary" type="button" data-new>${icon('plus')}Nueva reserva</button></div>`;
     }
 
+    function notesLine(r) {
+      const n = parseNotas(r.notas);
+      if (!n) return '';
+      const tags = n.tags.map((x) => n.fromWeb
+        ? `<span class="ntag">${icon(x.ico)}${esc(x.label)}</span>`
+        : `<span class="ntag ntag-ico" title="${esc(x.label)}">${icon(x.ico)}</span>`).join('');
+      const text = n.rest ? `<span class="ntext">${esc(n.rest)}</span>` : '';
+      return `<p class="rc-note${n.alert ? ' is-alert' : ''}">${tags || icon('chat')}${text}</p>`;
+    }
+
     function card(r, withDate) {
       const L = LOCALES[r.local] || LOCALES.day;
       const off = !ACTIVE(r);
       const here = r.estado === 'sentada';
-      const alerg = r.notas && ALERGIA.test(r.notas);
       const canArrive = !off && r.fecha <= today() && r.fecha >= addDays(today(), -1);
       const showLocal = withDate || st.local === 'todos';
-      return `<li class="rcard st-${off ? 'cancelada' : here ? 'sentada' : 'ok'}${st.fresh.has(r.id) ? ' is-fresh' : ''}" data-id="${esc(r.id)}" style="--l:${L.color}">
-        <div class="rc-pax" aria-label="${r.personas} ${r.personas === 1 ? 'persona' : 'personas'}"><b>${r.personas}</b><span>${r.personas === 1 ? 'persona' : 'personas'}</span></div>
-        <div class="rc-main">
-          <div class="rc-top"><p class="rc-name">${esc(r.nombre)}</p>
-            <button type="button" class="rc-more" data-act="more" aria-haspopup="menu" aria-expanded="false" aria-label="Opciones de la reserva de ${esc(r.nombre)}">${icon('dots')}</button></div>
-          ${withDate ? `<p class="rc-when">${icon('clock')}<strong>${esc(shortFecha(r.fecha))} · ${hhmm(r.hora)}</strong></p>` : ''}
-          <p class="rc-meta">
-            ${showLocal ? `<span class="lchip" style="--l:${L.color}">${esc(L.name)}</span>` : ''}
-            ${r.mesa ? `<span>${icon('table')}Mesa ${esc(r.mesa)}</span>` : ''}
-            ${off ? `<span class="rc-off">${r.estado === 'no_vino' ? 'No vino' : 'Cancelada'}</span>` : ''}
-            <span class="rc-code">${esc(r.codigo || '')}</span>
-          </p>
-          <a class="rc-tel" href="${esc(telHref(r.telefono))}">${icon('call')}${esc(telShow(r.telefono))}</a>
-          ${r.notas ? `<p class="rc-note${alerg ? ' is-alert' : ''}">${icon(alerg ? 'alert' : 'note')}<span>${esc(r.notas)}</span></p>` : ''}
+      const extra = [r.mesa ? `Mesa ${esc(r.mesa)}` : '', showLocal ? `<span class="rc-loc" style="--l:${L.color}">${esc(L.name)}</span>` : '', off ? `<span class="rc-off">${r.estado === 'no_vino' ? 'No vino' : 'Cancelada'}</span>` : ''].filter(Boolean);
+      return `<li class="rcard${here ? ' is-here' : ''}${off ? ' is-off' : ''}${st.fresh.has(r.id) ? ' is-fresh' : ''}" data-id="${esc(r.id)}">
+        <div class="rc-lead">
+          ${withDate ? `<span class="rc-day">${esc(shortFecha(r.fecha))}</span>` : ''}
+          <span class="rc-hour">${hhmm(r.hora)}</span>
+          <span class="rc-pax" aria-label="${r.personas} ${r.personas === 1 ? 'persona' : 'personas'}"><b>${r.personas}</b>${icon('user')}</span>
+        </div>
+        <div class="rc-body">
+          <p class="rc-name">${esc(r.nombre)}</p>
+          <p class="rc-line"><a class="rc-tel" href="${esc(telHref(r.telefono))}">${icon('call')}${esc(telShow(r.telefono))}</a>${extra.length ? `<span class="rc-extra">${extra.join(' · ')}</span>` : ''}</p>
+          ${notesLine(r)}
           ${r.nota_interna ? `<p class="rc-inote">${icon('pen')}<span>${esc(r.nota_interna)}</span></p>` : ''}
         </div>
-        ${canArrive ? `<button type="button" class="arrive" data-act="llega" aria-pressed="${here}" aria-label="${here ? `${esc(r.nombre)} ya ha llegado. Toca para deshacer` : `Marcar que ${esc(r.nombre)} ha llegado`}"><span class="arrive-box">${icon('arrive')}</span><span>${here ? 'Ha llegado' : 'Ha llegado'}</span></button>` : ''}
+        <div class="rc-side">
+          ${canArrive ? `<button type="button" class="arrive" data-act="llega" aria-pressed="${here}" title="${here ? 'Ha llegado (toca para deshacer)' : 'Marcar que ha llegado'}" aria-label="${here ? `${esc(r.nombre)} ya ha llegado. Toca para deshacer` : `Marcar que ${esc(r.nombre)} ha llegado`}">${icon('arrive')}</button>` : ''}
+          <button type="button" class="rc-more" data-act="more" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones de la reserva de ${esc(r.nombre)}">${icon('dots')}</button>
+        </div>
       </li>`;
     }
 
@@ -378,7 +411,7 @@
       if (!r) return;
       if (act === 'llega') setEstado(r, r.estado === 'sentada' ? 'confirmada' : 'sentada');
       else if (act === 'more') {
-        const items = [{ label: 'Cambiar', icon: 'pen', run: () => openForm(r) }, { label: 'WhatsApp', icon: 'whatsapp', run: () => window.open(waLink(r), '_blank', 'noopener') }];
+        const items = [{ label: 'Cambiar', icon: 'pen', run: () => openForm(r) }, { label: 'WhatsApp', icon: 'whatsapp', run: () => window.open(waLink(r), '_blank', 'noopener') }, { label: `Llamar · ${telShow(r.telefono)}`, icon: 'call', run: () => { location.href = telHref(r.telefono); } }];
         if (ACTIVE(r)) items.push({ label: 'Cancelar la reserva', icon: 'trash', danger: true, run: () => cancelar(r) });
         else items.push({ label: 'Recuperar la reserva', icon: 'undo', run: () => setEstado(r, 'confirmada') });
         menu(b, items);
@@ -432,7 +465,7 @@
       for (let d = 1; d <= days; d++) {
         const f = `${y}-${pad2(m + 1)}-${pad2(d)}`;
         const n = o.counts ? o.counts[f] : 0;
-        const cls = ['cday', f === t ? 'is-today' : '', f < t ? 'is-past' : '', o.isSel(f) ? 'is-sel' : '', o.closed && o.closed(f) ? 'is-closed' : ''].join(' ');
+        const cls = ['cday', f === t ? 'is-today' : '', f < t ? 'is-past' : '', o.isSel(f) ? 'is-sel' : '', o.closed && o.closed(f) ? 'is-closed' : '', o.mixed && o.mixed(f) ? 'is-mixed' : ''].join(' ');
         cells += `<button type="button" class="${cls}" data-f="${f}" aria-pressed="${o.isSel(f)}" aria-label="${esc(cap(DTF.long.format(parseYmd(f))))}${n ? `, ${n} reservas` : ''}${o.closed && o.closed(f) ? ', cerrado' : ''}"><b>${d}</b>${n ? `<small>${n}</small>` : '<small></small>'}</button>`;
       }
       el.innerHTML = `<div class="cal">
@@ -513,7 +546,7 @@
           <fieldset class="pe-block"><legend>Hora</legend><div id="rf-hours" class="hours"></div></fieldset>
           <div class="field"><label for="rf-nombre">Nombre</label><input id="rf-nombre" class="input input-lg" maxlength="80" autocomplete="off" placeholder="Nombre de quien reserva"></div>
           <div class="field"><label for="rf-tel">Teléfono</label><input id="rf-tel" class="input" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="612 345 678"></div>
-          <div class="field"><label for="rf-notas">Alergias o peticiones <span class="opt">(si hay)</span></label><textarea id="rf-notas" class="input" rows="2" maxlength="300" placeholder="Por ejemplo: una persona celíaca, trona…"></textarea></div>
+          <div class="field"><label for="rf-notas">Alergias o peticiones <span class="opt">(si hay)</span></label><div class="qchips" id="rf-tags" role="group" aria-label="Peticiones rápidas"></div><textarea id="rf-notas" class="input" rows="2" maxlength="300" placeholder="Otra cosa: por ejemplo, mesa tranquila"></textarea></div>
           <div class="rf-row">
             <div class="field"><label for="rf-mesa">Mesa <span class="opt">(si ya lo sabes)</span></label><input id="rf-mesa" class="input" maxlength="20" autocomplete="off" placeholder="Ej.: 7 o Terraza"></div>
             ${isNew ? `<div class="field"><span class="label">¿Cómo ha reservado?</span><div class="seg seg-full" id="rf-origen"><button type="button" data-o="telefono">Por teléfono</button><button type="button" data-o="local">En el local</button></div></div>` : ''}
@@ -530,6 +563,35 @@
       f('#rf-nombre').value = d.nombre;
       f('#rf-tel').value = d.telefono;
       f('#rf-notas').value = d.notas || '';
+      // peticiones rápidas: mismo formato que la web ("Cumpleaños, Trona. texto libre")
+      const TAG_LABELS = ['Cumpleaños', 'Trona', 'Carrito de bebé', 'Silla de ruedas', 'Celíaco', 'Vegetariano', 'Vegano', 'Alergia a frutos secos'];
+      const splitNotas = () => {
+        const v = f('#rf-notas').value.trim();
+        const p = parseNotas(v);
+        if (!p) return { tags: [], rest: '' };
+        if (!p.fromWeb) return { tags: [], rest: p.rest };
+        const i = v.indexOf('. ');
+        return { tags: (i >= 0 ? v.slice(0, i) : v).replace(/\.$/, '').split(',').map((x) => x.trim()).filter(Boolean), rest: p.rest };
+      };
+      const paintTags = () => {
+        const cur = splitNotas().tags.map((x) => x.toLowerCase());
+        f('#rf-tags').innerHTML = TAG_LABELS.map((l) => {
+          const tg = NOTE_TAGS.find((x) => x.re.test(l));
+          return `<button type="button" class="qchip" data-tag="${l}" aria-pressed="${cur.includes(l.toLowerCase())}">${icon(tg ? tg.ico : 'plus')}${l}</button>`;
+        }).join('');
+      };
+      paintTags();
+      f('#rf-notas').addEventListener('input', paintTags);
+      f('#rf-tags').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-tag]');
+        if (!b) return;
+        const { tags, rest } = splitNotas();
+        const l = b.dataset.tag;
+        const has = tags.some((x) => x.toLowerCase() === l.toLowerCase());
+        const nt = has ? tags.filter((x) => x.toLowerCase() !== l.toLowerCase()) : tags.concat(l);
+        f('#rf-notas').value = [nt.join(', '), rest].filter(Boolean).join('. ').slice(0, 300);
+        paintTags();
+      });
       f('#rf-mesa').value = d.mesa || '';
       f('#rf-inota').value = d.nota_interna || '';
       if (isNew && d.fecha === today()) {
@@ -685,102 +747,130 @@
       const t = today();
       const drafts = {};
       st.cfg.forEach((c) => {
-        drafts[c.local] = Object.assign({}, c, { cerrados: (c.cerrados || []).filter((x) => x >= t).slice(), cerrados_semana: (c.cerrados_semana || []).slice() });
+        drafts[c.local] = Object.assign({}, c, { cerrados: (c.cerrados || []).filter((x) => x >= t).slice(), cerrados_semana: (c.cerrados_semana || []).slice(), aviso: c.aviso || '' });
       });
-      let cur = st.local !== 'todos' && drafts[st.local] ? st.local : Object.keys(drafts)[0];
+      const LOCS = Object.keys(drafts);
+      let cur = 'todos';                  // empieza cambiando los tres a la vez
       let month = monthOf(t);
       const s = sheet({
         title: 'Ajustes de reservas',
         size: 'md',
-        body: `<div class="loc-pick" id="cf-tabs">${Object.keys(drafts).map((k) => `<button type="button" data-cl="${k}" style="--l:${LOCALES[k].color}"><img src="${LOCALES[k].logo}" alt="" width="28" height="28">${LOCALES[k].name}</button>`).join('')}</div><div id="cf-body" class="cf"></div>`,
+        body: `<div class="cf-tabs" role="group" aria-label="Qué restaurante cambias">
+            <button type="button" class="cf-all" data-cl="todos">${icon('users')}Los tres a la vez</button>
+            <div class="loc-pick">${LOCS.map((k) => `<button type="button" data-cl="${k}" style="--l:${LOCALES[k].color}"><img src="${LOCALES[k].logo}" alt="" width="28" height="28">${LOCALES[k].name}</button>`).join('')}</div>
+          </div><div id="cf-body" class="cf"></div>`,
         foot: `<button type="button" class="btn btn-ghost" data-sheet-close>Cerrar</button><button type="button" class="btn btn-primary btn-lg" id="cf-save">Guardar ajustes</button>`
       });
       const body = s.body;
+      const targets = () => (cur === 'todos' ? LOCS.map((k) => drafts[k]) : [drafts[cur]]);
+      const same = (fn) => { const v = targets().map((c) => JSON.stringify(fn(c))); return v.every((x) => x === v[0]); };
+      const each = (fn) => targets().forEach(fn);
+      const listOf = (field) => LOCS.map((k) => `${LOCALES[k].name} ${drafts[k][field]}`).join(' · ');
+      const keep = (fn) => { const sc = body.scrollTop; fn(); body.scrollTop = sc; };
+
       function paint() {
-        const c = drafts[cur];
-        const L = LOCALES[cur];
-        $$('[data-cl]', body).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cl === cur)));
-        const fechas = c.cerrados.slice().sort();
+        const all = cur === 'todos';
+        const ts = targets();
+        const L = all ? null : LOCALES[cur];
+        body.querySelector('.cf-all').setAttribute('aria-pressed', String(all));
+        $$('.loc-pick [data-cl]', body).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cl === cur)));
+        const activa = ts.every((c) => c.activa);
+        const mixAct = !same((c) => c.activa);
+        const fechas = Array.from(new Set(ts.flatMap((c) => c.cerrados))).sort();
+        const sem = (v) => ts.filter((c) => c.cerrados_semana.includes(v)).length;
+        const semAll = SEMANA.filter(([v]) => sem(v) === ts.length).map((x) => x[2]);
         body.querySelector('#cf-body').innerHTML = `
-          <label class="onoff-row${c.activa ? '' : ' is-off'}" for="cf-activa">
+          <p class="cf-mode${all ? ' is-all' : ''}" style="${L ? `--l:${L.color}` : ''}">${all
+            ? `${icon('users')}<span><strong>Estás cambiando los tres restaurantes a la vez.</strong> Lo que toques se pone igual en Day, Fusion y de la Font.</span>`
+            : `<img src="${L.logo}" alt="" width="30" height="30"><span><strong>Solo para ${esc(L.full)}.</strong> Los otros dos no cambian.</span>`}</p>
+          <label class="onoff-row${activa ? '' : ' is-off'}" for="cf-activa">
             <span class="onoff-ico" aria-hidden="true"></span>
-            <span class="onoff-txt"><strong>${c.activa ? 'Se puede reservar por la web' : 'Reservas por la web apagadas'}</strong><small>${c.activa ? `Los clientes pueden reservar en ${esc(L.name)} desde la web.` : `La web no deja reservar en ${esc(L.name)}. Por teléfono sí podéis apuntarlas.`}</small></span>
-            <input type="checkbox" role="switch" class="switch switch-lg" id="cf-activa" ${c.activa ? 'checked' : ''}>
+            <span class="onoff-txt"><strong>${activa ? 'Se puede reservar por la web' : mixAct ? 'Por la web: en unos sí y en otros no' : 'Reservas por la web apagadas'}</strong><small>${mixAct ? 'Activa el interruptor para abrirlas en los tres.' : activa ? 'Los clientes pueden reservar desde la web.' : 'La web no deja reservar. Por teléfono sí podéis apuntarlas.'}</small></span>
+            <input type="checkbox" role="switch" class="switch switch-lg" id="cf-activa" ${activa ? 'checked' : ''}>
           </label>
           <div class="field cf-week">
             <span class="label">Días que cerráis todas las semanas</span>
-            <div class="week-toggles" role="group" aria-label="Días que cerráis todas las semanas">${SEMANA.map(([v, l, n]) => `<button type="button" data-wd="${v}" aria-pressed="${c.cerrados_semana.includes(v)}" aria-label="${n}" title="${n}">${l}</button>`).join('')}</div>
-            <p class="hint">${c.cerrados_semana.length ? `Cerrado todos los ${SEMANA.filter((x) => c.cerrados_semana.includes(x[0])).map((x) => x[2]).join(', ')}.` : 'Abierto todos los días de la semana.'}</p>
+            <div class="week-toggles" role="group" aria-label="Días que cerráis todas las semanas">${SEMANA.map(([v, l, n]) => {
+              const k = sem(v);
+              const mixed = k > 0 && k < ts.length;
+              return `<button type="button" data-wd="${v}" class="${mixed ? 'is-mixed' : ''}" aria-pressed="${k === ts.length}" aria-label="${n}${mixed ? ' (solo en algunos)' : ''}" title="${n}${mixed ? ' (solo en algunos)' : ''}">${l}</button>`;
+            }).join('')}</div>
+            <p class="hint">${semAll.length ? `Cerrado todos los ${semAll.join(', ')}.` : 'Abierto todos los días de la semana.'}${SEMANA.some(([v]) => sem(v) > 0 && sem(v) < ts.length) ? ' Los días con raya solo cierran en algún restaurante.' : ''}</p>
           </div>
           <div class="field cf-closed">
             <span class="label">Días concretos cerrados <span class="opt">(festivos, vacaciones…)</span></span>
             <p class="hint">Toca en el calendario todos los días que queráis cerrar. Vuelve a tocar para abrirlo.</p>
             <div id="cf-cal"></div>
-            <div class="closed-chips">${fechas.length ? fechas.map((x) => `<span class="cchip">${esc(cap(DTF.short.format(parseYmd(x)).replace('.', '')))}<button type="button" data-rm="${x}" aria-label="Abrir el ${esc(DTF.long.format(parseYmd(x)))}">${icon('x')}</button></span>`).join('') : '<span class="hint">Ningún día concreto cerrado.</span>'}</div>
+            <div class="closed-chips">${fechas.length ? fechas.map((x) => {
+              const quien = ts.filter((c) => c.cerrados.includes(x));
+              const part = all && quien.length < ts.length ? ` (solo ${quien.map((c) => LOCALES[c.local].name).join(' y ')})` : '';
+              return `<span class="cchip">${esc(cap(DTF.short.format(parseYmd(x)).replace('.', '')))}${esc(part)}<button type="button" data-rm="${x}" aria-label="Abrir el ${esc(DTF.long.format(parseYmd(x)))}">${icon('x')}</button></span>`;
+            }).join('') : '<span class="hint">Ningún día concreto cerrado.</span>'}</div>
           </div>
           <div class="setting">
-            <div><span class="setting-title" id="cf-aforo-l">Personas que caben cada media hora</span><p class="setting-help">Cuando se llena una hora, la web ya no la ofrece.</p></div>
-            <div class="stepper" role="group" aria-labelledby="cf-aforo-l"><button type="button" class="step" data-cf="aforo" data-d="-1" aria-label="Menos">−</button><input type="number" id="cf-aforo" min="1" max="500" inputmode="numeric" value="${c.aforo_franja}" aria-labelledby="cf-aforo-l"><button type="button" class="step" data-cf="aforo" data-d="1" aria-label="Más">+</button></div>
+            <div><span class="setting-title" id="cf-aforo-l">Personas que caben cada media hora</span><p class="setting-help">${same((c) => c.aforo_franja) ? 'Cuando se llena una hora, la web ya no la ofrece.' : `Ahora es distinto en cada uno (${listOf('aforo_franja')}). Si lo cambias, se pone igual en los tres.`}</p></div>
+            <div class="stepper" role="group" aria-labelledby="cf-aforo-l"><button type="button" class="step" data-cf="aforo" data-d="-1" aria-label="Menos">−</button><input type="number" id="cf-aforo" min="1" max="500" inputmode="numeric" value="${ts[0].aforo_franja}" aria-labelledby="cf-aforo-l"><button type="button" class="step" data-cf="aforo" data-d="1" aria-label="Más">+</button></div>
           </div>
           <div class="setting">
-            <div><span class="setting-title" id="cf-max-l">Grupo más grande por la web</span><p class="setting-help">Si son más, tendrán que llamar.</p></div>
-            <div class="stepper" role="group" aria-labelledby="cf-max-l"><button type="button" class="step" data-cf="max" data-d="-1" aria-label="Menos">−</button><input type="number" id="cf-max" min="1" max="60" inputmode="numeric" value="${c.max_personas}" aria-labelledby="cf-max-l"><button type="button" class="step" data-cf="max" data-d="1" aria-label="Más">+</button></div>
+            <div><span class="setting-title" id="cf-max-l">Grupo más grande por la web</span><p class="setting-help">${same((c) => c.max_personas) ? 'Si son más, tendrán que llamar.' : `Ahora es distinto en cada uno (${listOf('max_personas')}). Si lo cambias, se pone igual en los tres.`}</p></div>
+            <div class="stepper" role="group" aria-labelledby="cf-max-l"><button type="button" class="step" data-cf="max" data-d="-1" aria-label="Menos">−</button><input type="number" id="cf-max" min="1" max="60" inputmode="numeric" value="${ts[0].max_personas}" aria-labelledby="cf-max-l"><button type="button" class="step" data-cf="max" data-d="1" aria-label="Más">+</button></div>
           </div>
           <div class="field">
             <label for="cf-aviso">Aviso en el formulario de la web <span class="opt">(opcional)</span></label>
-            <textarea id="cf-aviso" class="input" rows="2" maxlength="200" placeholder="Por ejemplo: en agosto cerramos los lunes.">${esc(c.aviso || '')}</textarea>
+            <textarea id="cf-aviso" class="input" rows="2" maxlength="200" placeholder="${same((c) => c.aviso) ? 'Por ejemplo: en agosto cerramos los lunes.' : 'Cada restaurante tiene su aviso. Si escribes aquí, se pone el mismo en los tres.'}">${same((c) => c.aviso) ? esc(ts[0].aviso || '') : ''}</textarea>
           </div>`;
         const b = body.querySelector('#cf-body');
         paintCal();
-        b.querySelector('#cf-activa').addEventListener('change', (e) => { c.activa = e.target.checked; paint(); });
-        b.querySelector('#cf-aforo').addEventListener('change', (e) => { c.aforo_franja = Math.min(500, Math.max(1, parseInt(e.target.value, 10) || 1)); e.target.value = c.aforo_franja; });
-        b.querySelector('#cf-max').addEventListener('change', (e) => { c.max_personas = Math.min(60, Math.max(1, parseInt(e.target.value, 10) || 1)); e.target.value = c.max_personas; });
-        b.querySelector('#cf-aviso').addEventListener('input', (e) => { c.aviso = e.target.value; });
+        b.querySelector('#cf-activa').addEventListener('change', (e) => { each((c) => { c.activa = e.target.checked; }); keep(paint); });
+        b.querySelector('#cf-aforo').addEventListener('change', (e) => { const v = Math.min(500, Math.max(1, parseInt(e.target.value, 10) || 1)); each((c) => { c.aforo_franja = v; }); keep(paint); });
+        b.querySelector('#cf-max').addEventListener('change', (e) => { const v = Math.min(60, Math.max(1, parseInt(e.target.value, 10) || 1)); each((c) => { c.max_personas = v; }); keep(paint); });
+        b.querySelector('#cf-aviso').addEventListener('input', (e) => { each((c) => { c.aviso = e.target.value; }); });
       }
       function paintCal() {
-        const c = drafts[cur];
+        const ts = targets();
+        const cnt = (f) => ts.filter((c) => c.cerrados.includes(f)).length;
         calendar(body.querySelector('#cf-cal'), {
           month,
-          isSel: (f) => c.cerrados.includes(f),
-          closed: (f) => c.cerrados_semana.includes(parseYmd(f).getDay()),
+          isSel: (f) => cnt(f) === ts.length,
+          mixed: (f) => cnt(f) > 0 && cnt(f) < ts.length,
+          closed: (f) => ts.every((c) => c.cerrados_semana.includes(parseYmd(f).getDay())),
           onPick: (f) => {
             if (f < t) return;
-            c.cerrados = c.cerrados.includes(f) ? c.cerrados.filter((x) => x !== f) : c.cerrados.concat(f);
-            const y = window.scrollY;
-            const sc = body.scrollTop;
-            paint();
-            body.scrollTop = sc;
-            window.scrollTo(0, y);
+            const quitar = cnt(f) === ts.length;
+            each((c) => { c.cerrados = quitar ? c.cerrados.filter((x) => x !== f) : (c.cerrados.includes(f) ? c.cerrados : c.cerrados.concat(f)); });
+            keep(paint);
           },
           onMonth: (m) => { if (m >= monthOf(t)) { month = m; paintCal(); } }
         });
       }
       body.addEventListener('click', (e) => {
         const tab = e.target.closest('[data-cl]');
-        if (tab) { cur = tab.dataset.cl; paint(); return; }
-        const c = drafts[cur];
+        if (tab) { cur = tab.dataset.cl; keep(paint); return; }
         const wd = e.target.closest('[data-wd]');
         if (wd) {
           const v = +wd.dataset.wd;
-          c.cerrados_semana = c.cerrados_semana.includes(v) ? c.cerrados_semana.filter((x) => x !== v) : c.cerrados_semana.concat(v).sort();
-          const sc = body.scrollTop; paint(); body.scrollTop = sc;
+          const quitar = targets().every((c) => c.cerrados_semana.includes(v));
+          each((c) => { c.cerrados_semana = quitar ? c.cerrados_semana.filter((x) => x !== v) : (c.cerrados_semana.includes(v) ? c.cerrados_semana : c.cerrados_semana.concat(v).sort()); });
+          keep(paint);
           return;
         }
         const stp = e.target.closest('[data-cf]');
         if (stp) {
           const d = +stp.dataset.d;
-          if (stp.dataset.cf === 'aforo') { c.aforo_franja = Math.min(500, Math.max(1, c.aforo_franja + d)); body.querySelector('#cf-aforo').value = c.aforo_franja; }
-          else { c.max_personas = Math.min(60, Math.max(1, c.max_personas + d)); body.querySelector('#cf-max').value = c.max_personas; }
+          const ts = targets();
+          if (stp.dataset.cf === 'aforo') { const v = Math.min(500, Math.max(1, ts[0].aforo_franja + d)); each((c) => { c.aforo_franja = v; }); }
+          else { const v = Math.min(60, Math.max(1, ts[0].max_personas + d)); each((c) => { c.max_personas = v; }); }
+          keep(paint);
           return;
         }
         const rm = e.target.closest('[data-rm]');
-        if (rm) { c.cerrados = c.cerrados.filter((x) => x !== rm.dataset.rm); const sc = body.scrollTop; paint(); body.scrollTop = sc; }
+        if (rm) { each((c) => { c.cerrados = c.cerrados.filter((x) => x !== rm.dataset.rm); }); keep(paint); }
       });
       paint();
       s.foot.querySelector('#cf-save').addEventListener('click', async (e) => {
         const btn = e.currentTarget;
         const key = (a) => JSON.stringify([!!a.activa, a.aforo_franja, a.max_personas, (a.cerrados || []).filter((x) => x >= t).sort(), (a.cerrados_semana || []).slice().sort(), String(a.aviso || '').trim()]);
-        const changed = Object.keys(drafts).filter((k) => {
+        const changed = LOCS.filter((k) => {
           const a = drafts[k];
           a.cerrados = a.cerrados.filter((x) => x >= t).sort();
           a.cerrados_semana = a.cerrados_semana.slice().sort();
@@ -797,7 +887,7 @@
             st.cfg[i] = row;
           }
           s.close(true);
-          toast(changed.length === 1 ? `Ajustes de ${LOCALES[changed[0]].name} guardados.` : 'Ajustes guardados.');
+          toast(changed.length === 1 ? `Ajustes de ${LOCALES[changed[0]].name} guardados.` : changed.length === 3 ? 'Ajustes guardados en los tres restaurantes.' : 'Ajustes guardados.');
           renderDay();
         } catch (ex) {
           handleError(ex);

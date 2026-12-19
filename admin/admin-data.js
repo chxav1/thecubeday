@@ -17,6 +17,8 @@
  *   buscarCodigo(codigo)         fila de la tirada o null
  *   canjear(codigo)              { estado: 'ok' | 'ya' | 'no', row }
  *   descanjear(codigo)           deshace un canje
+ *   deleteTirada(id)             borra una tirada (y su código) de la base de datos
+ *   deleteTiradas(ids)           borra varias de golpe
  *   onTirada(cb, onStatus)       tiempo real: cb({ type: 'INSERT' | 'UPDATE', row }); devuelve función para parar
  *   listPosts()
  *   savePost(post)               inserta o actualiza; devuelve la fila guardada
@@ -181,6 +183,10 @@
       }),
       descanjear: (codigo) => guard(async () =>
         unwrap(await sb.from('tiradas').update({ canjeado_at: null }).eq('codigo', codigo).select().maybeSingle())),
+      deleteTirada: (id) => guard(async () => { unwrap(await sb.from('tiradas').delete().eq('id', id)); }),
+      deleteTiradas: (ids) => guard(async () => {
+        for (let i = 0; i < ids.length; i += 100) unwrap(await sb.from('tiradas').delete().in('id', ids.slice(i, i + 100)));
+      }),
 
       onTirada(cb, onStatus = () => {}) {
         onStatus('connecting');
@@ -466,6 +472,8 @@
         if (t) { t.canjeado_at = null; emit({ type: 'UPDATE', row: clone(t) }); }
         return t ? clone(t) : null;
       },
+      async deleteTirada(id) { await wait(150); const i = tiradas.findIndex((x) => x.id === id); if (i >= 0) tiradas.splice(i, 1); },
+      async deleteTiradas(ids) { await wait(300); const set = new Set(ids); for (let i = tiradas.length - 1; i >= 0; i--) if (set.has(tiradas[i].id)) tiradas.splice(i, 1); },
       onTirada(cb, onStatus = () => {}) {
         onStatus('connecting');
         listeners.add(cb);

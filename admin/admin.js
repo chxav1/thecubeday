@@ -312,7 +312,9 @@
     ruleta: null,
     reservas: null
   };
-  const spins = () => state.tiradas.filter((t) => !t.manual);
+  const hiddenIds = new Set();   // borradas, a la espera de que pase el "Deshacer"
+  const spins = () => state.tiradas.filter((t) => !t.manual && !hiddenIds.has(t.id));
+  const winsList = () => state.ganadoras.filter((t) => !hiddenIds.has(t.id));
 
   function handleError(e, retry) {
     const err = window.PanelData.friendly(e);
@@ -641,6 +643,8 @@
       toast(state.sound ? 'Sonará un aviso con cada tirada nueva.' : 'Sonido desactivado.', { type: 'info' });
     });
     $('#feed').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-del]');
+      if (del) { removeTirada(del.dataset.del); return; }
       const chip = e.target.closest('[data-code]');
       if (chip) { location.hash = 'codigos'; openCode(chip.dataset.code); }
     });
@@ -668,7 +672,7 @@
     const all = new Map();
     state.ganadoras.concat(state.tiradas).forEach((t) => all.set(t.id, t));
     const canjHoy = Array.from(all.values()).filter((t) => t.canjeado_at && new Date(t.canjeado_at).getTime() >= today).length;
-    const pendientes = state.ganadoras.filter((t) => !t.canjeado_at).length;
+    const pendientes = winsList().filter((t) => !t.canjeado_at).length;
 
     const set = (k, v) => { const el = $(`[data-stat="${k}"]`); if (el && el.textContent !== String(v)) { el.textContent = v; bump(el); } };
     set('hoy', `${hoy.length} ${hoy.length === 1 ? 'tirada' : 'tiradas'} hoy`);
@@ -728,8 +732,9 @@
       const status = t.codigo ? (t.canjeado_at ? '<span class="pill pill-done">Canjeado</span>' : `<button type="button" class="code-chip" data-code="${esc(t.codigo)}" title="Comprobar este código">${esc(t.codigo)}</button>`) : '';
       return `<li class="feed-item${t.gana ? ' is-win' : ''}${isNew ? ' is-new' : ''}">
         ${prizeBadge(t.premio, t.gana)}
-        <div class="feed-main"><strong>${esc(t.premio)}</strong><small>${esc(timeAgo(t.created_at))}</small></div>
+        <div class="feed-main"><strong>${esc(t.premio)}</strong><small>${esc(timeAgo(t.created_at))}<span class="feed-code">${t.codigo ? ` · ${esc(t.codigo)}${t.canjeado_at ? " (canjeado)" : ""}` : ""}</span></small></div>
         ${status}
+        <button type="button" class="row-del" data-del="${esc(t.id)}" aria-label="Borrar esta tirada" title="Borrar">${icon('trash')}</button>
       </li>`;
     }).join('');
     state.newIds.clear();
@@ -779,6 +784,8 @@
       });
     });
     $('#wins').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-del]');
+      if (del) { removeTirada(del.dataset.del); return; }
       const more = e.target.closest('[data-act="more"]');
       if (more) { state.winsShown += 40; renderWins(); return; }
       const c = e.target.closest('[data-act="canjear-row"]');
@@ -786,6 +793,87 @@
       const chip = e.target.closest('[data-code]');
       if (chip) openCode(chip.dataset.code);
     });
+  }
+
+  $('#wins-clear').addEventListener('click', clearWins);
+
+  /* ---------- borrar tiradas ---------- */
+  const findTirada = (id) => state.tiradas.concat(state.ganadoras).find((t) => String(t.id) === String(id));
+  const pendingDel = new Map();   // id → temporizador
+  function dropTirada(id) {
+    state.tiradas = state.tiradas.filter((t) => String(t.id) !== String(id));
+    state.ganadoras = state.ganadoras.filter((t) => String(t.id) !== String(id));
+  }
+  async function commitDelete(id) {
+    pendingDel.delete(String(id));
+    try {
+      await state.db.deleteTirada(id);
+      hiddenIds.delete(id);
+      dropTirada(id);
+    } catch (e) {
+      hiddenIds.delete(id);
+      handleError(e);
+    }
+    renderInicio();
+    renderWins();
+  }
+  async function removeTirada(id) {
+    const t = findTirada(id);
+    if (!t) return;
+    const r = await ask({
+      title: '¿Borrar esta tirada?',
+      text: t.codigo ? `${t.premio} · ${t.codigo}. El código dejará de valer.` : `${t.premio}, ${timeAgo(t.created_at)}.`,
+      options: [{ value: '', label: 'No', kind: 'ghost' }, { value: 'ok', label: 'Borrar', kind: 'danger' }]
+    });
+    if (r !== 'ok') return;
+    const key = String(t.id);
+    hiddenIds.add(t.id);
+    renderInicio();
+    renderWins();
+    // se borra de verdad al acabar el aviso, para poder deshacer
+    pendingDel.set(key, { id: t.id, timer: setTimeout(() => commitDelete(t.id), 7200) });
+    toast('Tirada borrada.', {
+      type: 'info', action: 'Deshacer', duration: 7000,
+      onAction: () => {
+        const p = pendingDel.get(key);
+        if (p) { clearTimeout(p.timer); pendingDel.delete(key); }
+        hiddenIds.delete(t.id);
+        renderInicio();
+        renderWins();
+      }
+    });
+  }
+  // si se cierra la página con borrados pendientes, se hacen ya
+  window.addEventListener('pagehide', () => {
+    pendingDel.forEach((p) => { clearTimeout(p.timer); try { state.db.deleteTirada(p.id); } catch (e) { /* nada */ } });
+    pendingDel.clear();
+  });
+
+  async function clearWins() {
+    const all = winsList();
+    const list = state.filtro === 'pendientes' ? all.filter((t) => !t.canjeado_at) : state.filtro === 'canjeados' ? all.filter((t) => t.canjeado_at) : all;
+    if (!list.length) { toast('No hay nada que borrar en esta lista.', { type: 'info' }); return; }
+    const nombre = state.filtro === 'pendientes' ? 'sin canjear' : state.filtro === 'canjeados' ? 'canjeados' : '';
+    const r1 = await ask({
+      title: `¿Borrar los ${list.length} premios ${nombre} de la lista?`.replace('  ', ' '),
+      text: 'Se borran de la base de datos y sus códigos dejan de valer. No se puede deshacer.',
+      options: [{ value: '', label: 'No', kind: 'ghost' }, { value: 'ok', label: 'Sí, borrar', kind: 'danger' }]
+    });
+    if (r1 !== 'ok') return;
+    const r2 = await ask({
+      title: '¿Seguro del todo?',
+      text: `Vas a borrar ${list.length} premios para siempre.`,
+      options: [{ value: '', label: 'Mejor no', kind: 'primary' }, { value: 'ok', label: 'Borrar para siempre', kind: 'danger' }]
+    });
+    if (r2 !== 'ok') return;
+    const ids = list.map((t) => t.id);
+    try {
+      await state.db.deleteTiradas(ids);
+      ids.forEach((id) => dropTirada(id));
+      toast(`Borrados ${ids.length} premios.`);
+    } catch (e) { handleError(e); }
+    renderInicio();
+    renderWins();
   }
 
   function openCode(codigo) {
@@ -878,7 +966,7 @@
 
   function renderWins() {
     if (!state.started) return;
-    const all = state.ganadoras;
+    const all = winsList();
     const pend = all.filter((t) => !t.canjeado_at);
     const done = all.filter((t) => t.canjeado_at);
     const counts = { todos: all.length, pendientes: pend.length, canjeados: done.length };
@@ -897,6 +985,7 @@
         ${t.canjeado_at
           ? `<span class="pill pill-done" title="${esc(fullDate(t.canjeado_at))}">${icon('check')}Canjeado</span>`
           : `<button type="button" class="btn btn-soft btn-sm" data-act="canjear-row" data-code="${esc(t.codigo)}">Entregar</button>`}
+        <button type="button" class="row-del" data-del="${esc(t.id)}" aria-label="Borrar ${esc(t.premio)} ${esc(t.codigo || '')}" title="Borrar">${icon('trash')}</button>
       </li>`).join('') +
       (list.length > state.winsShown ? `<li class="more"><button type="button" class="btn btn-ghost" data-act="more">Ver más (${list.length - state.winsShown})</button></li>` : '');
   }
