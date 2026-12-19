@@ -175,3 +175,8 @@ revoke all on function public.cancelar_reserva(text, text) from public;
 grant execute on function public.cancelar_reserva(text, text) to anon, authenticated;
 
 select 'ok' as reservas;
+
+-- ---------- 19-12-2026: el panel puede borrar tiradas (lista de premios repartidos) ----------
+drop policy if exists "tiradas: admin borra" on public.tiradas;
+create policy "tiradas: admin borra" on public.tiradas for delete to authenticated using (public.is_admin());
+select 'ok' as borrar_tiradas;
