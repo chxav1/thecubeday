@@ -87,6 +87,8 @@
 
   function PanelBlog(ctx) {
     const { db, root, toast, ask, icon, timeAgo, handleError, DTF, setNavDot } = ctx;
+    // barra de guardar: solo sale si hay cambios (la comparte todo el panel)
+    const bar = ctx.savebar({ view: 'blog', onSave: () => save(), onUndo: () => undo() });
     const $ = (s, r = root) => r.querySelector(s);
     const $$ = (s, r = root) => Array.from(r.querySelectorAll(s));
     const esc = escHtml;
@@ -124,10 +126,21 @@
       if (!ed) return false;
       return JSON.stringify(norm(ed.draft)) !== JSON.stringify(norm(ed.orig || BLANK));
     }
-    function discard() { ed = null; setNavDot(false); }
+    function discard() { ed = null; setNavDot(false); bar.update({ dirty: false }); }
+
+    function undo() {
+      if (!ed || !isDirty()) return;
+      const before = JSON.parse(JSON.stringify(ed.draft));
+      const mine = ed;
+      ed.draft = JSON.parse(JSON.stringify(ed.orig || BLANK));
+      if (!Array.isArray(ed.draft.fotos)) ed.draft.fotos = [];
+      renderEditor();
+      if (!ed.orig) { location.hash = 'blog'; toast('Post descartado.', { type: 'info' }); return; }
+      toast('Cambios deshechos.', { type: 'info', action: 'Rehacer', onAction: () => { if (ed !== mine) return; ed.draft = before; renderEditor(); } });
+    }
 
     function route(sub) {
-      if (!sub) { ed = null; renderList(); return; }
+      if (!sub) { ed = null; bar.update({ dirty: false }); renderList(); return; }
       if (sub === 'nuevo') {
         if (ed && !ed.orig) { renderEditor(); return; }
         openEditor(null);
@@ -322,6 +335,12 @@
               ${sw('pe-pop', 'Pop Up en la web', 'Se abre en una ventana en cuanto alguien entra en la web.', d.popup)}
               <div class="popup-extra" id="pe-pop-extra"></div>
             </section>
+
+            <div class="editor-foot">
+              <p class="editor-state" id="pe-state"></p>
+              <button type="button" class="btn btn-primary btn-lg" id="pe-save"></button>
+              ${nuevo ? '' : `<button type="button" class="btn btn-ghost btn-danger-text" id="pe-del">${icon('trash')}Borrar este post</button>`}
+            </div>
           </div>
 
           <aside class="editor-preview" aria-label="Vista previa">
@@ -333,13 +352,6 @@
           </aside>
         </div>
 
-        <div class="savebar" id="pe-savebar" data-dirty="false">
-          <p class="savebar-state"><i></i><span id="pe-state"></span></p>
-          <div class="savebar-actions">
-            ${nuevo ? '' : `<button type="button" class="btn btn-ghost btn-del" id="pe-del">${icon('trash')}<span>Borrar</span></button>`}
-            <button type="button" class="btn btn-primary" id="pe-save"></button>
-          </div>
-        </div>
       </div>`;
       bindEditor();
       renderCover();
@@ -464,8 +476,8 @@
       if (!ed) return;
       const dirty = isDirty();
       const d = ed.draft;
-      $('#pe-savebar').dataset.dirty = String(dirty);
       const st = $('#pe-state');
+      if (!st) return;
       if (ed.uploads > 0) st.textContent = 'Subiendo fotos…';
       else if (dirty) st.textContent = 'Cambios sin guardar';
       else if (ed.orig) st.textContent = ed.orig.publicado ? 'Publicado y al día' : 'Borrador guardado';
@@ -473,6 +485,8 @@
       const btn = $('#pe-save');
       btn.textContent = d.publicado ? (ed.orig && ed.orig.publicado ? 'Guardar cambios' : 'Publicar') : 'Guardar borrador';
       btn.disabled = (!dirty && !!ed.orig) || saving;
+      btn.hidden = true; // se guarda desde la barra de abajo, que sale al cambiar algo
+      bar.update({ dirty: dirty && ed.uploads === 0, saving, text: 'Cambios sin guardar', saveLabel: d.publicado && !(ed.orig && ed.orig.publicado) ? 'Publicar' : 'Guardar' });
       setNavDot(dirty);
     }
 
@@ -764,7 +778,7 @@
       } else {
         box.innerHTML = `<div class="phone${d.popup ? '' : ' phone-off'}">
           <div class="phone-screen">
-            <div class="phone-site" aria-hidden="true"><img src="/img/logo-alma-claro.webp" alt="" width="120" height="60"><i></i><i></i><i class="short"></i></div>
+            <div class="phone-site" aria-hidden="true"><img src="/img/logo-alma-oscuro.webp" alt="" width="120" height="60"><i></i><i></i><i class="short"></i><i></i><i class="short"></i></div>
             <div class="phone-dim"></div>
             <div class="pop">
               <span class="pop-x" aria-hidden="true">${icon('x')}</span>
@@ -773,7 +787,7 @@
                 ${d.etiqueta ? `<span class="tag">${esc(d.etiqueta)}</span>` : ''}
                 <h3>${esc(d.titulo || 'El título del post')}</h3>
                 <p>${esc(d.resumen || 'El resumen sale aquí. Escribe una o dos frases que den ganas de entrar.')}</p>
-                <span class="pv-btn">Leer más</span>
+                <span class="pop-btns"><span class="pv-btn">Leer más</span>${d.boton_texto && d.boton_url ? `<span class="pv-btn pv-btn-alt">${esc(d.boton_texto)}</span>` : ''}</span>
               </div>
             </div>
           </div>
@@ -821,6 +835,7 @@
       const payload = Object.assign({ id: d.id || null }, norm(d));
       payload.publicado_at = d.publicado ? (d.publicado_at || new Date().toISOString()) : (d.publicado_at || null);
       saving = true;
+      updateDirty();
       const btn = $('#pe-save');
       btn.classList.add('loading');
       btn.disabled = true;
@@ -846,10 +861,10 @@
           if (h) h.textContent = 'Editar post';
           if (!$('#pe-del')) {
             const del = document.createElement('button');
-            del.type = 'button'; del.className = 'btn btn-ghost btn-del'; del.id = 'pe-del';
-            del.innerHTML = `${icon('trash')}<span>Borrar</span>`;
+            del.type = 'button'; del.className = 'btn btn-ghost btn-danger-text'; del.id = 'pe-del';
+            del.innerHTML = `${icon('trash')}Borrar este post`;
             del.addEventListener('click', remove);
-            $('.savebar-actions', root).prepend(del);
+            $('.editor-foot', root).appendChild(del);
           }
           renderVis();
         }
@@ -878,6 +893,7 @@
         posts = (posts || []).filter((x) => x.id !== p.id);
         ed = null;
         setNavDot(false);
+        bar.update({ dirty: false });
         toast('Post borrado.');
         location.hash = 'blog';
       } catch (e) {

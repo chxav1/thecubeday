@@ -686,10 +686,10 @@ a,button{color:inherit}
 .r-glow{inset:-14%;z-index:-1;background:radial-gradient(circle,rgba(255,149,0,.42),transparent 62%);animation:glow 3s ease-in-out infinite}
 .r-wrap.won .r-glow{background:radial-gradient(circle,rgba(255,207,0,.7),transparent 64%)}
 .r-frame,.r-frame i,.r-glow{position:absolute;border-radius:50%}
-.r-frame{inset:-7.5%;background:radial-gradient(circle,#2a1410 60%,#140a08 100%);box-shadow:0 0 0 5px #ffcf00,0 0 0 9px #8a4f00,0 30px 70px rgba(0,0,0,.6),inset 0 0 30px rgba(0,0,0,.8)}
-.r-frame i{width:3.4%;aspect-ratio:1;margin:-1.7% 0 0 -1.7%;background:#ffe9a8;box-shadow:0 0 8px 2px rgba(255,207,0,.85);animation:bulb 1s steps(1) infinite}
-.r-wrap.spinning .r-frame i{animation-duration:.22s}
-.r-wrap.won .r-frame i{animation:bulbwin .3s steps(1) infinite}
+.r-frame{inset:-7.5%;background:radial-gradient(closest-side,#1c0d08 0 85.5%,transparent 85.5% 87.5%,#2a1208 87.5% 89%,#3a190c 93%,#2a1208 96.6%,transparent 96.6%),conic-gradient(from 20deg,#8a5200,#ffe58a,#b86e00,#fff3c4,#a86400,#ffd94d,#7a4700,#ffe066,#8a5200);box-shadow:0 0 0 2.5px #5a3300,0 30px 70px rgba(0,0,0,.6),0 0 70px rgba(255,170,0,.28)}
+.r-frame i{width:3.6%;aspect-ratio:1;margin:-1.8% 0 0 -1.8%;background:radial-gradient(circle at 35% 30%,#fff 0,#fff3c4 28%,#ffcf00 60%,#b86e00 100%);box-shadow:0 0 0 1.5px #4a2800,0 0 10px 3px rgba(255,200,40,.85);opacity:.4;animation:rChase 1.4s linear infinite;animation-delay:calc(var(--i,0) * -.05s)}
+.r-wrap.spinning .r-frame i{animation-duration:.5s;animation-delay:calc(var(--i,0) * -.018s)}
+.r-wrap.won .r-frame i{animation:rWinBulb .32s steps(1) infinite}
 .r-wheel{filter:none}
 .r-pointer{top:-11%;left:50%;width:11%;margin-left:-5.5%;height:auto;border:0;transform:none;transform-origin:50% 35%;filter:drop-shadow(0 8px 10px rgba(0,0,0,.55))}
 .drift i svg,.r-pointer svg{width:100%;display:block}
@@ -1091,3 +1091,20 @@ a,button{color:inherit}
 /* Enlace al blog en el menú de atajos */
 .top-links .tl-blog{display:inline-flex;align-items:center;padding:9px 16px;border-radius:999px;font-weight:600;font-size:14px;text-decoration:none;color:inherit;transition:background .3s,color .3s}
 .top-links .tl-blog:hover{background:var(--crema);color:var(--noche)}
+/* Ruleta: brillo fijo, destello de premio, tensión al frenar y casi-premio */
+.r-gloss{position:absolute;inset:2.4%;border-radius:50%;z-index:1;pointer-events:none;background:radial-gradient(ellipse 72% 56% at 32% 20%,rgba(255,255,255,.34),rgba(255,255,255,.07) 46%,transparent 64%),radial-gradient(closest-side,transparent 76%,rgba(0,0,0,.3))}
+.r-burst{position:absolute;inset:-34%;border-radius:50%;z-index:-1;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg,rgba(255,207,0,.55) 0 5deg,transparent 5deg 15deg);-webkit-mask-image:radial-gradient(circle,#000 30%,transparent 68%);mask-image:radial-gradient(circle,#000 30%,transparent 68%)}
+.r-wrap.won .r-burst{animation:rBurst 1.8s cubic-bezier(.2,.8,.3,1)}
+.r-wrap.won .r-frame i:nth-child(odd){animation-delay:.16s}
+.r-wrap.tension .r-frame i{animation:rBeat .55s ease-in-out infinite;animation-delay:0s}
+.r-wrap.tension .r-glow{animation-duration:.55s}
+.r-wrap.near .r-pointer{animation:rNear .55s ease-in-out 2}
+.r-hub::after{content:"";position:absolute;inset:-12%;border-radius:50%;border:3px solid rgba(255,207,0,.75);pointer-events:none;animation:rHubPulse 2.2s ease-out infinite}
+.r-wrap.spinning .r-hub::after{animation:none;opacity:0}
+@keyframes rChase{0%,18%{opacity:1}42%,100%{opacity:.4}}
+@keyframes rBeat{0%,100%{opacity:.45}45%{opacity:1}}
+@keyframes rWinBulb{0%{opacity:1}50%{opacity:.25}}
+@keyframes rBurst{0%{opacity:0;transform:scale(.4) rotate(0)}25%{opacity:1}100%{opacity:0;transform:scale(1.2) rotate(50deg)}}
+@keyframes rNear{30%{rotate:-12deg}70%{rotate:7deg}}
+@keyframes rHubPulse{0%{transform:scale(.88);opacity:.9}100%{transform:scale(1.32);opacity:0}}
+@media (prefers-reduced-motion:reduce){.r-frame i{opacity:.9}.r-hub::after{display:none}}

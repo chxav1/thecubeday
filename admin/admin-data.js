@@ -22,6 +22,15 @@
  *   savePost(post)               inserta o actualiza; devuelve la fila guardada
  *   deletePost(post)
  *   uploadImage(blob, path, onProgress)   sube al bucket "blog" y devuelve la URL pública
+ *   generarCodigo(premio)        crea a mano un código CUBE-XXXXX válido para un premio de la ruleta (tiradas.manual = true)
+ *
+ * Reservas (supabase/reservas.sql):
+ *   listReservas({ fecha, desde, hasta, local })   reservas de un día (o de un rango), ordenadas por fecha y hora
+ *   saveReserva(r)               inserta (con código R-XXXXX, reintenta si se repite) o actualiza; devuelve la fila
+ *   setEstado(id, estado)        'nueva' | 'confirmada' | 'sentada' | 'no_vino' | 'cancelada'; devuelve la fila
+ *   onReserva(cb)                tiempo real: cb({ type: 'INSERT' | 'UPDATE', row }); devuelve función para parar
+ *   getReservasConfig()          [{ local, activa, aforo_franja, max_personas, cerrados[], aviso }]
+ *   saveReservasConfig(c)        guarda la fila de un local y la devuelve
  */
 (function () {
   'use strict';
@@ -46,7 +55,14 @@
     const code = e && (e.code || e.status || e.statusCode);
     const out = new Error(raw);
     out.cause = e;
-    if (/failed to fetch|networkerror|network request failed|load failed|timeout/i.test(raw)) {
+    if (/no está en la ruleta/i.test(raw)) {
+      out.friendly = 'Ese premio no está guardado en la ruleta. Guarda los cambios y vuelve a probar.';
+    } else if (/solo el panel/i.test(raw)) {
+      out.friendly = 'No tienes permiso para crear códigos. Sal y vuelve a entrar.';
+      out.auth = true;
+    } else if (code === '42P01' || code === 'PGRST205' || code === 'PGRST202' || /could not find the (table|function)|does not exist/i.test(raw)) {
+      out.friendly = 'Falta preparar la base de datos para esto (supabase/reservas.sql). Avisa a quien lleva la web.';
+    } else if (/failed to fetch|networkerror|network request failed|load failed|timeout/i.test(raw)) {
       out.friendly = 'Sin conexión. Revisa internet y vuelve a intentarlo.';
     } else if (/jwt|expired|invalid claim|not authenticated|refresh token/i.test(raw) || code === 401 || code === '401') {
       out.friendly = 'Tu sesión ha caducado. Vuelve a entrar.';
@@ -69,6 +85,26 @@
   const POST_FIELDS = ['slug', 'titulo', 'resumen', 'cuerpo', 'portada', 'fotos', 'etiqueta', 'publicado',
     'destacado', 'popup', 'popup_hasta', 'boton_texto', 'boton_url', 'publicado_at'];
   const pickPost = (p) => { const o = {}; for (const k of POST_FIELDS) if (k in p) o[k] = p[k]; return o; };
+
+  const RES_FIELDS = ['local', 'fecha', 'hora', 'personas', 'nombre', 'telefono', 'email', 'notas', 'estado', 'origen', 'mesa', 'nota_interna'];
+  const pickRes = (r) => { const o = {}; for (const k of RES_FIELDS) if (k in r && r[k] !== undefined) o[k] = r[k]; return o; };
+  const CFG_FIELDS = ['local', 'activa', 'aforo_franja', 'max_personas', 'cerrados', 'aviso'];
+  const pickCfg = (c) => { const o = {}; for (const k of CFG_FIELDS) if (k in c) o[k] = c[k]; return o; };
+  const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const codigoReserva = () => { let c = 'R-'; for (let i = 0; i < 5; i++) c += ALFABETO[Math.floor(Math.random() * 32)]; return c; };
+  const pad2 = (n) => String(n).padStart(2, '0');
+  /* Horas en las que se puede reservar: igual que public.horas_reserva() (cada media hora). */
+  function horasReserva(local) {
+    const out = [];
+    for (let m = 12 * 60; m <= 16 * 60; m += 30) out.push(`${pad2(m / 60 | 0)}:${pad2(m % 60)}`);
+    for (let m = 19 * 60; m <= 23 * 60 + 30; m += 30) out.push(`${pad2(m / 60 | 0)}:${pad2(m % 60)}`);
+    out.push('00:00');
+    if (local === 'font') for (let m = 30; m <= 4 * 60; m += 30) out.push(`${pad2(m / 60 | 0)}:${pad2(m % 60)}`);
+    return out;
+  }
+  /* Orden del turno: las horas de madrugada van después de las 23:30. */
+  const horaKey = (h) => { const [a, b] = String(h || '0:0').split(':').map(Number); return (a < 6 ? a + 24 : a) * 60 + (b || 0); };
+  const sortRes = (a, b) => String(a.fecha).localeCompare(String(b.fecha)) || horaKey(a.hora) - horaKey(b.hora) || String(a.created_at).localeCompare(String(b.created_at));
 
   /* =================================================================== */
   /* Supabase                                                            */
@@ -199,7 +235,46 @@
           xhr.send(blob);
         });
         return sb.storage.from('blog').getPublicUrl(path).data.publicUrl;
-      }
+      },
+
+      generarCodigo: (premio) => guard(async () => unwrap(await sb.rpc('generar_codigo', { p_premio: premio }))),
+
+      /* ---------- reservas ---------- */
+      listReservas: ({ fecha, desde, hasta, local } = {}) => guard(async () => {
+        let q = sb.from('reservas').select('*');
+        if (fecha) q = q.eq('fecha', fecha);
+        if (desde) q = q.gte('fecha', desde);
+        if (hasta) q = q.lte('fecha', hasta);
+        if (local && local !== 'todos') q = q.eq('local', local);
+        const rows = unwrap(await q.order('fecha', { ascending: true }).order('hora', { ascending: true }).limit(3000));
+        return (rows || []).sort(sortRes);
+      }),
+      saveReserva: (r) => guard(async () => {
+        const row = pickRes(r);
+        if (r.id) return unwrap(await sb.from('reservas').update(row).eq('id', r.id).select().single());
+        // el código lo pone el panel: si coincide con otro (muy raro), se prueba con otro
+        for (let i = 0; i < 6; i++) {
+          const { data, error } = await sb.from('reservas').insert(Object.assign({ codigo: codigoReserva() }, row)).select().single();
+          if (!error) return data;
+          const dup = error.code === '23505' && /codigo/i.test(`${error.message} ${error.details || ''}`);
+          if (!dup) throw friendly(error);
+        }
+        throw friendly(new Error('No se ha podido crear el código de la reserva. Prueba otra vez.'));
+      }),
+      setEstado: (id, estado) => guard(async () =>
+        unwrap(await sb.from('reservas').update({ estado }).eq('id', id).select().single())),
+      onReserva(cb) {
+        const ch = sb.channel('panel-reservas')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'reservas' }, (p) => {
+            if (p.eventType === 'INSERT' || p.eventType === 'UPDATE') cb({ type: p.eventType, row: p.new });
+          })
+          .subscribe();
+        return () => { sb.removeChannel(ch); };
+      },
+      getReservasConfig: () => guard(async () =>
+        unwrap(await sb.from('reservas_config').select('*').order('local', { ascending: true }))),
+      saveReservasConfig: (c) => guard(async () =>
+        unwrap(await sb.from('reservas_config').upsert(pickCfg(c)).select().single()))
     };
   }
 
@@ -268,6 +343,80 @@
         popup_hasta: null, boton_texto: 'Ver la carta', boton_url: '/carta', publicado_at: null, created_at: iso(DAY / 3), updated_at: iso(DAY / 3) }
     ];
 
+    tiradas.forEach((t) => { t.manual = false; });
+
+    /* ---------- reservas de ejemplo (hoy, mañana y los próximos días) ---------- */
+    const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const dayOff = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return ymd(d); };
+    const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    const resCodes = new Set();
+    const newResCode = () => { let c; do { c = codigoReserva(); } while (resCodes.has(c)); resCodes.add(c); return c; };
+    let resSeq = 1;
+    const mkRes = (o) => {
+      const created = o.created_at || new Date(now - (2 + Math.random() * 70) * 36e5).toISOString();
+      return Object.assign({
+        id: 'demo-r' + resSeq++, codigo: newResCode(), created_at: created, updated_at: created,
+        email: '', notas: '', estado: 'nueva', origen: 'web', mesa: '', nota_interna: ''
+      }, o, { hora: o.hora.length === 5 ? o.hora + ':00' : o.hora });
+    };
+    // estado de hoy según la hora: lo que ya pasó, casi todo "ha llegado"
+    const hoyEstado = (hora, fallback) => {
+      const k = horaKey(hora);
+      const nowK = nowMin < 6 * 60 ? nowMin + 24 * 60 : nowMin;
+      if (k + 20 < nowK) return fallback === 'no_vino' ? 'no_vino' : 'sentada';
+      return fallback === 'no_vino' || fallback === 'sentada' ? 'confirmada' : fallback;
+    };
+    const HOY = [
+      ['day', '13:30', 2, 'Lucía Martín', '612 345 781', 'confirmada', 'web', '', ''],
+      ['day', '14:00', 4, 'Familia Rondón', '634 112 908', 'confirmada', 'telefono', 'Una trona para el peque', '7'],
+      ['fusion', '14:00', 6, 'Andrés Pérez', '655 290 114', 'sentada', 'web', 'Celíaca en la mesa: sin gluten, por favor', '12'],
+      ['font', '14:30', 3, 'Marta Puig', '699 803 552', 'no_vino', 'web', '', ''],
+      ['day', '20:30', 2, 'Carlos Medina', '+58 414 555 0192', 'nueva', 'web', 'Es nuestro aniversario 🙂', ''],
+      ['fusion', '21:00', 8, 'Cumple de Valentina', '622 418 330', 'confirmada', 'telefono', 'Traen tarta. Alergia a los frutos secos (1 persona)', 'Terraza'],
+      ['day', '21:00', 5, 'Jordi Ferrer', '677 201 846', 'nueva', 'web', '', ''],
+      ['font', '21:30', 4, 'Gabriela Suárez', '611 940 275', 'confirmada', 'local', '', '3'],
+      ['fusion', '22:00', 2, 'Pau Soler', '688 731 409', 'nueva', 'web', 'Mesa tranquila si puede ser', ''],
+      ['day', '22:30', 3, 'Rosa Delgado', '645 330 287', 'cancelada', 'web', '', ''],
+      ['font', '00:30', 6, 'Despedida de Iván', '603 554 120', 'nueva', 'web', 'Vegetarianos: 2', '']
+    ];
+    let reservas = HOY.map(([local, hora, personas, nombre, telefono, est, origen, notas, mesa]) =>
+      mkRes({ local, fecha: dayOff(0), hora, personas, nombre, telefono, origen, notas, mesa, estado: est === 'nueva' || est === 'cancelada' ? est : hoyEstado(hora, est) }));
+    const MANANA = [
+      ['day', '13:00', 2, 'Elena Ríos', '626 781 390', 'confirmada', 'web', ''],
+      ['fusion', '14:00', 4, 'Miguel Ángel Ortiz', '690 115 238', 'nueva', 'web', 'Alergia al marisco'],
+      ['font', '14:00', 2, 'Sara Vidal', '617 448 902', 'nueva', 'web', ''],
+      ['day', '20:00', 10, 'Empresa Tarraco Tech', '977 245 600', 'confirmada', 'telefono', 'Cena de empresa, factura a nombre de la empresa'],
+      ['fusion', '21:30', 2, 'Daniela Castro', '+34 652 777 019', 'nueva', 'web', ''],
+      ['day', '21:30', 4, 'Nacho Gil', '633 019 845', 'nueva', 'web', 'Un vegano'],
+      ['font', '23:00', 5, 'Laura y amigos', '664 932 571', 'confirmada', 'local', '']
+    ];
+    MANANA.forEach(([local, hora, personas, nombre, telefono, estado, origen, notas]) =>
+      reservas.push(mkRes({ local, fecha: dayOff(1), hora, personas, nombre, telefono, estado, origen, notas })));
+    const EXTRA_NOMBRES = ['Ana Torres', 'José Luis Mora', 'Carla Sanz', 'Roberto Pineda', 'Nuria Bosch', 'Héctor Lugo', 'Irene Font', 'Diego Salas'];
+    for (let d = 2; d <= 8; d++) {
+      const n = d % 3 === 0 ? 4 : 2;
+      for (let k = 0; k < n; k++) {
+        const local = ['day', 'fusion', 'font'][(d + k) % 3];
+        const hora = ['13:30', '14:00', '20:30', '21:00', '21:30'][(d * 2 + k) % 5];
+        reservas.push(mkRes({ local, fecha: dayOff(d), hora, personas: 2 + ((d + k) % 5), nombre: EXTRA_NOMBRES[(d + k) % EXTRA_NOMBRES.length], telefono: '6' + String(10000000 + d * 7919 * (k + 3)).slice(0, 8), estado: k % 2 ? 'confirmada' : 'nueva' }));
+      }
+    }
+    reservas.push(mkRes({ local: 'day', fecha: dayOff(-1), hora: '21:00', personas: 4, nombre: 'Pedro Alcalá', telefono: '612 000 341', estado: 'sentada' }));
+    const resCfg = ['day', 'fusion', 'font'].map((local) => ({ local, activa: true, aforo_franja: local === 'font' ? 24 : 30, max_personas: 12, cerrados: [], aviso: '', updated_at: new Date(now - 5 * DAY).toISOString() }));
+    const resListeners = new Set();
+    const emitRes = (evt) => resListeners.forEach((l) => { try { l(evt); } catch (e) { console.warn(e); } });
+    // una reserva nueva por la web de vez en cuando, para ver cómo llegan
+    const WEB_NUEVAS = [['Valeria Mendoza', 'fusion', '21:30', 3, 'Una persona con alergia al huevo'], ['Óscar Prats', 'day', '22:00', 2, ''], ['Ainhoa Ruiz', 'font', '23:30', 4, '']];
+    let webIdx = 0;
+    const nuevaWeb = () => {
+      if (!resListeners.size || webIdx >= WEB_NUEVAS.length) return;
+      const [nombre, local, hora, personas, notas] = WEB_NUEVAS[webIdx++];
+      const row = mkRes({ local, fecha: dayOff(0), hora, personas, nombre, telefono: '6' + Math.floor(10000000 + Math.random() * 89999999), notas, created_at: new Date().toISOString() });
+      reservas.push(row);
+      emitRes({ type: 'INSERT', row: clone(row) });
+    };
+    setTimeout(() => { nuevaWeb(); setInterval(nuevaWeb, 120000); }, 25000);
+
     const listeners = new Set();
     const emit = (evt) => listeners.forEach((l) => { try { l(evt); } catch (e) { console.warn(e); } });
     let loggedIn = false;
@@ -278,7 +427,7 @@
       if (!ruleta.activa || !listeners.size || !ruleta.premios.length) return;
       const p = pick(ruleta.premios);
       const gana = p.win === 1;
-      const row = { id: nextId++, created_at: new Date().toISOString(), premio: String(p.t).slice(0, 80), gana, codigo: gana ? newCode() : null, canjeado_at: null };
+      const row = { id: nextId++, created_at: new Date().toISOString(), premio: String(p.t).slice(0, 80), gana, codigo: gana ? newCode() : null, canjeado_at: null, manual: false };
       tiradas.unshift(row);
       emit({ type: 'INSERT', row: clone(row) });
     }, 8000);
@@ -345,9 +494,61 @@
         for (let i = 1; i <= 10; i++) { await new Promise((r) => setTimeout(r, 70)); onProgress(i / 10); }
         void path;
         return URL.createObjectURL(blob);
+      },
+
+      async generarCodigo(premio) {
+        await wait(500);
+        const ok = ruleta.premios.some((p) => p.t === premio && p.win === 1);
+        if (!ok) throw friendly(new Error('ese premio no está en la ruleta'));
+        const row = { id: nextId++, created_at: new Date().toISOString(), premio: String(premio).slice(0, 80), gana: true, codigo: newCode(), canjeado_at: null, manual: true };
+        tiradas.unshift(row);
+        emit({ type: 'INSERT', row: clone(row) });
+        return row.codigo;
+      },
+
+      /* ---------- reservas ---------- */
+      async listReservas({ fecha, desde, hasta, local } = {}) {
+        await wait(160);
+        return clone(reservas.filter((r) => (!fecha || r.fecha === fecha) && (!desde || r.fecha >= desde) && (!hasta || r.fecha <= hasta) &&
+          (!local || local === 'todos' || r.local === local)).sort(sortRes));
+      },
+      async saveReserva(r) {
+        await wait(380);
+        const row = pickRes(r);
+        if (row.hora && row.hora.length === 5) row.hora += ':00';
+        const stamp = new Date().toISOString();
+        if (r.id) {
+          const i = reservas.findIndex((x) => x.id === r.id);
+          if (i < 0) throw friendly(new Error('Esa reserva ya no existe'));
+          reservas[i] = Object.assign({}, reservas[i], row, { updated_at: stamp });
+          emitRes({ type: 'UPDATE', row: clone(reservas[i]) });
+          return clone(reservas[i]);
+        }
+        const nueva = mkRes(Object.assign({ created_at: stamp }, row));
+        reservas.push(nueva);
+        emitRes({ type: 'INSERT', row: clone(nueva) });
+        return clone(nueva);
+      },
+      async setEstado(id, estado) {
+        await wait(150);
+        const r = reservas.find((x) => x.id === id);
+        if (!r) throw friendly(new Error('Esa reserva ya no existe'));
+        r.estado = estado;
+        r.updated_at = new Date().toISOString();
+        emitRes({ type: 'UPDATE', row: clone(r) });
+        return clone(r);
+      },
+      onReserva(cb) { resListeners.add(cb); return () => resListeners.delete(cb); },
+      async getReservasConfig() { await wait(); return clone(resCfg); },
+      async saveReservasConfig(c) {
+        await wait(400);
+        const i = resCfg.findIndex((x) => x.local === c.local);
+        const row = Object.assign({}, resCfg[i], pickCfg(c), { updated_at: new Date().toISOString() });
+        resCfg[i] = row;
+        return clone(row);
       }
     };
   }
 
-  window.PanelData = { supabase: supabaseAdapter, demo: demoAdapter, SEED_PREMIOS, friendly };
+  window.PanelData = { supabase: supabaseAdapter, demo: demoAdapter, SEED_PREMIOS, friendly, horasReserva, horaKey, sortRes };
 })();

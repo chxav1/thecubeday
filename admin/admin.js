@@ -1,18 +1,19 @@
 /*
  * Panel de Quim · interfaz.
- * Secciones: Inicio (estadísticas y tiradas en directo), Ruleta (premios), Códigos (canjear) y Blog (admin-blog.js).
+ * Este archivo: arranque, acceso, navegación, piezas comunes (avisos, hojas, menús, barra de guardar),
+ * Inicio y Códigos. Las demás secciones van aparte:
+ *   admin-reservas.js  Reservas (agenda del día)      window.PanelReservas(ctx)
+ *   admin-ruleta.js    Ruleta (premios y vista previa) window.PanelRuleta(ctx)
+ *   admin-blog.js      Blog y pop-up                   window.PanelBlog(ctx)
  * Datos: admin-data.js (Supabase real o modo demo en memoria).
  */
 (function () {
   'use strict';
 
   const SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-  const PRESETS = ['#ff9500', '#191a1c', '#fbeee0', '#603b2a', '#e5c6a5', '#e21b1b', '#3e1f1f', '#0b5f7a'];
   const EMOJIS = ['🧀', '🍋', '💸', '🍰', '🍹', '⭐', '🎁', '🎉', '🥳', '🍔', '🌮', '🌯', '🫓', '🥙', '🍕', '🍟',
     '🥤', '🧃', '🍺', '🍷', '🍸', '☕', '🍩', '🍪', '🍫', '🍦', '🥑', '🌽', '🥩', '🍗', '🍤', '🥟',
     '🍌', '🥥', '🍍', '🌶️', '🔥', '🏆', '🎟️', '🏷️', '💯', '❤️', '🍀', '🎲', '✨', '🙈'];
-  const MIN_SEG = 2;
-  const MAX_SEG = 12;
   const DAY = 864e5;
 
   /* ------------------------------------------------------------------ */
@@ -21,12 +22,9 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const clone = (o) => JSON.parse(JSON.stringify(o));
   const icon = (name, cls = 'i') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const round1 = (n) => Math.round(n * 10) / 10;
-  const fmtNum = (n) => (Math.round(n * 10) / 10).toLocaleString('es-ES');
+  const isPhone = () => matchMedia('(max-width: 959px)').matches;
 
   const DTF = {
     long: new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }),
@@ -49,19 +47,6 @@
   }
   const fullDate = (iso) => { const d = new Date(iso); return `${DTF.long.format(d)} a las ${DTF.time.format(d)}`; };
 
-  function hexToRgb(h) {
-    const m = /^#?([0-9a-f]{6})$/i.exec(h || '');
-    if (!m) return [0, 0, 0];
-    const n = parseInt(m[1], 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  }
-  function luminance(h) {
-    const [r, g, b] = hexToRgb(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  }
-  const contrast = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  const bestText = (bg) => (contrast(bg, '#191a1c') >= contrast(bg, '#fbeee0') ? '#191a1c' : '#fbeee0');
-
   function loadScript(src, timeout = 12000) {
     return new Promise((resolve, reject) => {
       const s = document.createElement('script');
@@ -75,7 +60,7 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Avisos (toasts) y diálogos                                          */
+  /* Avisos (toasts)                                                     */
   /* ------------------------------------------------------------------ */
   function toast(msg, opts = {}) {
     const { type = 'ok', action, onAction } = opts;
@@ -111,7 +96,9 @@
     });
     dlg.returnValue = '';
     return new Promise((resolve) => {
-      dlg.addEventListener('close', () => resolve(dlg.returnValue || ''), { once: true });
+      const outside = (e) => { if (e.target === dlg) dlg.close(''); };
+      dlg.addEventListener('click', outside);
+      dlg.addEventListener('close', () => { dlg.removeEventListener('click', outside); resolve(dlg.returnValue || ''); }, { once: true });
       dlg.showModal();
       const primary = acts.querySelector('.btn-primary, .btn-danger');
       (primary || acts.lastElementChild).focus();
@@ -132,7 +119,7 @@
         else if (e.target.closest('[data-close]')) done(null);
         else if (e.target.closest('#emoji-none')) done('');
         else if (e.target.closest('#emoji-own-ok')) { const v = $('#emoji-own').value.trim(); if (v) done(Array.from(v).slice(0, 2).join('')); }
-        else if (e.target === dlg) done(null); // clic fuera
+        else if (e.target === dlg) done(null);
       };
       const onKey = (e) => { if (e.key === 'Enter' && e.target.id === 'emoji-own') { e.preventDefault(); $('#emoji-own-ok').click(); } };
       dlg.addEventListener('click', onClick);
@@ -149,37 +136,183 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Hoja: ventana que en el móvil sale desde abajo                      */
+  /* sheet({ title, body, foot, onClose, size }) → { el, body, close }   */
+  /* ------------------------------------------------------------------ */
+  let sheetClose = null;
+  function sheet({ title, body, foot = '', onClose, size = '' }) {
+    const dlg = $('#sheet');
+    if (dlg.open && sheetClose) sheetClose(true);
+    dlg.className = `dlg dlg-sheet sheet ${size ? 'sheet-' + size : ''}`;
+    $('#sheet-title').textContent = title;
+    // cuerpo y pie nuevos cada vez: así no se acumulan los eventos de hojas anteriores
+    const b0 = $('#sheet-body');
+    const f0 = $('#sheet-foot');
+    const b = b0.cloneNode(false);
+    const f = f0.cloneNode(false);
+    b0.replaceWith(b);
+    f0.replaceWith(f);
+    if (typeof body === 'string') b.innerHTML = body; else { b.innerHTML = ''; b.appendChild(body); }
+    f.innerHTML = foot;
+    f.hidden = !foot;
+    b.scrollTop = 0;
+    let closed = false;
+    const onClick = (e) => {
+      if (e.target === dlg || e.target.closest('[data-sheet-close]')) close();
+    };
+    const onCancel = (e) => { e.preventDefault(); close(); };
+    function close(silent) {
+      if (closed) return;
+      closed = true;
+      dlg.removeEventListener('click', onClick);
+      dlg.removeEventListener('cancel', onCancel);
+      sheetClose = null;
+      if (!silent && onClose) onClose();
+      if (dlg.open) {
+        if (reducedMotion() || silent) dlg.close();
+        else { dlg.classList.add('closing'); setTimeout(() => { dlg.classList.remove('closing'); if (!sheetClose) dlg.close(); }, 200); }
+      }
+    }
+    dlg.addEventListener('click', onClick);
+    dlg.addEventListener('cancel', onCancel);
+    sheetClose = close;
+    if (!dlg.open) dlg.showModal();
+    return { el: dlg, body: b, foot: f, close };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Menú pequeño "⋯"                                                    */
+  /* menu(boton, [{ label, icon, danger, run }])                         */
+  /* ------------------------------------------------------------------ */
+  let menuEl = null;
+  function closeMenu() {
+    if (!menuEl) return;
+    const { el, anchor } = menuEl;
+    menuEl = null;
+    el.remove();
+    anchor.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', menuOutside, true);
+    document.removeEventListener('keydown', menuKey, true);
+    window.removeEventListener('scroll', menuScroll);
+  }
+  // se cierra si se desplaza la página de verdad (no por un pequeño movimiento al tocar)
+  function menuScroll() { if (menuEl && Math.abs(window.scrollY - menuEl.y) > 40) closeMenu(); }
+  function menuOutside(e) { if (menuEl && !menuEl.el.contains(e.target) && !menuEl.anchor.contains(e.target)) closeMenu(); }
+  function menuKey(e) {
+    if (!menuEl) return;
+    if (e.key === 'Escape') { const a = menuEl.anchor; closeMenu(); a.focus(); e.preventDefault(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const items = $$('button', menuEl.el);
+      const i = items.indexOf(document.activeElement);
+      items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+      e.preventDefault();
+    }
+  }
+  function menu(anchor, items) {
+    const again = menuEl && menuEl.anchor === anchor;
+    closeMenu();
+    if (again) return;
+    const el = document.createElement('div');
+    el.className = 'popmenu';
+    el.setAttribute('role', 'menu');
+    el.innerHTML = items.map((it, i) => `<button type="button" role="menuitem" data-i="${i}" class="${it.danger ? 'danger' : ''}">${it.icon ? icon(it.icon) : ''}<span>${esc(it.label)}</span></button>`).join('');
+    (anchor.closest('dialog') || document.body).appendChild(el);
+    const r = anchor.getBoundingClientRect();
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    let left = Math.min(Math.max(8, r.right - w), innerWidth - w - 8);
+    let top = r.bottom + 6;
+    if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 6);
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-i]');
+      if (!b) return;
+      const it = items[+b.dataset.i];
+      closeMenu();
+      it.run && it.run();
+    });
+    anchor.setAttribute('aria-expanded', 'true');
+    menuEl = { el, anchor, y: window.scrollY };
+    document.addEventListener('pointerdown', menuOutside, true);
+    document.addEventListener('keydown', menuKey, true);
+    window.addEventListener('scroll', menuScroll, { passive: true });
+    const first = el.querySelector('button');
+    first && first.focus({ preventScroll: true });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Barra de guardar: solo aparece si hay cambios sin guardar            */
+  /* savebar({ view, onSave, onUndo }) → { update({ dirty, saving, text, saveLabel }) } */
+  /* ------------------------------------------------------------------ */
+  function savebar({ view, onSave, onUndo }) {
+    const el = document.createElement('div');
+    el.className = 'savebar';
+    el.dataset.view = view;
+    el.setAttribute('role', 'region');
+    el.setAttribute('aria-label', 'Cambios sin guardar');
+    el.innerHTML = `<p class="sb-text"><i aria-hidden="true"></i><span>Cambios sin guardar</span></p>
+      <button type="button" class="sb-undo">${icon('undo')}<span>Deshacer</span></button>
+      <button type="button" class="btn btn-primary sb-save">Guardar</button>`;
+    document.body.appendChild(el);
+    $('.sb-save', el).addEventListener('click', () => onSave());
+    $('.sb-undo', el).addEventListener('click', () => onUndo());
+    return {
+      el,
+      update({ dirty, saving = false, text = 'Cambios sin guardar', saveLabel = 'Guardar', canUndo = true }) {
+        el.classList.toggle('show', !!dirty || saving);
+        $('.sb-text span', el).textContent = text;
+        const btn = $('.sb-save', el);
+        btn.textContent = saveLabel;
+        btn.disabled = saving;
+        btn.classList.toggle('loading', saving);
+        $('.sb-undo', el).hidden = !canUndo || saving;
+        paintSavebarSpace();
+      }
+    };
+  }
+  function paintSavebarSpace() {
+    const v = document.body.dataset.view;
+    const on = $$('.savebar.show').some((b) => b.dataset.view === v);
+    document.body.classList.toggle('sb-on', on);
+  }
+
+  // En el móvil, mientras se escribe, se esconden las barras de abajo para dejar sitio al teclado.
+  function initTyping() {
+    const typingField = (el) => el && el.matches && el.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), textarea, select');
+    let t = null;
+    document.addEventListener('focusin', (e) => {
+      if (!typingField(e.target) || !matchMedia('(pointer: coarse)').matches) return;
+      clearTimeout(t);
+      document.body.classList.add('typing');
+    });
+    document.addEventListener('focusout', () => {
+      clearTimeout(t);
+      t = setTimeout(() => { if (!typingField(document.activeElement)) document.body.classList.remove('typing'); }, 120);
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Estado                                                              */
   /* ------------------------------------------------------------------ */
   const state = {
     db: null,
     demo: false,
     started: false,
-    saved: null,          // ruleta tal como está en la base de datos
-    draft: null,          // ruleta que se está editando
-    ruletaError: null,
-    tiradas: [],          // últimos 7 días, más recientes primero
-    ganadoras: [],        // últimas tiradas con premio
+    tiradas: [],          // últimos 7 días, más recientes primero (incluye las manuales: se filtran al contar)
+    ganadoras: [],        // últimas tiradas con premio (y códigos manuales)
     lastLoad: 0,
-    live: 'connecting',
     view: 'inicio',
     filtro: 'todos',
     winsShown: 40,
-    open: new Set(),      // premios desplegados
     sound: localStorage.getItem('panel-sonido') === '1',
     newIds: new Set(),
     stopLive: null,
-    blog: null
+    blog: null,
+    ruleta: null,
+    reservas: null
   };
-  let keySeq = 1;
-  const withKeys = (r) => { const c = clone(r); c.premios = (c.premios || []).map((p) => Object.assign({ _k: 'p' + keySeq++ }, p)); return c; };
-  const stripRuleta = (r) => ({
-    activa: !!r.activa,
-    dias: clamp(parseInt(r.dias, 10) || 0, 0, 60),
-    mensaje_pausa: String(r.mensaje_pausa || '').trim(),
-    premios: r.premios.map((p) => ({ t: String(p.t || '').trim(), emoji: p.emoji || '', win: p.win ? 1 : 0, c: p.c, f: p.f, w: round1(Math.max(0, +p.w || 0)) }))
-  });
-  const ruletaDirty = () => !!(state.saved && state.draft) && JSON.stringify(stripRuleta(state.draft)) !== JSON.stringify(stripRuleta(state.saved));
+  const spins = () => state.tiradas.filter((t) => !t.manual);
 
   function handleError(e, retry) {
     const err = window.PanelData.friendly(e);
@@ -221,7 +354,7 @@
         return;
       }
     }
-    $$('.demo-badge').forEach((b) => { b.hidden = !demo; });
+    $$('.demo-badge, .demo-note').forEach((b) => { b.hidden = !demo; });
     $('#login-demo').hidden = !demo;
     state.db.onAuthLost(() => { if (state.started) showLogin(true); });
 
@@ -282,8 +415,10 @@
     });
   }
 
+  const anyDirty = () => (state.ruleta && state.ruleta.isDirty()) || (state.blog && state.blog.isDirty());
+
   async function logout() {
-    const dirty = ruletaDirty() || (state.blog && state.blog.isDirty());
+    const dirty = anyDirty();
     const r = await ask({
       title: '¿Salir del panel?',
       text: dirty ? 'Tienes cambios sin guardar. Si sales ahora, se pierden.' : 'Para volver a entrar necesitarás la contraseña.',
@@ -300,14 +435,20 @@
     $('#app').hidden = false;
     if (state.started) return;
     state.started = true;
+    const ctx = {
+      db: state.db, demo: state.demo, toast, ask, esc, icon, timeAgo, fullDate, handleError, DTF, cap, sheet, menu, savebar, pickEmoji,
+      reducedMotion, isPhone, setNavDot,
+      onRuletaSaved: () => { renderInicio(); renderWins(); },
+      onCodigo: () => refreshData(true),
+      reload: () => refreshData()
+    };
     initNav();
+    initTyping();
     initInicio();
-    initRuleta();
     initCodigos();
-    state.blog = window.PanelBlog({
-      db: state.db, demo: state.demo, root: $('#blog-root'), toast, ask, esc, icon, timeAgo, handleError,
-      DTF, setNavDot: (on) => setNavDot('blog', on)
-    });
+    state.ruleta = window.PanelRuleta(Object.assign({ root: $('#ruleta-root') }, ctx));
+    state.reservas = window.PanelReservas(Object.assign({ root: $('#reservas-root'), homeCard: $('#home-res') }, ctx));
+    state.blog = window.PanelBlog(Object.assign({ root: $('#blog-root'), setNavDot: (on) => setNavDot('blog', on) }, ctx));
     route();
     refreshData();
     startLive();
@@ -319,7 +460,7 @@
   }
 
   function beforeUnload(e) {
-    if (ruletaDirty() || (state.blog && state.blog.isDirty())) { e.preventDefault(); e.returnValue = ''; }
+    if (anyDirty()) { e.preventDefault(); e.returnValue = ''; }
   }
 
   async function refreshData(quiet) {
@@ -330,15 +471,8 @@
       state.db.listGanadoras({ limit: 300 })
     ]);
     state.lastLoad = Date.now();
-    if (r.status === 'fulfilled') {
-      state.ruletaError = null;
-      const keepDraft = ruletaDirty();
-      state.saved = withKeys(r.value);
-      if (!keepDraft) { state.draft = withKeys(r.value); renderRuleta(); } else updateDirty();
-    } else if (!state.saved) {
-      state.ruletaError = r.reason;
-      renderRuleta();
-    }
+    if (r.status === 'fulfilled') state.ruleta.load(r.value);
+    else state.ruleta.loadError(r.reason);
     if (t.status === 'fulfilled') state.tiradas = t.value;
     if (g.status === 'fulfilled') state.ganadoras = g.value;
     const failed = [r, t, g].find((x) => x.status === 'rejected');
@@ -346,12 +480,13 @@
     renderInicio();
     renderWins();
     if (state.blog) state.blog.refresh(quiet);
+    if (state.reservas) state.reservas.refresh(true);
   }
 
   /* ------------------------------------------------------------------ */
   /* Navegación                                                          */
   /* ------------------------------------------------------------------ */
-  const TITLES = { inicio: 'Inicio', ruleta: 'Ruleta', codigos: 'Códigos', blog: 'Blog' };
+  const TITLES = { inicio: 'Inicio', reservas: 'Reservas', ruleta: 'Ruleta', codigos: 'Códigos', blog: 'Blog' };
   let currentHash = '';
   let ignoreHash = false;
 
@@ -373,7 +508,7 @@
     $$('[data-action="logout"]').forEach((b) => b.addEventListener('click', logout));
     document.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        if (state.view === 'ruleta') { e.preventDefault(); saveRuleta(); }
+        if (state.view === 'ruleta' && state.ruleta) { e.preventDefault(); state.ruleta.save(); }
         else if (state.view === 'blog' && state.blog && state.blog.save) { e.preventDefault(); state.blog.save(); }
       }
     });
@@ -386,6 +521,8 @@
     const changed = v !== state.view;
     currentHash = hash;
     state.view = v;
+    document.body.dataset.view = v;
+    closeMenu();
     $$('.view').forEach((s) => { s.hidden = s.dataset.view !== v; });
     $$('[data-nav]').forEach((a) => {
       if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -394,7 +531,10 @@
     document.title = `${TITLES[v]} · Panel de Quim`;
     if (v === 'inicio') renderInicio();
     if (v === 'codigos') renderWins();
+    if (v === 'ruleta' && state.ruleta) state.ruleta.route();
+    if (v === 'reservas' && state.reservas) state.reservas.route(rest.join('/'));
     if (v === 'blog' && state.blog) state.blog.route(rest.join('/'));
+    paintSavebarSpace();
     if (changed) {
       window.scrollTo(0, 0);
       const h = $(`#v-${v} h1`);
@@ -410,23 +550,17 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Tiempo real                                                         */
+  /* Tiradas al momento (sin indicadores en pantalla)                    */
   /* ------------------------------------------------------------------ */
   let retryLive = null;
-  function setLive(s) {
-    state.live = s;
-    $$('[data-live]').forEach((el) => {
-      el.dataset.live = s;
-      el.title = s === 'live' ? 'En directo' : s === 'off' ? 'Sin conexión en directo' : 'Conectando';
-    });
-    $$('.live-text').forEach((el) => { el.textContent = s === 'live' ? 'En directo' : s === 'off' ? 'Reconectando' : 'Conectando'; });
+  function onLiveStatus(s) {
     if (s === 'off' && !retryLive) {
       retryLive = setTimeout(() => { retryLive = null; startLive(); refreshData(true); }, 8000);
     }
   }
   function startLive() {
     if (state.stopLive) { try { state.stopLive(); } catch (e) { /* nada */ } }
-    state.stopLive = state.db.onTirada(onTirada, setLive);
+    state.stopLive = state.db.onTirada(onTirada, onLiveStatus);
   }
 
   function upsertRow(list, row, prepend) {
@@ -440,7 +574,7 @@
       upsertRow(state.tiradas, row, true);
       if (row.gana) upsertRow(state.ganadoras, row, true);
       state.newIds.add(row.id);
-      if (state.sound) chime(row.gana);
+      if (state.sound && !row.manual) chime(row.gana);
     } else {
       upsertRow(state.tiradas, row, false);
       if (row.gana) upsertRow(state.ganadoras, row, true);
@@ -476,10 +610,10 @@
   /* Inicio                                                              */
   /* ------------------------------------------------------------------ */
   function prizeStyle(nombre, gana) {
-    const ps = (state.saved && state.saved.premios) || [];
-    const p = ps.find((x) => x.t === nombre);
+    const saved = state.ruleta && state.ruleta.saved();
+    const p = saved && saved.premios.find((x) => x.t === nombre);
     if (p) return p;
-    return { t: nombre, emoji: gana ? '🎁' : '', c: gana ? '#ff9500' : '#191a1c', f: gana ? '#191a1c' : '#e5c6a5', win: gana ? 1 : 0 };
+    return { t: nombre, emoji: gana ? '🎁' : '', c: gana ? '#ff9500' : '#3e1f1f', f: gana ? '#191a1c' : '#fbeee0', win: gana ? 1 : 0 };
   }
   function prizeBadge(nombre, gana, cls = 'pbadge') {
     const p = prizeStyle(nombre, gana);
@@ -502,7 +636,10 @@
       if (state.sound) chime(true);
       toast(state.sound ? 'Sonará un aviso con cada tirada nueva.' : 'Sonido desactivado.', { type: 'info' });
     });
-    $('#ruleta-state-chip').addEventListener('click', () => { location.hash = 'ruleta'; });
+    $('#feed').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-code]');
+      if (chip) { location.hash = 'codigos'; openCode(chip.dataset.code); }
+    });
   }
 
   function renderInicio() {
@@ -513,46 +650,29 @@
     $('#h-inicio').textContent = `${saludo}, Quim`;
     $('#hoy-fecha').textContent = cap(DTF.long.format(now));
 
-    const chip = $('#ruleta-state-chip');
-    if (state.saved) {
-      chip.hidden = false;
-      chip.className = 'state-chip ' + (state.saved.activa ? 'on' : 'off');
-      chip.innerHTML = `<i></i>${state.saved.activa ? 'Ruleta activa' : 'Ruleta en pausa'}`;
-      chip.setAttribute('role', 'link');
-      chip.tabIndex = 0;
-      chip.onkeydown = (e) => { if (e.key === 'Enter') location.hash = 'ruleta'; };
-    } else chip.hidden = true;
+    const saved = state.ruleta && state.ruleta.saved();
+    const st = $('#ruleta-state');
+    st.hidden = !saved;
+    if (saved) { st.className = 'state-dot ' + (saved.activa ? 'on' : 'off'); st.textContent = saved.activa ? 'encendida' : 'en pausa'; }
 
     const today = startOfDay().getTime();
     const yesterday = today - DAY;
-    const ts = state.tiradas;
+    const ts = spins();
     const hoy = ts.filter((t) => new Date(t.created_at).getTime() >= today);
     const ayer = ts.filter((t) => { const x = new Date(t.created_at).getTime(); return x >= yesterday && x < today; });
     const ganadasHoy = hoy.filter((t) => t.gana).length;
     const all = new Map();
-    state.ganadoras.concat(ts).forEach((t) => all.set(t.id, t));
+    state.ganadoras.concat(state.tiradas).forEach((t) => all.set(t.id, t));
     const canjHoy = Array.from(all.values()).filter((t) => t.canjeado_at && new Date(t.canjeado_at).getTime() >= today).length;
     const pendientes = state.ganadoras.filter((t) => !t.canjeado_at).length;
 
-    const set = (k, v) => { const el = $(`[data-stat="${k}"]`); if (el.textContent !== String(v)) { el.textContent = v; if (/^\d+$/.test(String(v))) bump(el); } };
-    set('hoy', hoy.length);
+    const set = (k, v) => { const el = $(`[data-stat="${k}"]`); if (el && el.textContent !== String(v)) { el.textContent = v; bump(el); } };
+    set('hoy', `${hoy.length} ${hoy.length === 1 ? 'tirada' : 'tiradas'} hoy`);
     $('[data-stat="hoy-sub"]').textContent = `Ayer: ${ayer.length}`;
     set('premios', ganadasHoy);
-    $('[data-stat="premios-sub"]').textContent = hoy.length ? `${Math.round((ganadasHoy / hoy.length) * 100)}% de las tiradas` : 'Sin tiradas todavía';
     set('canjeados', canjHoy);
-    $('[data-stat="canjeados-sub"]').textContent = pendientes === 1 ? '1 premio sin canjear' : `${pendientes} premios sin canjear`;
-    const last = ts[0];
-    const lastEl = $('[data-stat="ultima"]');
-    if (last) {
-      lastEl.innerHTML = `${prizeBadge(last.premio, last.gana, 'pbadge pbadge-sm')}<span>${esc(last.premio)}</span>`;
-      $('[data-stat="ultima-sub"]').textContent = timeAgo(last.created_at) + (last.codigo ? ` · ${last.codigo}` : '');
-    } else {
-      lastEl.textContent = 'Todavía nada';
-      $('[data-stat="ultima-sub"]').textContent = 'Esta semana no ha girado nadie';
-    }
-
+    set('pendientes', pendientes);
     renderChart();
-    renderTop();
     renderFeed();
   }
 
@@ -570,9 +690,8 @@
       const d = new Date(today.getTime() - i * DAY);
       days.push({ d, from: d.getTime(), to: d.getTime() + DAY, total: 0, win: 0 });
     }
-    // días con cambio de hora: recalcula por fecha local
     days.forEach((x, i) => { if (i < 6) x.to = days[i + 1].from; });
-    for (const t of state.tiradas) {
+    for (const t of spins()) {
       const ms = new Date(t.created_at).getTime();
       const day = days.find((x) => ms >= x.from && ms < x.to);
       if (day) { day.total++; if (t.gana) day.win++; }
@@ -588,30 +707,16 @@
       return `<div class="bar${isToday ? ' today' : ''}" title="${esc(`${label}: ${x.total} tiradas, ${x.win} con premio`)}">
         <span class="bar-val">${x.total}</span>
         <div class="bar-track"><div class="bar-fill" style="height:${hTot}%"><div class="bar-win" style="height:${hWin}%"></div></div></div>
-        <span class="bar-day">${label}<small>${x.d.getDate()}</small></span>
+        <span class="bar-day">${label}</span>
       </div>`;
-    }).join('');
-  }
-
-  function renderTop() {
-    const count = new Map();
-    for (const t of state.tiradas) count.set(t.premio, { n: ((count.get(t.premio) || {}).n || 0) + 1, gana: t.gana });
-    const arr = Array.from(count.entries()).sort((a, b) => b[1].n - a[1].n).slice(0, 5);
-    const el = $('#top-premios');
-    if (!arr.length) { el.innerHTML = '<li class="empty-line">Cuando haya tiradas verás aquí qué premios salen más.</li>'; return; }
-    const max = arr[0][1].n;
-    el.innerHTML = arr.map(([name, v]) => {
-      const p = prizeStyle(name, v.gana);
-      return `<li>${prizeBadge(name, v.gana, 'pbadge pbadge-sm')}<span class="top-name">${esc(name)}</span>
-        <span class="top-bar"><i style="width:${(v.n / max) * 100}%;background:${esc(p.win ? '#ff9500' : 'rgba(251,238,224,.35)')}"></i></span><b>${v.n}</b></li>`;
     }).join('');
   }
 
   function renderFeed() {
     const el = $('#feed');
-    const list = state.tiradas.slice(0, 14);
+    const list = spins().slice(0, 8);
     if (!list.length) {
-      el.innerHTML = `<li class="empty">${icon('wheel', 'i empty-ico')}<p><strong>Aún no hay tiradas</strong>En cuanto alguien gire la ruleta en la web, aparecerá aquí al momento.</p></li>`;
+      el.innerHTML = `<li class="empty">${icon('wheel', 'i empty-ico')}<p><strong>Aún no ha girado nadie</strong>Cuando alguien gire la ruleta en la web, saldrá aquí.</p></li>`;
       return;
     }
     el.innerHTML = list.map((t) => {
@@ -627,582 +732,12 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Ruleta                                                              */
-  /* ------------------------------------------------------------------ */
-  const W = { cx: 250, cy: 250, R: 214 };
-  let rot = 0;
-  let spinning = false;
-
-  function polar(deg, r) {
-    const a = (deg * Math.PI) / 180;
-    return [W.cx + r * Math.sin(a), W.cy - r * Math.cos(a)];
-  }
-
-  function buildWheelFrame() {
-    const svg = $('#wheel');
-    let bulbs = '';
-    const NB = 24;
-    for (let i = 0; i < NB; i++) {
-      const [x, y] = polar((i * 360) / NB, 233);
-      bulbs += `<circle class="bulb${i % 2 ? ' alt' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2"/>`;
-    }
-    svg.innerHTML = `
-      <defs>
-        <linearGradient id="wg-gold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#fff2b0"/><stop offset=".28" stop-color="#ffcf00"/>
-          <stop offset=".55" stop-color="#b9820c"/><stop offset=".78" stop-color="#ffd84a"/><stop offset="1" stop-color="#9a6a06"/>
-        </linearGradient>
-        <radialGradient id="wg-shade" cx=".5" cy=".5" r=".5">
-          <stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/>
-        </radialGradient>
-        <clipPath id="wg-hub"><circle cx="250" cy="250" r="40"/></clipPath>
-        <filter id="wg-drop" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".45"/></filter>
-      </defs>
-      <circle cx="250" cy="250" r="247" fill="url(#wg-gold)"/>
-      <circle cx="250" cy="250" r="240" fill="#2a1410"/>
-      <circle cx="250" cy="250" r="${W.R + 4}" fill="url(#wg-gold)"/>
-      <g id="wheel-rot" class="wheel-rot"></g>
-      <circle cx="250" cy="250" r="${W.R}" fill="url(#wg-shade)" pointer-events="none"/>
-      <g class="bulbs">${bulbs}</g>
-      <circle cx="250" cy="250" r="50" fill="url(#wg-gold)" filter="url(#wg-drop)"/>
-      <circle cx="250" cy="250" r="43" fill="#fbeee0"/>
-      <image href="/img/logo-alma-emblema.webp" x="210" y="210" width="80" height="80" clip-path="url(#wg-hub)" preserveAspectRatio="xMidYMid slice"/>
-      <g class="pointer" filter="url(#wg-drop)">
-        <path d="M250 62 L229 14 Q250 0 271 14 Z" fill="#e21b1b" stroke="url(#wg-gold)" stroke-width="5" stroke-linejoin="round"/>
-        <circle cx="250" cy="18" r="6" fill="#fff2b0"/>
-      </g>`;
-    const g = $('#wheel-rot');
-    g.style.transformOrigin = '250px 250px';
-    g.style.transformBox = 'view-box';
-    g.style.transform = `rotate(${rot}deg)`;
-  }
-
-  function splitLines(text) {
-    const t = String(text || '').trim();
-    if (t.length <= 11 || !t.includes(' ')) return [t];
-    const mid = t.length / 2;
-    let best = -1;
-    for (let i = 0; i < t.length; i++) if (t[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
-    return [t.slice(0, best), t.slice(best + 1)];
-  }
-
-  function renderWheel() {
-    const g = $('#wheel-rot');
-    if (!g || !state.draft) return;
-    const ps = state.draft.premios;
-    const n = ps.length;
-    const seg = 360 / n;
-    let out = '';
-    ps.forEach((p, i) => {
-      const a0 = i * seg;
-      const a1 = (i + 1) * seg;
-      const [x0, y0] = polar(a0, W.R);
-      const [x1, y1] = polar(a1, W.R);
-      out += `<path d="M250 250 L${x0.toFixed(2)} ${y0.toFixed(2)} A${W.R} ${W.R} 0 ${seg > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="${esc(p.c)}"/>`;
-    });
-    ps.forEach((p, i) => {
-      const [x, y] = polar(i * seg, W.R);
-      out += `<line x1="250" y1="250" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="#e8b43a" stroke-width="2.5" stroke-opacity=".85"/>`;
-    });
-    // mismo tamaño de letra en todas las casillas (el que quepa en la más justa)
-    const emojiSize = clamp(Math.round(((2 * Math.PI * W.R * 0.84) / n) * 0.4), 20, 38);
-    const inner = 58;
-    const outerE = W.R * 0.84 - emojiSize * 0.6 - 4;
-    const anyEmoji = ps.some((p) => p.emoji);
-    const outer = anyEmoji ? outerE : W.R - 18;
-    const rc = (inner + outer) / 2;
-    const layout = ps.map((p) => {
-      const lines = splitLines(p.t);
-      const longest = Math.max(...lines.map((l) => l.length), 1);
-      const width = ((2 * Math.PI * rc) / n) * 0.78;
-      return { lines, fs: Math.min((outer - inner) / (longest * 0.64), width / (lines.length * 1.15), 22) };
-    });
-    const fs = clamp(Math.min(...layout.map((x) => x.fs)), 9, 22);
-    ps.forEach((p, i) => {
-      const mid = (i + 0.5) * seg;
-      const hasEmoji = !!p.emoji;
-      const lines = layout[i].lines;
-      const lh = fs * 1.1;
-      const tspans = lines.map((l, k) => `<tspan x="0" y="${((k - (lines.length - 1) / 2) * lh).toFixed(1)}">${esc(l)}</tspan>`).join('');
-      out += `<g transform="rotate(${mid.toFixed(3)} 250 250)">`;
-      if (hasEmoji) out += `<text x="250" y="${(W.cy - W.R * 0.84).toFixed(1)}" font-size="${emojiSize}" text-anchor="middle" dominant-baseline="central" class="w-emoji">${esc(p.emoji)}</text>`;
-      out += `<text transform="translate(250 ${(W.cy - rc).toFixed(1)}) rotate(-90)" font-size="${fs.toFixed(1)}" fill="${esc(p.f)}" text-anchor="middle" dominant-baseline="central" class="w-text">${tspans}</text>`;
-      out += '</g>';
-    });
-    g.innerHTML = out;
-    const stage = $('.wheel-stage');
-    stage.classList.toggle('paused', !state.draft.activa);
-    let tag = $('.pause-tag', stage);
-    if (!state.draft.activa) {
-      if (!tag) { tag = document.createElement('p'); tag.className = 'pause-tag'; stage.appendChild(tag); }
-      tag.innerHTML = `<strong>En pausa</strong>${esc(state.draft.mensaje_pausa || 'Volvemos pronto con premios nuevos.')}`;
-    } else if (tag) tag.remove();
-  }
-
-  function pickIndex(ps) {
-    const total = ps.reduce((s, p) => s + Math.max(0, +p.w || 0), 0);
-    if (total <= 0) return -1;
-    let r = Math.random() * total;
-    for (let i = 0; i < ps.length; i++) { r -= Math.max(0, +ps[i].w || 0); if (r < 0) return i; }
-    return ps.length - 1;
-  }
-
-  function spin() {
-    if (spinning || !state.draft) return;
-    const ps = state.draft.premios;
-    const i = pickIndex(ps);
-    if (i < 0) { toast('Todas las probabilidades están a 0%. Sube alguna para probar.', { type: 'error' }); return; }
-    const premio = clone(ps[i]);
-    const n = ps.length;
-    const seg = 360 / n;
-    const within = (Math.random() - 0.5) * seg * 0.7;
-    const target = -((i + 0.5) * seg + within);
-    const turns = reducedMotion() ? 1 : 6;
-    const delta = (((target - rot) % 360) + 360) % 360;
-    const final = rot + turns * 360 + delta;
-    const dur = reducedMotion() ? 900 : 4800;
-    const g = $('#wheel-rot');
-    const stage = $('.wheel-stage');
-    const btn = $('#spin-btn');
-    spinning = true;
-    btn.disabled = true;
-    stage.classList.remove('is-win');
-    stage.classList.add('is-spinning');
-    $('#spin-result').textContent = 'Girando…';
-    g.style.transition = `transform ${dur}ms cubic-bezier(.12,.72,.1,1)`;
-    requestAnimationFrame(() => { g.style.transform = `rotate(${final}deg)`; });
-    rot = final;
-    setTimeout(() => {
-      spinning = false;
-      btn.disabled = false;
-      stage.classList.remove('is-spinning');
-      g.style.transition = 'none';
-      rot = rot % 360;
-      g.style.transform = `rotate(${rot}deg)`;
-      const r = $('#spin-result');
-      if (premio.win) {
-        stage.classList.add('is-win');
-        r.innerHTML = `Ha salido <strong>${esc(premio.emoji ? premio.emoji + ' ' : '')}${esc(premio.t)}</strong>. El cliente recibiría un código CUBE.`;
-      } else {
-        r.innerHTML = `Ha salido <strong>${esc(premio.t)}</strong>. Esta vez, sin premio.`;
-      }
-    }, dur + 60);
-  }
-
-  function initRuleta() {
-    buildWheelFrame();
-    $('#spin-btn').addEventListener('click', spin);
-
-    const activa = $('#r-activa');
-    activa.addEventListener('change', () => { state.draft.activa = activa.checked; paintSettings(); renderWheel(); updateDirty(); });
-    const dias = $('#r-dias');
-    dias.addEventListener('input', () => {
-      if (dias.value === '') return;
-      state.draft.dias = clamp(parseInt(dias.value, 10) || 0, 0, 60);
-      paintSettings(false);
-      updateDirty();
-    });
-    dias.addEventListener('blur', () => { dias.value = state.draft.dias; });
-    $$('.stepper .step').forEach((b) => b.addEventListener('click', () => {
-      state.draft.dias = clamp((parseInt(state.draft.dias, 10) || 0) + +b.dataset.step, 0, 60);
-      paintSettings();
-      updateDirty();
-    }));
-    const pausa = $('#r-pausa');
-    pausa.addEventListener('input', () => { state.draft.mensaje_pausa = pausa.value; renderWheel(); updateDirty(); });
-
-    $('#prize-add').addEventListener('click', addPrize);
-    $('#sum-fix').addEventListener('click', () => { normalize(state.draft.premios); renderPrizes(); renderWheel(); updateDirty(); toast('Listo: ahora suman 100%.'); });
-    $('#r-save').addEventListener('click', saveRuleta);
-    $('#r-discard').addEventListener('click', async () => {
-      const r = await ask({ title: '¿Descartar los cambios?', text: 'La ruleta volverá a estar como está ahora en la web.', options: [{ value: '', label: 'Cancelar', kind: 'ghost' }, { value: 'ok', label: 'Descartar', kind: 'danger' }] });
-      if (r !== 'ok') return;
-      state.draft = withKeys(stripRuleta(state.saved));
-      renderRuleta();
-    });
-
-    const list = $('#prizes');
-    list.addEventListener('input', onPrizeInput);
-    list.addEventListener('change', onPrizeInput);
-    list.addEventListener('click', onPrizeClick);
-    list.addEventListener('keydown', onPrizeKey);
-    list.addEventListener('pointerdown', onGripDown);
-    renderRuleta();
-  }
-
-  function paintSettings(setDias = true) {
-    const d = state.draft;
-    $('#r-activa').checked = !!d.activa;
-    $('#r-activa-help').textContent = d.activa ? 'Los clientes pueden tirar.' : 'En pausa: la web enseña tu mensaje en vez de la ruleta.';
-    if (setDias) $('#r-dias').value = d.dias;
-    const n = +d.dias;
-    $('#r-dias-help').textContent = n === 0 ? 'Sin límite: pueden tirar siempre que quieran.' : n === 1 ? 'Cada cliente puede tirar una vez al día.' : `Cada cliente puede tirar una vez cada ${n} días.`;
-    if (document.activeElement !== $('#r-pausa')) $('#r-pausa').value = d.mensaje_pausa || '';
-    $('#r-pausa-box').classList.toggle('highlight', !d.activa);
-  }
-
-  function renderRuleta() {
-    const grid = $('.ruleta-grid');
-    let err = $('#ruleta-error');
-    if (!state.draft) {
-      grid.hidden = true;
-      $('#r-savebar').hidden = true;
-      if (!err) {
-        err = document.createElement('div');
-        err.id = 'ruleta-error';
-        err.className = 'card empty-card';
-        grid.parentNode.insertBefore(err, grid);
-      }
-      err.innerHTML = state.ruletaError
-        ? `${icon('alert', 'i empty-ico')}<h2>No hemos podido cargar la ruleta</h2><p>Revisa la conexión y vuelve a intentarlo.</p><button class="btn btn-primary" type="button" id="ruleta-retry">Reintentar</button>`
-        : `<div class="loader" aria-label="Cargando"></div>`;
-      const b = $('#ruleta-retry');
-      if (b) b.addEventListener('click', () => { state.ruletaError = null; renderRuleta(); refreshData(); });
-      return;
-    }
-    if (err) err.remove();
-    grid.hidden = false;
-    $('#r-savebar').hidden = false;
-    paintSettings();
-    renderPrizes();
-    renderWheel();
-    updateDirty();
-  }
-
-  function prizeCard(p, i, n) {
-    const k = p._k;
-    const open = state.open.has(k);
-    const swatches = (field) => PRESETS.map((c) => `<button type="button" class="sw${(p[field] || '').toLowerCase() === c ? ' on' : ''}" data-act="color" data-field="${field}" data-v="${c}" style="--s:${c}" aria-label="${c}" aria-pressed="${(p[field] || '').toLowerCase() === c}"></button>`).join('') +
-      `<label class="sw sw-custom${PRESETS.includes((p[field] || '').toLowerCase()) ? '' : ' on'}" style="--s:${esc(p[field])}" title="Otro color"><span class="sr-only">Otro color</span><input type="color" data-f="${field}" value="${esc(p[field])}"></label>`;
-    const low = contrast(p.c, p.f) < 3;
-    return `<li class="prize${open ? ' open' : ''}" data-k="${k}" style="--c:${esc(p.c)};--f:${esc(p.f)}">
-      <div class="prize-main">
-        <button type="button" class="grip" data-act="grip" aria-label="Mover ${esc(p.t || 'premio')} (posición ${i + 1} de ${n}). Usa las flechas arriba y abajo.">${icon('grip')}</button>
-        <button type="button" class="emoji-btn" data-act="emoji" aria-label="Cambiar emoji${p.emoji ? ' (' + esc(p.emoji) + ')' : ''}">${p.emoji ? esc(p.emoji) : icon('plus')}</button>
-        <label class="sr-only" for="pt-${k}">Texto del premio ${i + 1}</label>
-        <input class="prize-text" id="pt-${k}" data-f="t" value="${esc(p.t)}" maxlength="40" placeholder="Nombre del premio" autocomplete="off">
-        <button type="button" class="icon-btn expand" data-act="toggle" aria-expanded="${open}" aria-controls="pd-${k}" aria-label="Más opciones de ${esc(p.t || 'este premio')}">${icon('sliders')}</button>
-      </div>
-      <div class="prize-odds">
-        <input type="range" min="0" max="100" step="1" data-f="w" value="${+p.w || 0}" aria-label="Probabilidad de ${esc(p.t || 'este premio')}" style="--v:${clamp(+p.w || 0, 0, 100)}%">
-        <span class="pct"><input type="number" min="0" max="100" step="0.1" inputmode="decimal" data-f="w" value="${fmtW(p.w)}" aria-label="Porcentaje de ${esc(p.t || 'este premio')}"><span aria-hidden="true">%</span></span>
-        <span class="kind ${p.win ? 'kind-win' : ''}">${p.win ? 'Premio' : 'Sin premio'}</span>
-      </div>
-      <p class="prize-zero" ${+p.w > 0 ? 'hidden' : ''}>Con 0% nunca sale, aunque se vea en la ruleta.</p>
-      <div class="prize-more" id="pd-${k}" ${open ? '' : 'hidden'}>
-        <div class="setting">
-          <div><label class="setting-title" for="pw-${k}">¿Es un premio de verdad?</label>
-          <p class="setting-help">Si está activado, el cliente recibe un código CUBE para canjearlo aquí.</p></div>
-          <input type="checkbox" role="switch" class="switch" id="pw-${k}" data-f="win" ${p.win ? 'checked' : ''}>
-        </div>
-        <fieldset class="colors"><legend>Color de la casilla</legend><div class="sws">${swatches('c')}</div></fieldset>
-        <fieldset class="colors"><legend>Color del texto</legend><div class="sws">${swatches('f')}</div></fieldset>
-        <p class="contrast-warn" ${low ? '' : 'hidden'}>${icon('alert')}Poco contraste: en la ruleta costará leerlo.</p>
-        <div class="prize-actions">
-          <button type="button" class="btn btn-ghost btn-sm" data-act="up" ${i === 0 ? 'disabled' : ''}>${icon('up')}Subir</button>
-          <button type="button" class="btn btn-ghost btn-sm" data-act="down" ${i === n - 1 ? 'disabled' : ''}>${icon('down')}Bajar</button>
-          <button type="button" class="btn btn-ghost btn-sm" data-act="dup" ${n >= MAX_SEG ? 'disabled' : ''}>${icon('copy')}Duplicar</button>
-          <button type="button" class="btn btn-ghost btn-sm btn-del" data-act="del" ${n <= MIN_SEG ? 'disabled' : ''}>${icon('trash')}Quitar</button>
-        </div>
-      </div>
-    </li>`;
-  }
-  const fmtW = (w) => String(round1(+w || 0));
-
-  function renderPrizes(focusSel) {
-    const ps = state.draft.premios;
-    $('#prizes').innerHTML = ps.map((p, i) => prizeCard(p, i, ps.length)).join('');
-    $('#prize-count').textContent = `${ps.length} casillas`;
-    const add = $('#prize-add');
-    add.disabled = ps.length >= MAX_SEG;
-    add.title = ps.length >= MAX_SEG ? `Máximo ${MAX_SEG} casillas` : '';
-    renderSum();
-    if (focusSel) { const el = $(focusSel); if (el) el.focus(); }
-  }
-
-  function renderSum() {
-    const ps = state.draft.premios;
-    const sum = round1(ps.reduce((s, p) => s + Math.max(0, +p.w || 0), 0));
-    const ok = Math.abs(sum - 100) < 0.05;
-    const box = $('#sum-box');
-    box.classList.toggle('ok', ok);
-    box.classList.toggle('warn', !ok);
-    const base = Math.max(sum, 100);
-    $('#sum-bar').innerHTML = ps.map((p) => `<i style="flex-basis:${(Math.max(0, +p.w || 0) / base) * 100}%;background:${esc(p.c)}" title="${esc(p.t)}: ${fmtW(p.w)}%"></i>`).join('');
-    const diff = round1(Math.abs(100 - sum));
-    $('#sum-text').innerHTML = ok
-      ? `${icon('check')}<span>Suman <strong>100%</strong>. Perfecto.</span>`
-      : `${icon('alert')}<span>Suman <strong>${fmtNum(sum)}%</strong>: ${sum < 100 ? 'faltan' : 'sobran'} ${fmtNum(diff)}%. Deben sumar 100%.</span>`;
-    $('#sum-fix').hidden = ok;
-    const winW = ps.reduce((s, p) => s + (p.win ? Math.max(0, +p.w || 0) : 0), 0);
-    $('#sum-odds').textContent = sum > 0 ? `De cada 100 tiradas, unas ${Math.round((winW / sum) * 100)} ganan un premio.` : 'Sube alguna probabilidad para que la ruleta pueda dar algo.';
-  }
-
-  function normalize(ps) {
-    const n = ps.length;
-    const total = ps.reduce((s, p) => s + Math.max(0, +p.w || 0), 0);
-    const raw = total > 0 ? ps.map((p) => (Math.max(0, +p.w || 0) / total) * 100) : ps.map(() => 100 / n);
-    const fl = raw.map(Math.floor);
-    let rest = 100 - fl.reduce((a, b) => a + b, 0);
-    raw.map((v, i) => [v - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (rest > 0) { fl[i]++; rest--; } });
-    ps.forEach((p, i) => { p.w = fl[i]; });
-  }
-
-  function updateDirty() {
-    const dirty = ruletaDirty();
-    const bar = $('#r-savebar');
-    bar.dataset.dirty = String(dirty);
-    $('#r-save').disabled = !dirty;
-    $('#r-discard').hidden = !dirty;
-    const when = state.saved && state.saved.updated_at;
-    $('#r-save-state').textContent = dirty ? 'Cambios sin guardar' : when ? `Publicado · ${timeAgo(when)}` : 'Todo guardado';
-    setNavDot('ruleta', dirty);
-  }
-
-  const findPrize = (el) => {
-    const li = el.closest('.prize');
-    if (!li) return [null, -1, null];
-    const i = state.draft.premios.findIndex((p) => p._k === li.dataset.k);
-    return [state.draft.premios[i], i, li];
-  };
-
-  function onPrizeInput(e) {
-    const f = e.target.dataset.f;
-    if (!f) return;
-    const [p, , li] = findPrize(e.target);
-    if (!p) return;
-    if (f === 't') {
-      p.t = e.target.value;
-      e.target.classList.remove('invalid');
-    } else if (f === 'w') {
-      if (e.target.value === '' && e.type === 'input') return;
-      const v = clamp(parseFloat(String(e.target.value).replace(',', '.')) || 0, 0, 100);
-      p.w = round1(v);
-      const range = $('input[type=range]', li);
-      const num = $('input[type=number]', li);
-      if (e.target !== range) range.value = p.w;
-      if (e.target !== num || e.type === 'change') num.value = fmtW(p.w);
-      range.style.setProperty('--v', `${p.w}%`);
-      $('.prize-zero', li).hidden = p.w > 0;
-      renderSum();
-    } else if (f === 'win') {
-      p.win = e.target.checked ? 1 : 0;
-      const kind = $('.kind', li);
-      kind.textContent = p.win ? 'Premio' : 'Sin premio';
-      kind.classList.toggle('kind-win', !!p.win);
-      renderSum();
-    } else if (f === 'c' || f === 'f') {
-      setColor(p, li, f, e.target.value);
-      return;
-    }
-    renderWheel();
-    updateDirty();
-  }
-
-  function setColor(p, li, field, v) {
-    p[field] = v.toLowerCase();
-    li.style.setProperty(field === 'c' ? '--c' : '--f', p[field]);
-    $$(`.sw[data-field="${field}"]`, li).forEach((b) => { const on = b.dataset.v === p[field]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    const custom = $(`.sw-custom input[data-f="${field}"]`, li).parentNode;
-    custom.classList.toggle('on', !PRESETS.includes(p[field]));
-    custom.style.setProperty('--s', p[field]);
-    $(`.sw-custom input[data-f="${field}"]`, li).value = p[field];
-    $('.contrast-warn', li).hidden = contrast(p.c, p.f) >= 3;
-    renderSum();
-    renderWheel();
-    updateDirty();
-  }
-
-  function move(i, to) {
-    const ps = state.draft.premios;
-    if (to < 0 || to >= ps.length) return;
-    const [p] = ps.splice(i, 1);
-    ps.splice(to, 0, p);
-    renderPrizes();
-    renderWheel();
-    updateDirty();
-    return p;
-  }
-
-  async function onPrizeClick(e) {
-    const b = e.target.closest('[data-act]');
-    if (!b) return;
-    const [p, i, li] = findPrize(b);
-    if (!p) return;
-    const act = b.dataset.act;
-    const ps = state.draft.premios;
-    if (act === 'toggle') {
-      const open = !state.open.has(p._k);
-      if (open) state.open.add(p._k); else state.open.delete(p._k);
-      li.classList.toggle('open', open);
-      $('.prize-more', li).hidden = !open;
-      b.setAttribute('aria-expanded', String(open));
-    } else if (act === 'emoji') {
-      const v = await pickEmoji(p.emoji);
-      if (v === null) { b.focus(); return; }
-      p.emoji = v;
-      renderPrizes(`[data-k="${p._k}"] .emoji-btn`);
-      renderWheel();
-      updateDirty();
-    } else if (act === 'color') {
-      setColor(p, li, b.dataset.field, b.dataset.v);
-    } else if (act === 'up' || act === 'down') {
-      const moved = move(i, act === 'up' ? i - 1 : i + 1);
-      if (moved) { const nb = $(`[data-k="${moved._k}"] [data-act="${act}"]`); (nb && !nb.disabled ? nb : $(`[data-k="${moved._k}"] .grip`)).focus(); }
-    } else if (act === 'dup') {
-      if (ps.length >= MAX_SEG) return;
-      const c = Object.assign(clone(p), { _k: 'p' + keySeq++ });
-      ps.splice(i + 1, 0, c);
-      renderPrizes(`[data-k="${c._k}"] .prize-text`);
-      renderWheel();
-      updateDirty();
-      toast('Premio duplicado. Revisa los porcentajes.', { type: 'info' });
-    } else if (act === 'del') {
-      if (ps.length <= MIN_SEG) { toast(`La ruleta necesita al menos ${MIN_SEG} casillas.`, { type: 'error' }); return; }
-      const removed = ps.splice(i, 1)[0];
-      renderPrizes();
-      renderWheel();
-      updateDirty();
-      toast(`Has quitado «${removed.t || 'premio'}».`, {
-        type: 'info', action: 'Deshacer',
-        onAction: () => {
-          if (state.draft.premios.length >= MAX_SEG) return;
-          state.draft.premios.splice(Math.min(i, state.draft.premios.length), 0, removed);
-          renderPrizes(); renderWheel(); updateDirty();
-        }
-      });
-    }
-  }
-
-  function onPrizeKey(e) {
-    const grip = e.target.closest('.grip');
-    if (!grip || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
-    e.preventDefault();
-    const [, i] = findPrize(grip);
-    const moved = move(i, e.key === 'ArrowUp' ? i - 1 : i + 1);
-    if (moved) $(`[data-k="${moved._k}"] .grip`).focus();
-  }
-
-  function onGripDown(e) {
-    const grip = e.target.closest('.grip');
-    if (!grip || e.button > 0) return;
-    const list = $('#prizes');
-    const li = grip.closest('.prize');
-    let moved = false;
-    let startY = e.clientY;
-    let started = false;
-    grip.setPointerCapture(e.pointerId);
-    const onMove = (ev) => {
-      if (!started) {
-        if (Math.abs(ev.clientY - startY) < 6) return;
-        started = true;
-        li.classList.add('dragging');
-        list.classList.add('is-dragging');
-      }
-      const y = ev.clientY;
-      const items = $$('.prize', list).filter((x) => x !== li);
-      let before = null;
-      for (const it of items) { const r = it.getBoundingClientRect(); if (y < r.top + r.height / 2) { before = it; break; } }
-      if (before !== li.nextElementSibling && before !== li) {
-        list.insertBefore(li, before);
-        moved = true;
-        const order = $$('.prize', list).map((x) => x.dataset.k);
-        state.draft.premios.sort((a, b) => order.indexOf(a._k) - order.indexOf(b._k));
-        renderWheel();
-      }
-      if (y < 80) window.scrollBy(0, -12); else if (y > innerHeight - 120) window.scrollBy(0, 12);
-    };
-    const end = () => {
-      grip.removeEventListener('pointermove', onMove);
-      grip.removeEventListener('pointerup', end);
-      grip.removeEventListener('pointercancel', end);
-      li.classList.remove('dragging');
-      list.classList.remove('is-dragging');
-      if (moved) { const k = li.dataset.k; renderPrizes(); updateDirty(); const g = $(`[data-k="${k}"] .grip`); g && g.focus({ preventScroll: true }); }
-    };
-    grip.addEventListener('pointermove', onMove);
-    grip.addEventListener('pointerup', end);
-    grip.addEventListener('pointercancel', end);
-  }
-
-  function addPrize() {
-    const ps = state.draft.premios;
-    if (ps.length >= MAX_SEG) { toast(`Máximo ${MAX_SEG} casillas: si no, no se leen.`, { type: 'error' }); return; }
-    const used = ps.map((p) => p.c);
-    const c = PRESETS.find((x) => !used.includes(x)) || PRESETS[ps.length % PRESETS.length];
-    const p = { _k: 'p' + keySeq++, t: 'Nuevo premio', emoji: '🎁', win: 1, c, f: bestText(c), w: 0 };
-    ps.push(p);
-    state.open.add(p._k);
-    renderPrizes();
-    renderWheel();
-    updateDirty();
-    const input = $(`#pt-${p._k}`);
-    if (input) { input.focus(); input.select(); input.closest('.prize').scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); }
-  }
-
-  let savingRuleta = false;
-  async function saveRuleta() {
-    if (savingRuleta || !state.draft || !ruletaDirty()) return;
-    const ps = state.draft.premios;
-    const empty = ps.find((p) => !String(p.t || '').trim());
-    if (empty) {
-      const el = $(`#pt-${empty._k}`);
-      el.classList.add('invalid');
-      el.focus();
-      toast('Hay un premio sin nombre. Escríbelo o quítalo.', { type: 'error' });
-      return;
-    }
-    if (ps.length < MIN_SEG) { toast(`La ruleta necesita al menos ${MIN_SEG} casillas.`, { type: 'error' }); return; }
-    const sum = round1(ps.reduce((s, p) => s + Math.max(0, +p.w || 0), 0));
-    if (sum <= 0) { toast('Todas las probabilidades están a 0%. Sube alguna.', { type: 'error' }); return; }
-    if (Math.abs(sum - 100) >= 0.05) {
-      const r = await ask({
-        title: `Los porcentajes suman ${fmtNum(sum)}%`,
-        text: 'Deben sumar 100%. Podemos ajustarlos solos manteniendo la proporción entre premios.',
-        options: [{ value: '', label: 'Revisar yo', kind: 'ghost' }, { value: 'ok', label: 'Ajustar y guardar', kind: 'primary' }]
-      });
-      if (r !== 'ok') return;
-      normalize(ps);
-      renderPrizes();
-      renderWheel();
-    }
-    if (!ps.some((p) => p.win && +p.w > 0) && state.draft.activa) {
-      const r = await ask({
-        title: 'Ningún premio puede salir',
-        text: 'Con estos ajustes nadie ganará nada. ¿Guardar igualmente?',
-        options: [{ value: '', label: 'Revisar', kind: 'ghost' }, { value: 'ok', label: 'Guardar', kind: 'primary' }]
-      });
-      if (r !== 'ok') return;
-    }
-    savingRuleta = true;
-    const btn = $('#r-save');
-    btn.classList.add('loading');
-    btn.disabled = true;
-    const payload = stripRuleta(state.draft);
-    try {
-      const row = await state.db.saveRuleta(payload);
-      state.saved = withKeys(Object.assign({}, payload, { updated_at: (row && row.updated_at) || new Date().toISOString() }));
-      // el borrador conserva sus claves; solo se limpian los textos
-      state.draft.premios.forEach((p) => { p.t = String(p.t).trim(); });
-      state.draft.mensaje_pausa = payload.mensaje_pausa;
-      state.draft.dias = payload.dias;
-      toast('Publicado: la web ya usa estos premios.');
-      renderInicio();
-    } catch (e) {
-      handleError(e, saveRuleta);
-    } finally {
-      savingRuleta = false;
-      btn.classList.remove('loading');
-      updateDirty();
-    }
-  }
-
-  /* ------------------------------------------------------------------ */
   /* Códigos                                                             */
   /* ------------------------------------------------------------------ */
   let codeSeq = 0;
   let codeShown = null;
   let codeTimer = null;
+  const CODE_HELP = 'Son 5 letras o números después de CUBE-.';
 
   function cleanCode(raw) {
     let v = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -1218,9 +753,7 @@
       if (input.value !== v) input.value = v;
       const help = $('#code-help');
       help.classList.toggle('warn', /[IO01]/.test(v));
-      help.textContent = /[IO01]/.test(v)
-        ? 'Ojo: los códigos nunca llevan I, O, 0 ni 1. Revisa esa letra con el cliente.'
-        : 'Son 5 letras o números después de CUBE-. No hace falta escribir el guion.';
+      help.textContent = /[IO01]/.test(v) ? 'Ojo: los códigos nunca llevan I, O, 0 ni 1. Revisa esa letra con el cliente.' : CODE_HELP;
       clearTimeout(codeTimer);
       if (v.length === 5) codeTimer = setTimeout(checkCode, 250);
       else if (codeShown || $('#code-result').innerHTML) { codeShown = null; $('#code-result').innerHTML = ''; }
@@ -1233,11 +766,7 @@
       if (b.dataset.act === 'descanjear') descanjear(codeShown.codigo);
       if (b.dataset.act === 'otro') { input.value = ''; codeShown = null; $('#code-result').innerHTML = ''; input.focus(); }
     });
-    $('#win-filter').setAttribute('role', 'group');
     $$('#win-filter button').forEach((b) => {
-      b.removeAttribute('role');
-      b.setAttribute('aria-pressed', String(b.dataset.f === state.filtro));
-      b.removeAttribute('aria-selected');
       b.addEventListener('click', () => {
         state.filtro = b.dataset.f;
         state.winsShown = 40;
@@ -1253,16 +782,13 @@
       const chip = e.target.closest('[data-code]');
       if (chip) openCode(chip.dataset.code);
     });
-    $('#feed').addEventListener('click', (e) => {
-      const chip = e.target.closest('[data-code]');
-      if (chip) { location.hash = 'codigos'; openCode(chip.dataset.code); }
-    });
   }
 
   function openCode(codigo) {
     const input = $('#code-input');
     input.value = cleanCode(codigo);
     $('#code-help').classList.remove('warn');
+    $('#code-help').textContent = CODE_HELP;
     checkCode();
     $('.code-card').scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
@@ -1301,9 +827,9 @@
       <div class="ticket-prize">
         <span class="ticket-emoji" aria-hidden="true">${p.emoji ? esc(p.emoji) : icon('gift')}</span>
         <div>
-          <p class="ticket-code">${esc(row.codigo)}</p>
+          <p class="ticket-code">${esc(row.codigo)}${row.manual ? ' · <span class="chip">creado a mano</span>' : ''}</p>
           <h3>${esc(row.premio)}</h3>
-          <p class="ticket-when">Ganado el ${esc(fullDate(row.created_at))} · ${esc(timeAgo(row.created_at))}</p>
+          <p class="ticket-when">${row.manual ? 'Creado' : 'Ganado'} el ${esc(fullDate(row.created_at))}</p>
         </div>
       </div>
       <div class="ticket-state">
@@ -1311,7 +837,7 @@
           ? `<p class="pill pill-done big">${icon('check')}Ya canjeado</p><p class="ticket-note">Se canjeó el ${esc(fullDate(row.canjeado_at))}. No lo entregues otra vez.</p>
              <div class="ticket-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="descanjear">Deshacer canje</button><button type="button" class="btn btn-soft" data-act="otro">Comprobar otro</button></div>`
           : `<p class="pill pill-ok big">${icon('spark')}Válido · sin canjear</p>
-             <button type="button" class="btn btn-primary btn-xl btn-block" data-act="canjear">${icon('check')}Canjear premio</button>`}
+             <button type="button" class="btn btn-primary btn-xl btn-block" data-act="canjear">${icon('check')}Entregar el premio</button>`}
       </div>
     </div>`;
   }
@@ -1323,7 +849,7 @@
       if (r.estado === 'no') { toast(`No existe ${codigo}.`, { type: 'error' }); return; }
       if (r.row) { upsertRow(state.tiradas, r.row, false); upsertRow(state.ganadoras, r.row, true); }
       if (r.estado === 'ya') toast('Ese código ya estaba canjeado.', { type: 'error' });
-      else toast(`Canjeado: ${r.row.premio}.`, { action: 'Deshacer', onAction: () => descanjear(codigo) });
+      else toast(`Entregado: ${r.row.premio}.`, { action: 'Deshacer', onAction: () => descanjear(codigo) });
       if (codeShown && codeShown.codigo === codigo) { codeShown = r.row; renderCodeResult(r.row, r.estado === 'ok'); }
       renderWins();
       renderInicio();
@@ -1356,17 +882,17 @@
     const list = state.filtro === 'pendientes' ? pend : state.filtro === 'canjeados' ? done : all;
     const el = $('#wins');
     if (!list.length) {
-      const msg = state.filtro === 'pendientes' ? 'No hay premios pendientes. Todo entregado.' : state.filtro === 'canjeados' ? 'Todavía no se ha canjeado ningún premio.' : 'Todavía no ha tocado ningún premio. Cuando alguien gane, saldrá aquí.';
+      const msg = state.filtro === 'pendientes' ? 'No hay premios pendientes. Todo entregado.' : state.filtro === 'canjeados' ? 'Todavía no se ha entregado ningún premio.' : 'Todavía no ha tocado ningún premio. Cuando alguien gane, saldrá aquí.';
       el.innerHTML = `<li class="empty">${icon('ticket', 'i empty-ico')}<p>${msg}</p></li>`;
       return;
     }
     el.innerHTML = list.slice(0, state.winsShown).map((t) => `<li class="win-row${t.canjeado_at ? ' done' : ''}">
         ${prizeBadge(t.premio, true)}
-        <div class="win-main"><strong>${esc(t.premio)}</strong><small>${esc(timeAgo(t.created_at))}</small></div>
+        <div class="win-main"><strong>${esc(t.premio)}</strong><small>${esc(timeAgo(t.created_at))}${t.manual ? ' · <span class="chip chip-manual">manual</span>' : ''}</small></div>
         <button type="button" class="code-chip" data-code="${esc(t.codigo || '')}" title="Ver este código">${esc(t.codigo || 'sin código')}</button>
         ${t.canjeado_at
           ? `<span class="pill pill-done" title="${esc(fullDate(t.canjeado_at))}">${icon('check')}Canjeado</span>`
-          : `<button type="button" class="btn btn-soft btn-sm" data-act="canjear-row" data-code="${esc(t.codigo)}">Canjear</button>`}
+          : `<button type="button" class="btn btn-soft btn-sm" data-act="canjear-row" data-code="${esc(t.codigo)}">Entregar</button>`}
       </li>`).join('') +
       (list.length > state.winsShown ? `<li class="more"><button type="button" class="btn btn-ghost" data-act="more">Ver más (${list.length - state.winsShown})</button></li>` : '');
   }

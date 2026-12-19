@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#f8f1e8">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#fbf5ee">
+<meta name="color-scheme" content="light">
 <title>Panel de Quim · The Cube del Alma</title>
 <link rel="icon" href="/img/logo-alma-emblema.webp" type="image/webp">
 <link rel="apple-touch-icon" href="/img/logo-alma-emblema.webp">
@@ -15,9 +15,11 @@
 <link rel="stylesheet" href="/admin.css">
 <script src="/admin-data.js" defer></script>
 <script src="/admin-blog.js" defer></script>
+<script src="/admin-ruleta.js" defer></script>
+<script src="/admin-reservas.js" defer></script>
 <script src="/admin.js" defer></script>
 </head>
-<body>
+<body data-view="inicio">
 
 <!-- Iconos -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -54,6 +56,22 @@
     <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></symbol>
     <symbol id="i-none" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="m9 9 6 6M15 9l-6 6"/></g></symbol>
     <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2" stroke-linecap="round"/></g></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/></g></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.1.7 3.5 2.7 3.5 5.7"/></g></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5"/></g></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.9 7.9c.2-.4.4-.4.7-.4h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2 0 .4-.1.6l-.5.6c-.1.1-.2.3 0 .5.9 1.5 2 2.4 3.4 3 .2.1.4.1.5-.1l.7-.8c.2-.2.4-.2.6-.1l1.8.9c.3.1.4.3.4.5 0 .9-.7 1.8-1.6 2-1 .2-2.3 0-4.3-1.2-1.6-1-3-2.6-3.6-4.1-.5-1.3-.2-2.6.1-3.8z" fill="currentColor"/></symbol>
+    <symbol id="i-call" viewBox="0 0 24 24"><path d="M5.5 3.5h3l1.6 4.2-2 1.4a11 11 0 0 0 6.8 6.8l1.4-2 4.2 1.6v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3.5 5.7a2 2 0 0 1 2-2.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 8V3.5h10V8M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="7" y="13.5" width="10" height="7" rx="1"/></g></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h10l4 4V20a.5.5 0 0 1-.5.5h-13A.5.5 0 0 1 5 20z"/><path d="M9 11h6M9 15h4"/></g></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18M5 9v11M19 9v11M7 9l1-4.5h8L17 9"/></g></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g></symbol>
+    <symbol id="i-arrive" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 4.5 4.5L19.5 6.5"/></g></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></g></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.8" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-menu-order" viewBox="0 0 24 24"><path d="M8 4v16M8 20l-3.5-3.5M8 20l3.5-3.5M16 20V4M16 4l-3.5 3.5M16 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
 
@@ -87,170 +105,107 @@
 
 <!-- Panel -->
 <div id="app" class="app" hidden>
-  <aside class="side" aria-label="Menú del panel">
-    <div class="brand">
-      <img src="/img/logo-alma-emblema.webp" alt="" width="44" height="44">
-      <div><strong>Panel de Quim</strong><span>The Cube del Alma</span></div>
+  <header class="top">
+    <div class="top-in">
+      <a class="brand" href="#inicio" aria-label="Panel de Quim, inicio">
+        <img src="/img/logo-alma-emblema.webp" alt="" width="40" height="40">
+        <span><strong>Panel de Quim</strong><small>The Cube del Alma</small></span>
+      </a>
+      <strong class="top-title" id="topbar-title">Inicio</strong>
+      <nav class="nav" aria-label="Secciones">
+        <a href="#inicio" data-nav="inicio"><svg class="i"><use href="#i-home"/></svg><span>Inicio</span></a>
+        <a href="#reservas" data-nav="reservas"><svg class="i"><use href="#i-calendar"/></svg><span>Reservas</span></a>
+        <a href="#ruleta" data-nav="ruleta"><svg class="i"><use href="#i-wheel"/></svg><span>Ruleta</span></a>
+        <a href="#codigos" data-nav="codigos"><svg class="i"><use href="#i-ticket"/></svg><span>Códigos</span></a>
+        <a href="#blog" data-nav="blog"><svg class="i"><use href="#i-pen"/></svg><span>Blog</span></a>
+      </nav>
+      <div class="top-actions">
+        <span class="demo-badge" hidden>Demo</span>
+        <a class="icon-btn top-web" href="/" target="_blank" rel="noopener" aria-label="Ver la web" title="Ver la web"><svg class="i"><use href="#i-external"/></svg></a>
+        <button class="icon-btn" type="button" data-action="logout" aria-label="Salir" title="Salir"><svg class="i"><use href="#i-logout"/></svg></button>
+      </div>
     </div>
-    <nav class="side-nav" aria-label="Secciones">
-      <a href="#inicio" data-nav="inicio"><svg class="i"><use href="#i-home"/></svg><span>Inicio</span></a>
-      <a href="#ruleta" data-nav="ruleta"><svg class="i"><use href="#i-wheel"/></svg><span>Ruleta</span></a>
-      <a href="#codigos" data-nav="codigos"><svg class="i"><use href="#i-ticket"/></svg><span>Códigos</span></a>
-      <a href="#blog" data-nav="blog"><svg class="i"><use href="#i-pen"/></svg><span>Blog</span></a>
-    </nav>
-    <div class="side-foot">
-      <span class="live-pill" data-live="connecting"><i></i><span class="live-text">Conectando</span></span>
-      <a class="side-link" href="/" target="_blank" rel="noopener"><svg class="i"><use href="#i-external"/></svg>Ver la web</a>
-      <button class="side-link" type="button" data-action="logout"><svg class="i"><use href="#i-logout"/></svg>Salir</button>
-    </div>
-  </aside>
-
-  <header class="topbar">
-    <img src="/img/logo-alma-emblema.webp" alt="" width="36" height="36">
-    <strong id="topbar-title">Inicio</strong>
-    <span class="demo-badge" hidden>Modo demo</span>
-    <span class="live-dot" data-live="connecting" title="Conectando"><i></i></span>
-    <button class="icon-btn" type="button" data-action="logout" aria-label="Salir"><svg class="i"><use href="#i-logout"/></svg></button>
   </header>
 
   <main id="main" tabindex="-1">
-    <span class="demo-badge demo-badge-desk" hidden>Modo demo · los cambios no se guardan de verdad</span>
+    <p class="demo-note" hidden>Modo demo: puedes tocarlo todo, nada se guarda de verdad.</p>
 
     <!-- INICIO -->
     <section class="view" id="v-inicio" data-view="inicio" aria-labelledby="h-inicio">
-      <header class="view-head">
-        <div>
-          <p class="eyebrow" id="hoy-fecha"></p>
-          <h1 id="h-inicio">Hola, Quim</h1>
-        </div>
-        <span class="state-chip" id="ruleta-state-chip"></span>
+      <header class="hello">
+        <p class="eyebrow" id="hoy-fecha"></p>
+        <h1 id="h-inicio">Hola, Quim</h1>
       </header>
 
-      <div class="stats" id="stats">
-        <article class="stat stat-hero"><p class="stat-label">Tiradas hoy</p><p class="stat-num" data-stat="hoy">0</p><p class="stat-sub" data-stat="hoy-sub"></p></article>
-        <article class="stat"><p class="stat-label">Premios dados hoy</p><p class="stat-num" data-stat="premios">0</p><p class="stat-sub" data-stat="premios-sub"></p></article>
-        <article class="stat"><p class="stat-label">Canjeados hoy</p><p class="stat-num" data-stat="canjeados">0</p><p class="stat-sub" data-stat="canjeados-sub"></p></article>
-        <article class="stat stat-last"><p class="stat-label">Última tirada</p><p class="stat-last-main" data-stat="ultima">Todavía nada</p><p class="stat-sub" data-stat="ultima-sub"></p></article>
-      </div>
-
-      <div class="home-grid">
-        <article class="card">
-          <header class="card-head">
-            <h2>Últimos 7 días</h2>
-            <p class="legend"><span class="lg lg-win"></span>Con premio <span class="lg lg-all"></span>Sin premio</p>
-          </header>
-          <div class="chart" id="chart" role="img" aria-label="Tiradas por día en los últimos 7 días"></div>
-          <h3 class="mini-title">Lo que más ha salido</h3>
-          <ul class="top-list" id="top-premios"></ul>
-        </article>
-
-        <article class="card feed-card">
-          <header class="card-head">
-            <h2>Últimas tiradas</h2>
-            <button class="icon-btn" type="button" id="sound-btn" aria-pressed="false" aria-label="Sonido al llegar una tirada" title="Sonido al llegar una tirada"><svg class="i"><use href="#i-sound-off"/></svg></button>
-          </header>
-          <ol class="feed" id="feed" aria-live="polite" aria-relevant="additions"></ol>
-        </article>
+      <div class="home-cards">
+        <a class="big-card bc-res" href="#reservas" id="home-res">
+          <span class="bc-ico"><svg class="i"><use href="#i-calendar"/></svg></span>
+          <span class="bc-main"><small>Reservas de hoy</small><strong data-home="res-num">…</strong><span data-home="res-sub"></span></span>
+          <svg class="i bc-go" aria-hidden="true"><use href="#i-right"/></svg>
+        </a>
+        <a class="big-card bc-rul" href="#ruleta">
+          <span class="bc-ico"><svg class="i"><use href="#i-wheel"/></svg></span>
+          <span class="bc-main"><small>Ruleta <span class="state-dot" id="ruleta-state"></span></small><strong data-stat="hoy">0</strong><span data-stat="hoy-sub"></span></span>
+          <svg class="i bc-go" aria-hidden="true"><use href="#i-right"/></svg>
+        </a>
       </div>
 
       <div class="quick">
-        <a class="quick-card" href="#codigos"><svg class="i"><use href="#i-ticket"/></svg><span><strong>Comprobar un código</strong><small>Cuando un cliente viene a por su premio</small></span></a>
-        <a class="quick-card" href="#ruleta"><svg class="i"><use href="#i-wheel"/></svg><span><strong>Cambiar premios</strong><small>Textos, colores y probabilidades</small></span></a>
-        <a class="quick-card" href="#blog/nuevo"><svg class="i"><use href="#i-pen"/></svg><span><strong>Escribir un post</strong><small>Novedades, eventos y pop-ups</small></span></a>
+        <a class="quick-btn" href="#codigos"><svg class="i"><use href="#i-ticket"/></svg><span>Comprobar un código</span></a>
+        <a class="quick-btn" href="#reservas/nueva"><svg class="i"><use href="#i-plus"/></svg><span>Apuntar una reserva</span></a>
+        <a class="quick-btn" href="#blog/nuevo"><svg class="i"><use href="#i-pen"/></svg><span>Escribir un post</span></a>
       </div>
+
+      <article class="card">
+        <header class="card-head">
+          <h2>La ruleta esta semana</h2>
+          <p class="legend"><span class="lg lg-win"></span>Con premio <span class="lg lg-all"></span>Sin premio</p>
+        </header>
+        <div class="mini-stats">
+          <p><b data-stat="premios">0</b><span>premios hoy</span></p>
+          <p><b data-stat="canjeados">0</b><span>canjeados hoy</span></p>
+          <p><b data-stat="pendientes">0</b><span>sin canjear</span></p>
+        </div>
+        <div class="chart" id="chart" role="img" aria-label="Tiradas por día en los últimos 7 días"></div>
+      </article>
+
+      <article class="card">
+        <header class="card-head">
+          <h2>Últimas tiradas</h2>
+          <button class="icon-btn" type="button" id="sound-btn" aria-pressed="false" aria-label="Sonido al llegar una tirada" title="Sonido al llegar una tirada"><svg class="i"><use href="#i-sound-off"/></svg></button>
+        </header>
+        <ol class="feed" id="feed" aria-live="polite" aria-relevant="additions"></ol>
+      </article>
+    </section>
+
+    <!-- RESERVAS -->
+    <section class="view" id="v-reservas" data-view="reservas" aria-labelledby="h-reservas" hidden>
+      <div id="reservas-root"></div>
     </section>
 
     <!-- RULETA -->
     <section class="view" id="v-ruleta" data-view="ruleta" aria-labelledby="h-ruleta" hidden>
-      <header class="view-head">
-        <div>
-          <p class="eyebrow">La ruleta de la web</p>
-          <h1 id="h-ruleta">Ruleta</h1>
-        </div>
-      </header>
-
-      <div class="ruleta-grid">
-        <div class="ruleta-left">
-          <article class="card wheel-card">
-            <div class="wheel-stage">
-              <svg class="wheel" id="wheel" viewBox="0 0 500 500" role="img" aria-label="Vista previa de la ruleta"></svg>
-            </div>
-            <p class="spin-result" id="spin-result" aria-live="polite">Así se ve en la web. Cambia algo y lo verás al momento.</p>
-            <button class="btn btn-gold" type="button" id="spin-btn"><svg class="i"><use href="#i-play"/></svg>Probar la ruleta</button>
-            <p class="hint">Solo es una prueba: no cuenta como tirada.</p>
-          </article>
-
-          <article class="card settings-card">
-            <h2>Ajustes</h2>
-            <div class="setting">
-              <div>
-                <label class="setting-title" for="r-activa">Ruleta activa</label>
-                <p class="setting-help" id="r-activa-help">Los clientes pueden tirar.</p>
-              </div>
-              <input type="checkbox" role="switch" class="switch" id="r-activa" aria-describedby="r-activa-help">
-            </div>
-            <div class="setting">
-              <div>
-                <span class="setting-title" id="r-dias-label">Días entre tiradas</span>
-                <p class="setting-help" id="r-dias-help"></p>
-              </div>
-              <div class="stepper" role="group" aria-labelledby="r-dias-label">
-                <button type="button" class="step" data-step="-1" aria-label="Un día menos">−</button>
-                <input type="number" id="r-dias" min="0" max="60" inputmode="numeric" aria-labelledby="r-dias-label" aria-describedby="r-dias-help">
-                <button type="button" class="step" data-step="1" aria-label="Un día más">+</button>
-              </div>
-            </div>
-            <div class="setting setting-col" id="r-pausa-box">
-              <label class="setting-title" for="r-pausa">Mensaje cuando está en pausa</label>
-              <textarea id="r-pausa" rows="2" maxlength="160" placeholder="Volvemos pronto con premios nuevos."></textarea>
-            </div>
-          </article>
-        </div>
-
-        <article class="card prizes-card">
-          <header class="card-head">
-            <h2>Premios <span class="count" id="prize-count"></span></h2>
-            <button class="btn btn-soft btn-sm" type="button" id="prize-add"><svg class="i"><use href="#i-plus"/></svg>Añadir</button>
-          </header>
-          <div class="sum-box" id="sum-box">
-            <div class="sum-bar" id="sum-bar" aria-hidden="true"></div>
-            <div class="sum-row">
-              <p id="sum-text"></p>
-              <button class="btn btn-soft btn-sm" type="button" id="sum-fix" hidden>Ajustar a 100%</button>
-            </div>
-            <p class="hint" id="sum-odds"></p>
-          </div>
-          <ol class="prizes" id="prizes"></ol>
-        </article>
-      </div>
-
-      <div class="savebar" id="r-savebar" data-dirty="false">
-        <p class="savebar-state"><i></i><span id="r-save-state">Todo guardado</span></p>
-        <div class="savebar-actions">
-          <button class="btn btn-ghost" type="button" id="r-discard" hidden>Descartar</button>
-          <button class="btn btn-primary" type="button" id="r-save" disabled>Guardar cambios</button>
-        </div>
-      </div>
+      <div id="ruleta-root"></div>
     </section>
 
     <!-- CÓDIGOS -->
     <section class="view" id="v-codigos" data-view="codigos" aria-labelledby="h-codigos" hidden>
       <header class="view-head">
         <div>
-          <p class="eyebrow">Premios de la ruleta</p>
           <h1 id="h-codigos">Códigos</h1>
+          <p class="lead">Cuando un cliente viene a por su premio, escribe aquí su código.</p>
         </div>
       </header>
 
       <article class="card code-card">
         <form id="code-form" class="code-form" novalidate>
-          <label for="code-input" class="code-label">Escribe el código del cliente</label>
+          <label for="code-input" class="code-label">Código del cliente</label>
           <div class="code-field">
             <span class="code-prefix" aria-hidden="true">CUBE-</span>
             <input id="code-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="XXXXX" aria-describedby="code-help">
             <button class="btn btn-primary" type="submit" id="code-check"><svg class="i"><use href="#i-search"/></svg><span>Comprobar</span></button>
           </div>
-          <p class="hint" id="code-help">Son 5 letras o números después de CUBE-. No hace falta escribir el guion.</p>
+          <p class="hint" id="code-help">Son 5 letras o números después de CUBE-.</p>
         </form>
         <div id="code-result" class="code-result" aria-live="polite"></div>
       </article>
@@ -258,10 +213,10 @@
       <article class="card">
         <header class="card-head card-head-wrap">
           <h2>Premios repartidos</h2>
-          <div class="seg" role="tablist" aria-label="Filtrar premios" id="win-filter">
-            <button type="button" role="tab" data-f="todos" aria-selected="true">Todos <b></b></button>
-            <button type="button" role="tab" data-f="pendientes" aria-selected="false">Sin canjear <b></b></button>
-            <button type="button" role="tab" data-f="canjeados" aria-selected="false">Canjeados <b></b></button>
+          <div class="seg" aria-label="Filtrar premios" id="win-filter">
+            <button type="button" data-f="todos" aria-pressed="true">Todos <b></b></button>
+            <button type="button" data-f="pendientes" aria-pressed="false">Sin canjear <b></b></button>
+            <button type="button" data-f="canjeados" aria-pressed="false">Canjeados <b></b></button>
           </div>
         </header>
         <ul class="wins" id="wins"></ul>
@@ -276,6 +231,7 @@
 
   <nav class="tabbar" aria-label="Secciones">
     <a href="#inicio" data-nav="inicio"><svg class="i"><use href="#i-home"/></svg><span>Inicio</span></a>
+    <a href="#reservas" data-nav="reservas"><svg class="i"><use href="#i-calendar"/></svg><span>Reservas</span></a>
     <a href="#ruleta" data-nav="ruleta"><svg class="i"><use href="#i-wheel"/></svg><span>Ruleta</span></a>
     <a href="#codigos" data-nav="codigos"><svg class="i"><use href="#i-ticket"/></svg><span>Códigos</span></a>
     <a href="#blog" data-nav="blog"><svg class="i"><use href="#i-pen"/></svg><span>Blog</span></a>
@@ -293,22 +249,38 @@
   </form>
 </dialog>
 
+<!-- Hoja (en el móvil sale desde abajo) -->
+<dialog class="dlg dlg-sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-in">
+    <header class="sheet-head">
+      <span class="sheet-grab" aria-hidden="true"></span>
+      <h2 id="sheet-title"></h2>
+      <button class="icon-btn" type="button" data-sheet-close aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="sheet-body" id="sheet-body"></div>
+    <footer class="sheet-foot" id="sheet-foot"></footer>
+  </div>
+</dialog>
+
 <!-- Emojis -->
 <dialog class="dlg dlg-sheet" id="dlg-emoji" aria-labelledby="dlg-emoji-title">
   <div class="dlg-body">
     <header class="dlg-head">
-      <h2 id="dlg-emoji-title">Elige un emoji</h2>
+      <h2 id="dlg-emoji-title">Elige un dibujo</h2>
       <button class="icon-btn" type="button" data-close aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button>
     </header>
     <div class="emoji-grid" id="emoji-grid"></div>
     <div class="emoji-own">
-      <label for="emoji-own">Otro emoji</label>
-      <input id="emoji-own" type="text" maxlength="8" placeholder="Pega o escribe uno">
+      <label for="emoji-own">Otro</label>
+      <input id="emoji-own" type="text" maxlength="8" placeholder="Pega o escribe un emoji">
       <button class="btn btn-soft btn-sm" type="button" id="emoji-own-ok">Usar</button>
     </div>
-    <button class="btn btn-ghost btn-block" type="button" id="emoji-none">Sin emoji</button>
+    <button class="btn btn-ghost btn-block" type="button" id="emoji-none">Sin dibujo</button>
   </div>
 </dialog>
+
+<!-- Para imprimir el día de reservas -->
+<div id="print-area" class="print-area" aria-hidden="true"></div>
 
 </body>
 </html>

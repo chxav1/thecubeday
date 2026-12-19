@@ -20,14 +20,14 @@ main/              Portada (la home)
   ruleta/
     ruleta.js      La ruleta (premios por defecto; si hay Supabase, los del panel y la tirada la decide el servidor)
   blog/            Blog: /blog y /blog/<post>
-admin/             Panel de Quim (/admin): ruleta en directo, códigos, blog y pop-up
-supabase/          Base de datos del panel: schema.sql y cómo ponerla en marcha
+admin/             Panel de Quim (/admin): reservas (agenda), ruleta, códigos, blog y pop-up
+supabase/          Base de datos: schema.sql (ruleta, blog) y reservas.sql (reservas, códigos manuales)
 cartas/            La carta
   carta.html, carta.css, carta.js   Página /carta (idiomas, opciones, Tu mesa, Crea tu arepa)
   menu.js          Platos, precios y opciones (un dato por línea)
   carta-i18n.js    Traducciones (EN, CA, FR, DE, IT)
   qr-mesa/         Carta del QR de mesa: build propio, sin enlaces a la web ni creador de arepas
-reservas/          Sistema de reservas (por hacer)
+reservas/          Página /reservas: formulario por pasos contra Supabase (reservar, disponibilidad)
 assets/            Compartido: img/ (fotos y logos), vid/ (vídeos), qr/ (QR imprimibles)
 scripts/build.mjs  Monta la web en dist/ para Vercel
 vercel.json        Build, URLs limpias, caché y la ruta corta /ruleta
