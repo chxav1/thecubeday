@@ -33,7 +33,8 @@ create table if not exists public.reservas_config (
   activa boolean not null default true,                 -- false = la web no deja reservar en este local
   aforo_franja int not null default 30 check (aforo_franja between 1 and 500), -- personas máx. por media hora
   max_personas int not null default 12 check (max_personas between 1 and 60),  -- grupo máx. por la web
-  cerrados date[] not null default '{}',                -- días sin reservas (festivos, cierres)
+  cerrados date[] not null default '{}',                -- días concretos sin reservas (festivos, cierres)
+  cerrados_semana int[] not null default '{}',          -- días de la semana cerrados siempre (0 = domingo … 6 = sábado)
   aviso text not null default '' check (char_length(aviso) <= 200),           -- mensaje en el formulario
   updated_at timestamptz not null default now()
 );
@@ -59,7 +60,7 @@ create table if not exists public.reservas (
   telefono text not null check (char_length(telefono) between 6 and 20),
   email text not null default '' check (char_length(email) <= 120),
   notas text not null default '' check (char_length(notas) <= 300),          -- alergias / peticiones del cliente
-  estado text not null default 'nueva'
+  estado text not null default 'confirmada'            -- 'nueva' ya no se usa: toda reserva queda hecha al momento
     check (estado in ('nueva', 'confirmada', 'sentada', 'no_vino', 'cancelada')),
   origen text not null default 'web' check (origen in ('web', 'telefono', 'local')),
   mesa text not null default '' check (char_length(mesa) <= 20),
@@ -76,6 +77,12 @@ create trigger reservas_updated before update on public.reservas for each row ex
 do $$ begin
   alter publication supabase_realtime add table public.reservas;
 exception when duplicate_object then null; end $$;
+
+
+-- ---------- Cambios del 19-12-2026 (para proyectos donde ya existían las tablas) ----------
+alter table public.reservas_config add column if not exists cerrados_semana int[] not null default '{}';
+alter table public.reservas alter column estado set default 'confirmada';
+update public.reservas set estado = 'confirmada' where estado = 'nueva';
 
 -- Horas en las que se puede reservar (cada media hora). Mismo horario que reservas/reservas.js.
 create or replace function public.horas_reserva(p_local text) returns time[]
@@ -103,6 +110,7 @@ language sql stable security definer set search_path = public as $$
     ), 0), 0)::int
   from public.reservas_config c, unnest(public.horas_reserva(p_local)) h
   where c.local = p_local and c.activa and not (p_fecha = any (c.cerrados))
+    and not (extract(dow from p_fecha)::int = any (c.cerrados_semana))
   order by h;
 $$;
 grant execute on function public.disponibilidad(text, date) to anon, authenticated;
@@ -123,7 +131,9 @@ begin
   if c is null then return json_build_object('error', 'local'); end if;
   if not c.activa then return json_build_object('error', 'cerrado', 'mensaje', c.aviso); end if;
   if p_fecha is null or p_fecha < hoy or p_fecha > hoy + 365 then return json_build_object('error', 'fecha'); end if;
-  if p_fecha = any (c.cerrados) then return json_build_object('error', 'dia_cerrado'); end if;
+  if p_fecha = any (c.cerrados) or extract(dow from p_fecha)::int = any (c.cerrados_semana) then
+    return json_build_object('error', 'dia_cerrado');
+  end if;
   if p_hora is null or not (p_hora = any (public.horas_reserva(p_local))) then return json_build_object('error', 'hora'); end if;
   if p_fecha = hoy and p_hora > '05:00' and p_hora < ahora + interval '30 min' then return json_build_object('error', 'hora_pasada'); end if;
   if p_personas is null or p_personas < 1 or p_personas > c.max_personas then
