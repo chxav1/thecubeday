@@ -197,6 +197,7 @@ body {
 .h-juego { display: flex; flex-direction: column; font-weight: 600; }
 .h-juego small { font-weight: 400; font-size: 13px; color: var(--suave); }
 .historial b { font-variant-numeric: tabular-nums; color: var(--cacao); }
+.historial li.resta b, .juego-reglas li.resta b { color: #b3261e; }
 
 .pie { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 20px calc(26px + env(safe-area-inset-bottom)); color: var(--suave); font-size: 13px; }
 .pie img { width: 34px; height: 34px; object-fit: contain; opacity: 0.85; }

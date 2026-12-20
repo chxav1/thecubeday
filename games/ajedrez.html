@@ -3,17 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1d120d">
+  <meta name="theme-color" content="#262421">
   <meta name="robots" content="noindex">
-  <title>Ajedrez · The Cube Games</title>
+  <title>Ajedrez contra Quim · The Cube Games</title>
   <link rel="icon" href="/img/logo-alma-emblema.webp">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/games/ajedrez/ajedrez.css">
+  <link rel="stylesheet" href="/games/ajedrez/ajedrez.css?v=2">
+  <link rel="modulepreload" href="/games/ajedrez/lib/chess.js">
 </head>
 <body>
-  <div class="app" id="app" data-tema="clasico">
+  <div class="app" id="app" data-tema="marron" data-estado="espera">
     <header class="barra">
       <a class="barra-volver" href="/games/" aria-label="Volver a The Cube Games">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
@@ -22,82 +20,104 @@
       <h1 class="barra-titulo">Ajedrez</h1>
       <div class="barra-herr">
         <button class="icono" id="btnTema" type="button" aria-label="Cambiar colores del tablero" title="Colores del tablero">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16" /><rect x="4" y="4" width="8" height="8" class="lleno"/><rect x="12" y="12" width="8" height="8" class="lleno"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="4" y="4" width="8" height="8" class="lleno"/><rect x="12" y="12" width="8" height="8" class="lleno"/></svg>
         </button>
         <button class="icono" id="btnSonido" type="button" aria-pressed="true" aria-label="Sonido" title="Sonido">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path class="lleno" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
         </button>
       </div>
     </header>
-    <div class="tricolor" aria-hidden="true"><i></i><i></i><i></i></div>
 
-    <main class="mesa">
+    <main class="mesa" id="mesa">
       <section class="zona" aria-label="Partida">
-        <div class="jugador" id="cardRival">
-          <span class="avatar avatar-rival" aria-hidden="true"></span>
+        <div class="jugador jugador-rival" id="cardRival">
+          <span class="avatar quim" id="avatarRival" data-cara="neutral"></span>
           <div class="jugador-info">
-            <p class="jugador-nombre">Stockfish 19 <span class="etiqueta">Nivel máximo</span></p>
-            <p class="capturas" id="capRival" aria-label="Piezas capturadas por Stockfish"></p>
+            <p class="jugador-nombre">Quim <span class="bandera" id="bandera" title="Venezuela"></span><span class="jugador-sub">The Cube</span></p>
+            <p class="capturas" id="capRival" aria-label="Piezas capturadas por Quim"></p>
           </div>
-          <p class="estado" id="estadoRival" aria-live="polite"></p>
+          <p class="estado" id="estadoRival"></p>
         </div>
+
+        <div class="hueco-globo hueco-movil" id="huecoMovil"></div>
 
         <div class="tablero-marco">
           <div class="tablero" id="tablero" role="group" aria-label="Tablero de ajedrez. Usa las flechas para moverte por las casillas e Intro para elegir.">
             <div class="casillas" id="casillas"></div>
             <div class="piezas" id="piezas" aria-hidden="true"></div>
+            <svg class="flechas lienzo" id="flechas" viewBox="0 0 8 8" aria-hidden="true" focusable="false"></svg>
             <div class="promo" id="promo" hidden></div>
           </div>
         </div>
 
-        <div class="jugador" id="cardYo">
-          <span class="avatar avatar-yo" aria-hidden="true"></span>
+        <div class="jugador jugador-yo" id="cardYo">
+          <span class="avatar avatar-yo" id="avatarYo"></span>
           <div class="jugador-info">
-            <p class="jugador-nombre">Tú <span class="etiqueta" id="misPuntos"></span></p>
+            <p class="jugador-nombre">Tú <span class="jugador-sub" id="misPuntos"></span></p>
             <p class="capturas" id="capYo" aria-label="Piezas que has capturado"></p>
           </div>
           <p class="estado" id="estadoYo"></p>
         </div>
       </section>
 
-      <aside class="panel" aria-label="Jugadas y opciones">
+      <aside class="panel" aria-label="Partida contra Quim">
         <div class="panel-cab">
-          <h2>Jugadas</h2>
-          <p class="panel-hoy" id="panelHoy"></p>
+          <svg class="panel-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="lleno" d="M7 21h10v-2.5H7zM8.2 17.5h7.6c-.4-3 .9-5.3 1.6-7.4.6-2-1-4.6-3.6-5.4l.5-2.2-2.4 1.6C8.5 4.6 6.4 7.6 6.5 10.4l2.2-.8c.7 1.3-.6 3.3-.5 7.9z"/></svg>
+          <h2>Jugar contra Quim</h2>
         </div>
+
+        <div class="hueco-globo hueco-panel" id="huecoPanel">
+          <div class="globo-zona" id="globoZona">
+            <span class="globo-avatar quim" id="avatarGlobo" data-cara="neutral" aria-hidden="true"></span>
+            <div class="globo" id="globo">
+              <p class="globo-texto" id="globoTexto" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+
         <div class="jugadas" id="jugadas" tabindex="-1">
-          <ol id="listaJugadas"></ol>
+          <ol id="listaJugadas" aria-label="Jugadas de la partida"></ol>
           <p class="jugadas-vacio" id="jugadasVacio">Aún no hay jugadas.</p>
         </div>
         <p class="resultado-linea" id="resultadoLinea" hidden></p>
-        <div class="nav" role="group" aria-label="Revisar la partida">
-          <button class="icono" type="button" data-nav="inicio" aria-label="Ir al principio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 6l-7 6 7 6"/></svg></button>
-          <button class="icono" type="button" data-nav="atras" aria-label="Jugada anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-7 6 7 6"/></svg></button>
-          <button class="icono" type="button" data-nav="adelante" aria-label="Jugada siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l7 6-7 6"/></svg></button>
-          <button class="icono" type="button" data-nav="fin" aria-label="Ir a la posición actual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6l7 6-7 6"/></svg></button>
-        </div>
-        <div class="acciones">
-          <button class="boton boton-principal" id="btnNueva" type="button">Nueva partida</button>
-          <button class="boton" id="btnGirar" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/></svg>
-            Girar
+
+        <div class="mandos">
+          <button class="boton boton-nueva" id="btnNueva" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Nueva partida</span>
           </button>
-          <button class="boton boton-abandonar" id="btnAbandonar" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6"/></svg>
-            <span>Abandonar</span>
-          </button>
+          <div class="nav" role="group" aria-label="Revisar la partida">
+            <button class="nav-b nav-extremo" type="button" data-nav="inicio" aria-label="Ir al principio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 6l-7 6 7 6"/></svg></button>
+            <button class="nav-b" type="button" data-nav="atras" aria-label="Jugada anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-7 6 7 6"/></svg></button>
+            <button class="nav-b" type="button" data-nav="adelante" aria-label="Jugada siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l7 6-7 6"/></svg></button>
+            <button class="nav-b nav-extremo" type="button" data-nav="fin" aria-label="Ir a la posición actual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6l7 6-7 6"/></svg></button>
+          </div>
+          <div class="acciones">
+            <button class="accion" id="btnAbandonar" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6"/></svg>
+              <span>Abandonar</span>
+            </button>
+            <button class="accion" id="btnGirar" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/></svg>
+              <span>Girar</span>
+            </button>
+          </div>
         </div>
-        <dl class="reglas" id="reglas"></dl>
+
+        <div class="reglas-caja">
+          <p class="panel-hoy" id="panelHoy"></p>
+          <dl class="reglas" id="reglas"></dl>
+        </div>
       </aside>
     </main>
 
     <footer class="pie">
-      <p>Motor: Stockfish 19 (Stockfish.js), GPLv3 · <a href="/games/ajedrez/engine/LEEME.txt">fuente y licencia</a> · Reglas: chess.js (BSD-2) · Piezas y sonidos: The Cube</p>
+      <p><span>Créditos:</span> motor de ajedrez <a href="https://github.com/official-stockfish/Stockfish" rel="noopener">Stockfish</a> (GPLv3, <a href="/games/ajedrez/engine/LEEME.txt">fuente y licencia</a>) · reglas chess.js (BSD-2) · piezas, sonidos y Quim: The Cube</p>
     </footer>
   </div>
 
   <div class="aviso-motor" id="errorMotor" role="alert" hidden>
-    <p><strong>No se ha podido cargar el motor de ajedrez.</strong> <span id="errorMotorTexto"></span></p>
+    <p><strong>Quim no ha podido sentarse a jugar.</strong> <span id="errorMotorTexto"></span></p>
     <button class="boton" type="button" id="btnReintentar">Recargar</button>
   </div>
 
@@ -105,38 +125,50 @@
 
   <dialog class="hoja" id="dlgNueva" aria-labelledby="dlgNuevaTitulo">
     <form method="dialog" class="hoja-cuerpo" id="formNueva">
-      <p class="hoja-ante">Contra Stockfish 19 al máximo</p>
-      <h2 id="dlgNuevaTitulo">Nueva partida</h2>
+      <div class="hoja-quim">
+        <span class="quim hoja-avatar" id="avatarNueva" data-cara="guino" aria-hidden="true"></span>
+        <div>
+          <p class="hoja-ante">Contra Quim</p>
+          <h2 id="dlgNuevaTitulo">Nueva partida</h2>
+        </div>
+      </div>
       <fieldset class="lados">
         <legend>Juegas con</legend>
-        <label class="lado"><input type="radio" name="lado" value="w" checked><span class="lado-icono lado-w"></span><span>Blancas</span></label>
-        <label class="lado"><input type="radio" name="lado" value="r"><span class="lado-icono lado-r"></span><span>Al azar</span></label>
-        <label class="lado"><input type="radio" name="lado" value="b"><span class="lado-icono lado-b"></span><span>Negras</span></label>
+        <label class="lado"><input type="radio" name="lado" value="w" checked><span class="lado-icono" data-pz="wk"></span><span>Blancas</span></label>
+        <label class="lado"><input type="radio" name="lado" value="r"><span class="lado-icono lado-r" data-pz="wk bk"></span><span>Al azar</span></label>
+        <label class="lado"><input type="radio" name="lado" value="b"><span class="lado-icono" data-pz="bk"></span><span>Negras</span></label>
       </fieldset>
-      <p class="hoja-nota" id="notaAbandono" hidden>La partida que tienes empezada contará como abandonada.</p>
+      <p class="hoja-nota" id="notaReglas"></p>
       <div class="hoja-botones">
-        <button class="boton" value="cancelar" type="submit" id="btnCancelarNueva">Cancelar</button>
-        <button class="boton boton-principal" value="jugar" type="submit">Jugar</button>
+        <button class="boton" value="cancelar" type="submit">Cancelar</button>
+        <button class="boton boton-verde" value="jugar" type="submit">Jugar</button>
       </div>
     </form>
   </dialog>
 
   <dialog class="hoja hoja-fin" id="dlgFin" aria-labelledby="finTitulo">
     <div class="hoja-cuerpo">
-      <span class="fin-icono" id="finIcono" aria-hidden="true"></span>
-      <h2 id="finTitulo" tabindex="-1" autofocus></h2>
-      <p class="fin-motivo" id="finMotivo"></p>
-      <p class="fin-puntos" id="finPuntos" hidden><span class="fin-mas">+<span id="finCifra">0</span></span> puntos</p>
+      <div class="fin-cab">
+        <h2 id="finTitulo" tabindex="-1" autofocus></h2>
+        <p class="fin-motivo" id="finMotivo"></p>
+      </div>
+      <div class="fin-caras">
+        <figure class="fin-cara"><span class="avatar avatar-yo fin-avatar" id="avatarFinYo"></span><figcaption>Tú</figcaption></figure>
+        <span class="fin-vs" id="finMarcador">vs</span>
+        <figure class="fin-cara"><span class="avatar quim fin-avatar" id="avatarFin" data-cara="neutral"></span><figcaption>Quim</figcaption></figure>
+      </div>
+      <p class="fin-dice" id="finDice"></p>
+      <p class="fin-puntos" id="finPuntos" hidden><span class="fin-cifra" id="finCifra"></span> puntos</p>
       <p class="hoja-nota" id="finNota"></p>
       <div class="hoja-botones">
         <button class="boton" type="button" id="btnVerTablero">Ver tablero</button>
-        <button class="boton boton-principal" type="button" id="btnRevancha">Otra partida</button>
+        <button class="boton boton-verde" type="button" id="btnRevancha">Nueva partida</button>
       </div>
       <a class="fin-volver" href="/games/">Volver a The Cube Games</a>
     </div>
   </dialog>
 
   <script src="/games/comun/puntos.js"></script>
-  <script type="module" src="/games/ajedrez/ajedrez.js"></script>
+  <script type="module" src="/games/ajedrez/ajedrez.js?v=2"></script>
 </body>
 </html>

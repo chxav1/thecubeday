@@ -6,6 +6,7 @@
  *
  * Uso desde cualquier juego:
  *   CubePuntos.add('ajedrez', 'victoria')        → { sumados, total, tope }
+ *   CubePuntos.add('ajedrez', 'derrota')         → resta 5 (sumados = -5; el total nunca baja de 0)
  *   CubePuntos.add('carrera', 'partida', 2300)   → convierte la puntuación del juego en puntos
  *   CubePuntos.total()                           → puntos acumulados
  *   CubePuntos.hoy('carrera')                    → puntos ganados hoy en ese juego
@@ -21,11 +22,11 @@
 
   const REGLAS = {
     ajedrez: {
-      nombre: 'Ajedrez contra la máquina',
+      nombre: 'Ajedrez contra Quim',
       tipos: {
-        victoria: { puntos: 5000, texto: 'Ganar a la máquina' },
-        tablas: { puntos: 800, texto: 'Sacar tablas' },
-        derrota: { puntos: 20, texto: 'Jugar una partida completa (mínimo 10 jugadas)' },
+        victoria: { puntos: 5000, texto: 'Ganar a Quim' },
+        // perder (o abandonar) quita puntos; las tablas no dan ni quitan
+        derrota: { puntos: -5, texto: 'Perder o abandonar' },
       },
       topeDiario: 6000,
     },
@@ -72,6 +73,18 @@
       if (!regla) return { sumados: 0, total: api.total(), tope: false };
       const base = typeof regla.puntos === 'function' ? regla.puntos(valor) : regla.puntos;
       const v = leer();
+      if (base < 0) {
+        // penalización: no cuenta para el tope diario y el total no baja de 0
+        const quitados = Math.min(v.total, Math.round(-base));
+        if (quitados > 0) {
+          v.total -= quitados;
+          v.historial.unshift({ t: Date.now(), juego, tipo, puntos: -quitados });
+          v.historial = v.historial.slice(0, 50);
+          guardar(v);
+          avisar();
+        }
+        return { sumados: -quitados, total: v.total, tope: false };
+      }
       const dia = hoyISO();
       v.dias = v.dias || {};
       // solo se guardan los últimos 14 días de topes

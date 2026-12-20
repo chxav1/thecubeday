@@ -2,10 +2,13 @@
 import { urlsPiezas } from '/games/ajedrez/piezas.js';
 
 const P = window.CubePuntos;
-const fmt = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const fmt = (n) => String(Math.round(Math.abs(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+// con signo: +5.000 / −5 (signo menos tipográfico)
+const conSigno = (n) => (Number(n) < 0 ? '\u2212' : '+') + fmt(n);
 const reducido = matchMedia('(prefers-reduced-motion: reduce)');
 const NOMBRE_JUEGO = { ajedrez: 'Ajedrez', carrera: 'Carrera de arepas' };
-const TIPO = { victoria: 'Victoria', tablas: 'Tablas', derrota: 'Partida completa', partida: 'Partida' };
+// 'tablas' solo para entradas antiguas del historial (ya no da puntos)
+const TIPO = { victoria: 'Victoria', derrota: 'Derrota', partida: 'Partida', tablas: 'Tablas' };
 
 // mini tablero 5x3 con un par de piezas
 {
@@ -22,7 +25,9 @@ const TIPO = { victoria: 'Victoria', tablas: 'Tablas', derrota: 'Partida complet
 }
 
 function textoRegla(t) {
-  if (typeof t.puntos === 'number') return `<li><span>${t.texto}</span><b>${fmt(t.puntos)} pts</b></li>`;
+  if (typeof t.puntos === 'number') {
+    return `<li${t.puntos < 0 ? ' class="resta"' : ''}><span>${t.texto}</span><b>${conSigno(t.puntos)} pts</b></li>`;
+  }
   return `<li><span>${t.texto}</span></li>`;
 }
 
@@ -74,7 +79,7 @@ function pintar() {
     .map((e) => {
       const d = new Date(e.t);
       const cuando = d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-      return `<li><span class="h-juego">${NOMBRE_JUEGO[e.juego] || e.juego}<small>${TIPO[e.tipo] || e.tipo} · ${cuando}</small></span><b>+${fmt(e.puntos)}</b></li>`;
+      return `<li${e.puntos < 0 ? ' class="resta"' : ''}><span class="h-juego">${NOMBRE_JUEGO[e.juego] || e.juego}<small>${TIPO[e.tipo] || e.tipo} · ${cuando}</small></span><b>${conSigno(e.puntos)}</b></li>`;
     })
     .join('');
 }

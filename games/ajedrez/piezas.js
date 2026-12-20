@@ -7,7 +7,8 @@
  *   1) las formas con trazo grueso del color del contorno (solo se ve la mitad exterior),
  *   2) las mismas formas rellenas encima (así no quedan líneas internas entre formas),
  *   3) sombra y detalles recortados a la silueta.
- * El resultado se convierte en data URL una sola vez y se usa como imagen de fondo.
+ * En el tablero se usan como sprite SVG en línea (<use>), siempre vectoriales; en iconos pequeños y
+ * estáticos (capturas, portada) como data URL.
  */
 
 const COLORES = {
@@ -98,7 +99,8 @@ const FORMAS = {
   },
 };
 
-function svgPieza(tipo, color) {
+/** Dentro de una pieza (sin la etiqueta <svg>); `id` hace único el recorte para poder repetirlo en la página. */
+function partesPieza(tipo, color, id) {
   const f = FORMAS[tipo];
   const c = COLORES[color];
   const formas = f.formas.join('');
@@ -108,30 +110,81 @@ function svgPieza(tipo, color) {
   const brillo = f.brillo
     ? `<g fill="${c.brillo}" stroke="${c.brillo}" opacity="${color === 'w' ? 0.9 : 0.55}">${f.brillo}</g>`
     : '';
+  return {
+    defs: `<clipPath id="${id}">${formas}</clipPath>`,
+    cuerpo:
+      `<g fill="${c.borde}" stroke="${c.borde}" stroke-width="3.3" stroke-linejoin="round">${formas}</g>` +
+      `<g fill="${c.cuerpo}">${formas}</g>` +
+      `<g clip-path="url(#${id})">` +
+      `<rect x="0" y="${f.sombraY}" width="45" height="12" fill="${c.sombra}"/>` +
+      (f.extra ? f.extra(c) : '') +
+      brillo +
+      `</g>` +
+      `<g fill="none" stroke="${c.detalle}" stroke-width="1.15" stroke-linecap="round" opacity=".85">${lineas}</g>` +
+      `<g fill="${c.detalle}">${puntos}</g>` +
+      corte,
+  };
+}
+
+function svgPieza(tipo, color) {
+  const { defs, cuerpo } = partesPieza(tipo, color, 's');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><defs>${defs}</defs>${cuerpo}</svg>`;
+}
+
+const CODIGOS = ['w', 'b'].flatMap((c) => Object.keys(FORMAS).map((t) => c + t));
+
+/** Devuelve { wp: 'data:image/svg+xml,...', bk: ... } con las 12 piezas (para iconos pequeños y estáticos). */
+export function urlsPiezas() {
+  const out = {};
+  for (const code of CODIGOS) out[code] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgPieza(code[1], code[0]));
+  return out;
+}
+
+/**
+ * Sprite SVG en línea con las 12 piezas como <symbol id="pz-wk">...
+ * El tablero las pinta con <svg><use href="#pz-wk"/></svg>: son vectores que el navegador dibuja
+ * a la resolución real de la pantalla (nítidas a cualquier tamaño, zoom y devicePixelRatio),
+ * en vez de un mapa de bits reescalado.
+ */
+export function spritePiezas() {
+  let defs = '';
+  let simbolos = '';
+  for (const code of CODIGOS) {
+    const { defs: d, cuerpo } = partesPieza(code[1], code[0], `pzc-${code}`);
+    defs += d;
+    simbolos += `<symbol id="pz-${code}" viewBox="0 0 45 45">${cuerpo}</symbol>`;
+  }
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">` +
-    `<defs><clipPath id="s">${formas}</clipPath></defs>` +
-    `<g fill="${c.borde}" stroke="${c.borde}" stroke-width="3.3" stroke-linejoin="round">${formas}</g>` +
-    `<g fill="${c.cuerpo}">${formas}</g>` +
-    `<g clip-path="url(#s)">` +
-    `<rect x="0" y="${f.sombraY}" width="45" height="12" fill="${c.sombra}"/>` +
-    (f.extra ? f.extra(c) : '') +
-    brillo +
-    `</g>` +
-    `<g fill="none" stroke="${c.detalle}" stroke-width="1.15" stroke-linecap="round" opacity=".85">${lineas}</g>` +
-    `<g fill="${c.detalle}">${puntos}</g>` +
-    corte +
-    `</svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" ` +
+    `style="position:absolute;width:0;height:0;overflow:hidden"><defs>${defs}</defs>${simbolos}</svg>`
   );
 }
 
-/** Devuelve { wp: 'data:image/svg+xml,...', bk: ... } con las 12 piezas. */
-export function urlsPiezas() {
+/** <svg> que usa el símbolo de una pieza. */
+export const svgUso = (code, clase = '') =>
+  `<svg class="lienzo ${clase}" viewBox="0 0 45 45" aria-hidden="true" focusable="false"><use href="#pz-${code}"/></svg>`;
+
+/**
+ * Figuritas para la lista de jugadas, como máscaras (se colorean con currentColor desde CSS):
+ * hueca = jugadas de blancas, maciza = jugadas de negras (como en las anotaciones impresas).
+ */
+export function mascarasFigurinas() {
   const out = {};
-  for (const color of ['w', 'b']) {
-    for (const tipo of Object.keys(FORMAS)) {
-      out[color + tipo] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgPieza(tipo, color));
-    }
+  for (const tipo of ['k', 'q', 'r', 'b', 'n', 'p']) {
+    const f = FORMAS[tipo];
+    const formas = f.formas.join('');
+    const lineas = (f.lineas || []).map((d) => `<path d="${d}"/>`).join('');
+    const maciza =
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 1 41 41"><g fill="#fff" stroke="#fff" stroke-width="2.4" stroke-linejoin="round">${formas}</g></svg>`;
+    const hueca =
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 1 41 41"><defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="45" height="45">` +
+      `<g fill="#fff" stroke="#fff" stroke-width="6.4" stroke-linejoin="round">${formas}</g>` +
+      `<g fill="#000">${formas}</g>` +
+      `<g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round">${lineas}</g>` +
+      `</mask></defs><rect width="45" height="45" fill="#fff" mask="url(#m)"/></svg>`;
+    const url = (s) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+    out['w' + tipo] = url(hueca);
+    out['b' + tipo] = url(maciza);
   }
   return out;
 }
