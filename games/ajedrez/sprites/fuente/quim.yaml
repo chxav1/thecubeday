@@ -1,0 +1,473 @@
+spritekiln: 1
+# yaml-language-server: $schema=https://raw.githubusercontent.com/LucasJRamos/spritekiln/main/spritekiln/data/spec.schema.json
+name: quim
+kind: character
+view: side                      # the project's view; this asset is a front portrait: one direction, s
+directions: [s]
+mirror: false
+size: 128
+palette: "props"
+camera: {scale: 0.0085, center: [0, 1.012, 0], pitch: 4}
+shadow: null
+
+brief:
+  summary: >
+    Quim, owner of The Cube (Venezuelan restaurant in Tarragona): a cheerful young guy, a friendly caricature
+    shown as a front head-and-shoulders portrait, the avatar of the chess opponent. Laughs a lot, eats arepas.
+  reference: splash.png (front, s; head tilted, winking while biting a golden arepa)
+  proportions: "bust only: big chibi head (about 60% of the frame) over narrow shoulders in a black t-shirt"
+  head: >
+    oval face with a soft jaw and a short round chin, small nose, round ears, dark wavy hair showing under the
+    hat at the temples and over the ears, a thin dark moustache, expressive brows; detailed face: eyes with
+    whites and dark irises, brows, nose hint, mouth (changes with the expression)
+  must_keep: [beige ribbed bucket hat, dark wavy hair at the sides, thin moustache, small silver earring (his right ear), black t-shirt, golden arepa (eating)]
+  simplify: [the hat's corduroy ribs become a few stripes, hands are mitts, no neck chain]
+  palette_notes: [warm light skin, beige corduroy, near-black hair and shirt, golden arepa with white cheese and green avocado]
+  decisions: >
+    Front view only (directions [s]); camera pitch 4 shows a sliver of the hat's top. Expressions are channels
+    (eyes, brows, mouth, hands) switched per clip; the face parts are emissive so 1-2 px lines stay crisp.
+
+ramps:
+  skin:    ["#2a1a14", "#9a5e46", "#c98d6c", "#e6b08c", "#f5cca8", "#fde3c8"]
+  hair:    ["#120b09", "#1d1310", "#2b1d17", "#3d2a20", "#52392a"]
+  hat:     ["#2a1a14", "#7d6540", "#a88d5c", "#c6ab76", "#dcc595", "#ecdcb3"]
+  hatrib:  ["#2a1a14", "#5e4b2e", "#806842", "#9a8152", "#ad9461"]
+  shirt:   ["#08080a", "#151518", "#202024", "#2c2c32", "#3a3a42"]
+  arepa:   ["#2a1a14", "#9a5a12", "#c98318", "#eaa52a", "#fbc84a", "#ffe08a"]
+  toast:   ["#2a1a14", "#6e3a10", "#8f4c14", "#a85e1a", "#b86c22"]
+  cheese:  ["#2a1a14", "#c9c0ae", "#e6dfcf", "#f7f2e6", "#ffffff"]
+  avocado: ["#2a1a14", "#3e6b2a", "#5e9440", "#86b85a", "#a9d47a"]
+  ink:     ["#1a0e0b", "#2a1812", "#3a2418"]
+  white:   ["#2a1a14", "#e9e2da", "#fbf8f4", "#ffffff"]
+  mouth:   ["#3a0f0b", "#5a1a14", "#7a2a20", "#933a2c"]
+  tongue:  ["#2a1a14", "#b8382f", "#e0625a", "#f48a80"]
+  blush:   ["#2a1a14", "#e07a6a", "#ef9a88", "#f8b6a6"]
+  silver:  ["#2a1a14", "#8c8c94", "#c4c4cc", "#ececf2", "#ffffff"]
+
+materials:
+  skin:    {ramp: skin, finish: soft, gamma: 0.62}
+  hair:    {ramp: hair, finish: matte}
+  hat:     {ramp: hat, finish: matte}
+  hatrib:  {ramp: hatrib, finish: matte}
+  shirt:   {ramp: shirt, finish: matte}
+  arepa:   {ramp: arepa, finish: soft}
+  toast:   {ramp: toast, finish: matte}
+  cheese:  {ramp: cheese, finish: soft}
+  avocado: {ramp: avocado, finish: soft}
+  silver:  {ramp: silver, finish: metal}
+  # the face's small features are flat (emissive) colours: lines of 1-2 px stay crisp and never shade away
+  ink:     {ramp: ink, emissive: true, band: 0, outline: false}
+  white:   {ramp: white, emissive: true, band: 2, outline: false}
+  shine:   {ramp: white, emissive: true, band: 3, outline: false}
+  brow:    {ramp: hair, emissive: true, band: 1, outline: false}
+  mouth:   {ramp: mouth, emissive: true, band: 0, outline: false}
+  tongue:  {ramp: tongue, emissive: true, band: 2, outline: false}
+  teeth:   {ramp: white, emissive: true, band: 2, outline: false}
+  blush:   {ramp: blush, emissive: true, band: 1, outline: false}
+
+channels:
+  root: [0, 0, 0]
+  bob: 0
+  lean: 0
+  twist: 0
+  roll: 0
+  head_pitch: 0
+  head_yaw: 0
+  head_roll: 0
+  ojo_i: 0          # eye on screen right (his left, +x): 0 open, 1 closed happy (arc up), 2 closed (blink / wink line)
+  ojo_d: 0          # eye on screen left (his right, -x), same values
+  abrir: 1          # eye opening (1 normal, 1.3 wide, 0.75 squint)
+  mirar: [0, 0]     # iris offset (head units)
+  ceja_i: 0         # brow lift (head units, + up)
+  ceja_d: 0
+  ceja_ang: 0       # brow slant: + inner ends down (annoyed), - inner ends up (worried, surprised)
+  boca: 0           # 0 smile, 1 laugh (open), 2 'o', 3 flat, 4 smirk, 5 chewing
+  mejillas: 0       # 1: blush on the cheeks
+  arepa: 0          # 1: the arepa in his hands at the mouth
+  mordisco: 0       # the arepa going up to the mouth and back (world units)
+  hand_L: [0.3, -0.25, 0.04]   # hands hang below the bust cut unless a clip raises them
+
+bones:
+  torso_rot: {parent: root, pos: "[0, 0.55 + bob, 0]", rot: "[lean, twist, roll]"}
+  headbase:  {parent: torso_rot, pos: [0, 0.31, 0.02], rot: "[lean*0.3, twist*0.5, roll]"}
+  head:      {parent: headbase, rot: "[head_pitch, head_yaw, head_roll]", scale: 1.62}
+  shoulder_L: {parent: torso_rot, pos: [0.25, 0.13, -0.01]}
+  arepabase: {parent: torso_rot, pos: "[0, 0.375 + mordisco, 0.27]"}
+
+use:
+  - {kit: head, as: head, at: head, with: {width: 1.04, jaw: 0.3, chin: 0.35, nose: 0.9, ears: 1}}
+
+ik:
+  arm_L: {start: shoulder_L, space: torso_rot, target: hand_L, lengths: [0.24, 0.23],
+          pole: [0.6, -0.6, -0.4], pole_space: torso_rot, up: [0, 0, 1], joint: elbow_L, end: wrist_L}
+
+parts:
+  # ---------------------------------------------------------------- body: black t-shirt and neck
+  torso:
+    material: shirt
+    space: torso_rot
+    blend: 0.08
+    prims:
+      - ellipsoid: {c: [0, 0.06, -0.02], r: [0.3, 0.17, 0.17]}
+      - ellipsoid: {c: [0, -0.16, -0.02], r: [0.27, 0.2, 0.16]}
+    cut:
+      - plane: {n: [0, -1, 0], at: 0.045}   # the bust ends a few px above the frame bottom
+  collar:
+    material: shirt
+    space: torso_rot
+    prims:
+      - torus: {c: [0, 0.205, 0.0], R: 0.075, r: 0.016, rot: [0.25, 0, 0]}
+  neck:
+    material: skin
+    space: torso_rot
+    prims:
+      - cone: {a: [0, 0.17, 0.0], b: [0, 0.34, 0.02], r: [0.072, 0.066]}
+  arm_L:
+    material: shirt
+    blend: 0.03
+    prims:
+      - sphere: {c: "@shoulder_L", r: 0.085}
+      - cone: {a: "@shoulder_L", b: {between: ["@shoulder_L", "@elbow_L"], t: 0.6}, r: [0.08, 0.07]}
+    cut:
+      - plane: {n: [0, -1, 0], at: -0.505}
+  forearm_L:
+    material: skin
+    blend: 0.02
+    prims:
+      - cone: {a: {between: ["@shoulder_L", "@elbow_L"], t: 0.55}, b: "@elbow_L", r: [0.052, 0.05]}
+      - cone: {a: "@elbow_L", b: "@wrist_L", r: [0.05, 0.045]}
+    cut:
+      - plane: {n: [0, -1, 0], at: -0.505}
+  hand_L:
+    material: skin
+    space: wrist_L
+    floating: true   # below the bust cut it is hidden; it only shows when a clip raises it
+    blend: 0.02
+    prims:
+      - ellipsoid: {c: [0, 0, 0.045], r: [0.052, 0.06, 0.05]}
+      - cone: {a: [0.03, 0.02, 0.06], b: [0.045, 0.05, 0.09], r: [0.02, 0.016]}   # thumb
+
+  # ---------------------------------------------------------------- hair: dark, wavy, out under the hat
+  rizo_L:          # a wavy lock over the temple and the top of the ear
+    material: hair
+    space: head
+    blend: 0.012
+    prims:
+      - tube: {pts: [[0.11, 0.25, -0.02], [0.165, 0.2, 0.02], [0.125, 0.15, 0.04], [0.16, 0.1, 0.03]], r: [0.04, 0.016]}
+      - tube: {pts: [[0.12, 0.25, -0.08], [0.175, 0.19, -0.05], [0.14, 0.13, -0.05], [0.165, 0.08, -0.06]], r: [0.042, 0.016]}
+  flequillo:       # a few strands peeking under the brim over the forehead
+    material: hair
+    space: head
+    blend: 0.01
+    prims:
+      - tube: {pts: [[-0.08, 0.255, 0.08], [-0.05, 0.215, 0.12], [-0.075, 0.2, 0.125]], r: [0.026, 0.01]}
+      - tube: {pts: [[0.02, 0.26, 0.09], [0.05, 0.225, 0.125], [0.03, 0.205, 0.13]], r: [0.024, 0.009]}
+      - tube: {pts: [[0.1, 0.25, 0.06], [0.115, 0.215, 0.09], [0.098, 0.2, 0.1]], r: [0.022, 0.009]}
+
+  # ---------------------------------------------------------------- the beige corduroy bucket hat
+  sombrero:
+    material: hat
+    space: head
+    blend: 0.015
+    prims:
+      - revolve: {c: [0, 0.235, -0.015], rot: [-0.12, 0, 0],
+                  profile: {polygon: [[-0.158, 0], [0.158, 0], [0.152, 0.07], [0.125, 0.13], [0.06, 0.15], [-0.06, 0.15],
+                                      [-0.125, 0.13], [-0.152, 0.07]], round: 0.012}}
+    paint:
+      - material: hatrib
+        stripes: {axis: x, period: 0.034, width: 0.011}
+  ala:             # the drooping brim (a ring turned around the crown)
+    material: hat
+    space: head
+    prims:
+      - revolve: {c: [0, 0.245, -0.015], rot: [-0.12, 0, 0], offset: 0.14,
+                  profile: {polygon: [[0, 0.012], [0.1, -0.05], [0.1, -0.07], [0, -0.012]], round: 0.006}}
+    paint:
+      - material: hatrib
+        stripes: {axis: x, period: 0.04, width: 0.012}
+
+  # ---------------------------------------------------------------- earring (his right ear: screen left)
+  pendiente:
+    material: silver
+    space: head
+    priority: 2
+    min_cover: 1
+    prims:
+      - torus: {c: [-0.14, 0.06, -0.02], R: 0.0125, r: 0.0036, rot: [1.5708, 0, 0]}
+
+  # ---------------------------------------------------------------- eyes (screen right = i, screen left = d)
+  blanco_i:
+    material: white
+    space: head
+    when: "ojo_i < 0.5"
+    prims:
+      - ellipsoid: {c: [0.048, 0.135, 0.115], r: "[0.027, 0.02*abrir, 0.014]"}
+  iris_i:
+    material: ink
+    space: head
+    when: "ojo_i < 0.5"
+    priority: 3
+    prims:
+      - ellipsoid: {c: "[0.05 + mirar[0], 0.133 + mirar[1], 0.127]", r: "[0.0135, min(0.016, 0.018*abrir), 0.006]"}
+  brillo_i:
+    material: shine
+    space: head
+    when: "ojo_i < 0.5"
+    priority: 4
+    min_cover: 1
+    prims:
+      - sphere: {c: "[0.055 + mirar[0], 0.139 + mirar[1], 0.133]", r: 0.0045}
+  blanco_d:
+    material: white
+    space: head
+    when: "ojo_d < 0.5"
+    prims:
+      - ellipsoid: {c: [-0.048, 0.135, 0.115], r: "[0.027, 0.02*abrir, 0.014]"}
+  iris_d:
+    material: ink
+    space: head
+    when: "ojo_d < 0.5"
+    priority: 3
+    prims:
+      - ellipsoid: {c: "[-0.046 + mirar[0], 0.133 + mirar[1], 0.127]", r: "[0.0135, min(0.016, 0.018*abrir), 0.006]"}
+  brillo_d:
+    material: shine
+    space: head
+    when: "ojo_d < 0.5"
+    priority: 4
+    min_cover: 1
+    prims:
+      - sphere: {c: "[-0.041 + mirar[0], 0.139 + mirar[1], 0.133]", r: 0.0045}
+  feliz_i:         # closed, smiling eye: an arc bowed up
+    material: ink
+    space: head
+    when: "abs(ojo_i - 1) < 0.5"
+    priority: 3
+    prims:
+      - tube: {pts: [[0.025, 0.126, 0.118], [0.048, 0.152, 0.13], [0.071, 0.126, 0.118]], r: 0.0065}
+  feliz_d:
+    material: ink
+    space: head
+    when: "abs(ojo_d - 1) < 0.5"
+    priority: 3
+    prims:
+      - tube: {pts: [[-0.025, 0.126, 0.118], [-0.048, 0.152, 0.13], [-0.071, 0.126, 0.118]], r: 0.0065}
+  cerrado_i:       # closed eye (blink, wink): a lid line bowed down
+    material: ink
+    space: head
+    when: "ojo_i > 1.5"
+    priority: 3
+    prims:
+      - tube: {pts: [[0.024, 0.138, 0.118], [0.048, 0.124, 0.13], [0.072, 0.138, 0.118]], r: 0.0065}
+  cerrado_d:
+    material: ink
+    space: head
+    when: "ojo_d > 1.5"
+    priority: 3
+    prims:
+      - tube: {pts: [[-0.024, 0.138, 0.118], [-0.048, 0.124, 0.13], [-0.072, 0.138, 0.118]], r: 0.0065}
+
+  # ---------------------------------------------------------------- brows
+  ceja_i:
+    material: brow
+    space: head
+    priority: 3
+    prims:
+      - extrude: {c: "[0.05, 0.172 + ceja_i, 0.118]", rot: "[0, 0.35, -0.12 + ceja_ang]", depth: 0.02,
+                  profile: {rect: [0.03, 0.0075], round: 0.006}}
+  ceja_d:
+    material: brow
+    space: head
+    priority: 3
+    prims:
+      - extrude: {c: "[-0.05, 0.172 + ceja_d, 0.118]", rot: "[0, -0.35, 0.12 - ceja_ang]", depth: 0.02,
+                  profile: {rect: [0.03, 0.0075], round: 0.006}}
+
+  # ---------------------------------------------------------------- moustache and mouth
+  bigote:
+    material: brow
+    space: head
+    priority: 3
+    prims:
+      - tube: {pts: [[-0.042, 0.064, 0.112], [-0.02, 0.077, 0.128], [-0.002, 0.073, 0.132]], r: [0.0045, 0.0072]}
+      - tube: {pts: [[0.042, 0.064, 0.112], [0.02, 0.077, 0.128], [0.002, 0.073, 0.132]], r: [0.0045, 0.0072]}
+  sonrisa:         # boca 0: a warm smile
+    material: mouth
+    space: head
+    when: "boca < 0.5"
+    priority: 3
+    prims:
+      - tube: {pts: [[-0.039, 0.056, 0.118], [0, 0.022, 0.136], [0.039, 0.056, 0.118]], r: 0.0045}
+  risa:            # boca 1: laughing, open
+    material: mouth
+    space: head
+    when: "abs(boca - 1) < 0.5"
+    priority: 3
+    prims:
+      - extrude: {c: [0, 0.042, 0.122], depth: 0.02,
+                  profile: {bezier: [[-0.045, 0.012], [0, 0.016], [0.045, 0.012], [0.035, -0.045], [0, -0.04], [-0.035, -0.045]]}}
+    paint:
+      - material: teeth
+        prims: [{box: {c: [0, 0.05, 0.13], half: [0.05, 0.0075, 0.05]}}]
+      - material: tongue
+        prims: [{ellipsoid: {c: [0, 0.012, 0.13], r: [0.022, 0.014, 0.05]}}]
+  boca_o:          # boca 2: surprised 'o'
+    material: mouth
+    space: head
+    when: "abs(boca - 2) < 0.5"
+    priority: 3
+    prims:
+      - extrude: {c: [0, 0.036, 0.124], depth: 0.02, profile: {circle: 0.019}}
+  boca_plana:      # boca 3: flat, a little down at the ends (annoyed, thinking)
+    material: mouth
+    space: head
+    when: "abs(boca - 3) < 0.5"
+    priority: 3
+    prims:
+      - tube: {pts: [[-0.03, 0.038, 0.122], [0, 0.046, 0.132], [0.03, 0.038, 0.122]], r: 0.0065}
+  boca_picara:     # boca 4: smirk, up on one side
+    material: mouth
+    space: head
+    when: "abs(boca - 4) < 0.5"
+    priority: 3
+    prims:
+      - tube: {pts: [[-0.034, 0.05, 0.12], [-0.005, 0.034, 0.133], [0.04, 0.062, 0.118]], r: 0.0065}
+  boca_masca:      # boca 5: chewing, lips pressed
+    material: mouth
+    space: head
+    when: "abs(boca - 5) < 0.5"
+    priority: 3
+    prims:
+      - tube: {pts: [[-0.022, 0.044, 0.124], [0, 0.04, 0.133], [0.022, 0.044, 0.124]], r: 0.007}
+  rubor:
+    material: blush
+    space: head
+    when: "mejillas > 0.5"
+    priority: 2
+    prims:
+      - ellipsoid: {c: [0.082, 0.085, 0.1], r: [0.022, 0.011, 0.02]}
+      - ellipsoid: {c: [-0.082, 0.085, 0.1], r: [0.022, 0.011, 0.02]}
+
+  # ---------------------------------------------------------------- the arepa (stuffed, held at the mouth)
+  arepa:
+    material: arepa
+    space: arepabase
+    when: "arepa > 0.5"
+    blend: 0.01
+    prims:
+      - cylinder: {a: [0, 0.02, 0], b: [0, 0.06, 0], r: 0.15, round: 0.018}
+      - cylinder: {a: [0, -0.06, 0], b: [0, -0.02, 0], r: 0.15, round: 0.018}
+    paint:
+      - material: toast
+        spots: {scale: 0.05, density: 0.18, seed: 7}
+  relleno:
+    material: cheese
+    space: arepabase
+    when: "arepa > 0.5"
+    prims:
+      - cylinder: {a: [0, -0.024, 0], b: [0, 0.024, 0], r: 0.145, round: 0.01}
+    paint:
+      - material: avocado
+        stripes: {axis: y, at: [-0.008], width: 0.016}
+
+animations:
+  idle:            # breathing, a glance and a blink
+    frames: 8
+    ms: [170, 170, 170, 170, 170, 90, 170, 170]
+    channels:
+      bob: "0.009*sin(p)"
+      head_roll: "0.02*sin(p - 0.6)"
+      mirar: "[0.004*(f >= 2)*(f <= 4), 0]"
+      ojo_i: "2*(f == 5)"
+      ojo_d: "2*(f == 5)"
+  pensando:        # eyes up, one brow up, fingers on the chin
+    frames: 8
+    ms: 180
+    channels:
+      bob: "0.006*sin(p)"
+      head_pitch: -0.06
+      head_roll: 0.07
+      mirar: [0.011, 0.011]
+      ceja_i: 0.013
+      ceja_d: -0.004
+      boca: 3
+      hand_R: "[0.06, 0.315 + 0.012*sin(2*p), 0.21]"
+      ojo_i: "2*(f == 6)"
+      ojo_d: "2*(f == 6)"
+  riendo:          # he laughs a lot: eyes shut, mouth open, shoulders bouncing
+    frames: 6
+    ms: 85
+    channels:
+      bob: "0.012*sin(p)"
+      lean: -0.04
+      head_pitch: "-0.07 + 0.05*sin(p - 0.5)"
+      head_roll: "0.03*sin(p)"
+      boca: 1
+      ojo_i: 1
+      ojo_d: 1
+      mejillas: 1
+      ceja_i: 0.008
+      ceja_d: 0.008
+  sorprendido:     # wide eyes, brows up, 'o' mouth, a little start back
+    frames: 4
+    ms: 130
+    channels:
+      bob: "0.012 + 0.009*sin(p)"
+      lean: -0.05
+      head_pitch: -0.04
+      abrir: 1.35
+      ceja_i: 0.02
+      ceja_d: 0.02
+      ceja_ang: -0.25
+      boca: 2
+  molesto:         # brows down and in, squint, flat mouth, shaking the head
+    frames: 6
+    ms: 130
+    channels:
+      head_yaw: "0.16*sin(p)"
+      bob: "0.009*sin(2*p)"
+      abrir: 0.75
+      ceja_i: -0.008
+      ceja_d: -0.008
+      ceja_ang: 0.32
+      boca: 3
+  comiendo:        # biting his golden arepa, winking (like his photo)
+    frames: 8
+    ms: 140
+    channels:
+      arepa: 1
+      mordisco: "0.012*sin(p)"
+      hand_L: "[0.16, 0.345 + 0.012*sin(p), 0.27]"
+      hand_R: "[0.16, 0.345 + 0.012*sin(p), 0.27]"
+      head_roll: -0.07
+      head_pitch: "0.03*sin(p + 0.6)"
+      ojo_d: 2
+      abrir: 0.85
+      mejillas: 1
+      boca: 5
+      ceja_i: 0.01
+  celebra:         # fists up, laughing
+    frames: 6
+    ms: 100
+    channels:
+      bob: "0.016*abs(sin(p))"
+      hand_L: "[0.43, 0.5 + 0.03*sin(p), 0.08]"
+      hand_R: "[0.43, 0.5 + 0.03*sin(p + 0.8), 0.08]"
+      head_pitch: -0.05
+      boca: 1
+      ojo_i: 1
+      ojo_d: 1
+      mejillas: 1
+      ceja_i: 0.01
+      ceja_d: 0.01
+  guino:           # the smug wink
+    frames: 6
+    ms: 160
+    channels:
+      bob: "0.01*sin(p)"
+      head_roll: "-0.07 + 0.02*sin(p)"
+      ojo_d: 2
+      boca: 4
+      ceja_i: 0.012
+      ceja_d: -0.005
+      mejillas: 1

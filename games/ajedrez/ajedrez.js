@@ -7,7 +7,8 @@
  * - Tablero propio: clic o arrastre (pointer events, vale para táctil), piezas SVG vectoriales en línea,
  *   animaciones con transform, premovidas en cola, flechas y marcas con el botón derecho, coronación con
  *   selector, revisión de jugadas, partida guardada en localStorage (al recargar se sigue).
- * - Quim comenta la partida (quim.js) y su evaluación del motor clasifica tus jugadas.
+ * - Quim (sprite animado de SpriteKiln, quim.js) comenta casi cada jugada (comentarios.js); su evaluación
+ *   del motor clasifica tus jugadas (error, imprecisión, jugadón).
  * - Puntos con window.CubePuntos (games/comun/puntos.js): ganar suma, perder o abandonar resta 5,
  *   tablas no cambian nada. No se puede empezar otra partida con una en marcha: solo abandonando.
  *
@@ -17,18 +18,18 @@
 import { Chess } from './lib/chess.js';
 import { urlsPiezas, spritePiezas, svgUso, mascarasFigurinas } from './piezas.js';
 import { sonido } from './sonido.js';
-import { avatarQuim, avatarJugador, banderaVenezuela, Bolsa } from './quim.js';
+import { SpriteQuim, banderaVenezuela } from './quim.js';
+import { Bolsa, reaccionATu, reaccionDeQuim } from './comentarios.js';
 
 const $ = (s) => document.querySelector(s);
 const CLAVE_PARTIDA = 'cube_ajedrez_partida_v1';
-const CLAVE_TEMA = 'cube_ajedrez_tema_v2';
+const CLAVE_TEMA = 'cube_ajedrez_tema_v3';
 const MOTOR_URL = '/games/ajedrez/engine/stockfish-19-lite-single.js';
 const COLUMNAS = 'abcdefgh';
 const NOMBRE = { p: 'peón', n: 'caballo', b: 'alfil', r: 'torre', q: 'dama', k: 'rey' };
 const VALOR = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const INICIALES = { p: 8, n: 2, b: 2, r: 2, q: 1 };
 const reducido = matchMedia('(prefers-reduced-motion: reduce)');
-const escritorio = matchMedia('(min-width: 900px)');
 const durAnim = () => (reducido.matches ? 0 : 160);
 // separador de miles siempre (es-ES no lo pone en números de 4 cifras)
 const fmt = (n) => String(Math.round(Math.abs(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -88,7 +89,6 @@ const el = {
   vacio: $('#jugadasVacio'),
   capRival: $('#capRival'),
   capYo: $('#capYo'),
-  estadoRival: $('#estadoRival'),
   estadoYo: $('#estadoYo'),
   misPuntos: $('#misPuntos'),
   panelHoy: $('#panelHoy'),
@@ -96,7 +96,6 @@ const el = {
   anuncio: $('#anuncio'),
   abandonar: $('#btnAbandonar'),
   nueva: $('#btnNueva'),
-  globoZona: $('#globoZona'),
   globo: $('#globo'),
   globoTexto: $('#globoTexto'),
 };
@@ -108,22 +107,25 @@ const rivalDe = (c) => (c === 'w' ? 'b' : 'w');
 function medir() {
   const w = document.documentElement.clientWidth;
   const h = window.innerHeight;
+  const dpr = window.devicePixelRatio || 1;
+  const quimReal = (quiero) => (128 * Math.max(1, Math.round((quiero * dpr) / 128))) / dpr; // como SpriteQuim
   let t;
-  let panel = 400;
   if (w >= 900) {
-    panel = w >= 1300 ? 420 : w >= 1100 ? 380 : 330;
-    const libreW = w - panel - 16 - 48;
-    const libreH = h - 48 - 104 - 8 - 36; // barra, dos jugadores, márgenes, pie
+    const libreW = w - 360 - 26 - 48;
+    const libreH = h - 55 - (quimReal(128) + 16) - 56 - 30; // barra, Quim, tu barra, márgenes
     t = Math.floor(Math.min(libreW, libreH, 1000) / 8) * 8; // casillas de píxeles enteros
   } else {
-    const libreH = h - 48 - 104 - 62 - 36 - 64; // barra, jugadores, globo, jugadas, mandos
+    const libreH = h - 55 - (quimReal(92) + 16) - 58 - 150; // barra, Quim, tu barra, jugadas y botones
     t = Math.min(w, Math.max(libreH, Math.min(w, 300)));
     t = t >= w ? w : Math.floor(t / 8) * 8;
   }
   t = Math.max(200, t);
-  const r = document.documentElement.style;
-  r.setProperty('--tam', t + 'px');
-  r.setProperty('--panel-ancho', panel + 'px');
+  document.documentElement.style.setProperty('--tam', t + 'px');
+  // en escritorio el panel mide lo mismo que la columna del tablero
+  requestAnimationFrame(() => {
+    const z = document.querySelector('.zona');
+    if (z) document.documentElement.style.setProperty('--alto-zona', Math.round(z.getBoundingClientRect().height) + 'px');
+  });
 }
 medir();
 addEventListener('resize', medir);
@@ -551,15 +553,11 @@ function pintarLista() {
 function pintarEstado() {
   const jugando = S.estado === 'jugando';
   const turnoQuim = jugando && S.juego.turn() !== S.jugador;
-  let rival = '';
-  if (!motorListo && !motorError && S.estado !== 'fin') rival = '<span class="chip">Preparando</span>';
-  else if (turnoQuim) rival = '<span class="chip chip-pensando">Pensando</span>';
-  el.estadoRival.innerHTML = rival;
   let yo = '';
   if (jugando) {
-    if (!enVivo()) yo = '<span class="chip">Revisando</span>';
-    else if (!turnoQuim) yo = '<span class="chip chip-activo">Te toca</span>';
-    else if (S.premoves.length) yo = `<span class="chip">${S.premoves.length} premovida${S.premoves.length > 1 ? 's' : ''}</span>`;
+    if (!enVivo()) yo = '<span class="revisando">Revisando</span>';
+    else if (!turnoQuim) yo = '<span class="turno">Te toca</span>';
+    else if (S.premoves.length) yo = `<span class="premovidas">${S.premoves.length} premovida${S.premoves.length > 1 ? 's' : ''}</span>`;
   }
   el.estadoYo.innerHTML = yo;
   el.app.dataset.estado = S.estado;
@@ -586,17 +584,16 @@ function pintarPuntos() {
   if (!P) return;
   el.misPuntos.textContent = `${fmt(P.total())} pts`;
   const tope = P.REGLAS.ajedrez.topeDiario;
-  el.panelHoy.textContent = S.prueba ? 'Modo prueba: esta partida no suma ni resta puntos' : `Hoy has ganado ${fmt(P.hoy('ajedrez'))} de ${fmt(tope)} pts posibles`;
+  el.panelHoy.textContent = S.prueba ? 'Modo prueba: sin puntos' : `Hoy ${fmt(P.hoy('ajedrez'))} / ${fmt(tope)} pts`;
 }
 
 function pintarReglas() {
   const P = window.CubePuntos;
   if (!P) return;
   const t = P.REGLAS.ajedrez.tipos;
-  const fila = (txt, n) => `<div><dt>${txt}</dt><dd class="${n < 0 ? 'negativo' : ''}">${conSigno(n)}</dd></div>`;
   $('#reglas').innerHTML =
-    fila('Ganar', t.victoria.puntos) +
-    fila('Perder o abandonar', t.derrota.puntos) +
+    `<div><dt>Ganar</dt><dd class="mas">${conSigno(t.victoria.puntos)}</dd></div>` +
+    `<div><dt>Perder o abandonar</dt><dd class="menos">${conSigno(t.derrota.puntos)}</dd></div>` +
     `<div><dt>Tablas</dt><dd>0</dd></div>`;
   $('#notaReglas').textContent =
     `Ganar: ${conSigno(t.victoria.puntos)} puntos. Perder o abandonar: ${conSigno(t.derrota.puntos)}. Tablas: 0. ` +
@@ -1126,6 +1123,7 @@ async function pedirMotor() {
   S.pensando = true;
   pararEspera();
   if (!Q.tCara) ponerCara('pensando');
+  else Q.trasCara = 'pensando';
   pintarEstado();
   const t0 = performance.now();
   let res = null;
@@ -1148,7 +1146,6 @@ async function pedirMotor() {
   const mvTu = S.movs[S.movs.length - 1] || null;
   const mv = jugar({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }, { animar: true, motor: true });
   if (mv && S.estado === 'jugando') comentarJugada(mvTu && mvTu.color === S.jugador ? mvTu : null, mv, clasif);
-  else if (Q.cara === 'pensando') ponerCara('neutral');
 }
 
 /** Compara la evaluación de Quim antes y después de tu jugada (lo que tú ganas, él lo pierde). */
@@ -1179,43 +1176,49 @@ $('#btnReintentar').addEventListener('click', () => location.reload());
 
 // ---------------------------------------------------------------- Quim comenta
 const bolsa = new Bolsa();
-const Q = { ultimoPly: -99, cara: 'neutral', tCara: null, tEspera: null };
-const avataresQuim = () => document.querySelectorAll('.quim[data-cara]:not(#avatarNueva):not(#avatarFin)');
+const Q = { cara: 'neutral', tCara: null, trasCara: null, tEspera: null, tGlobo: null };
+const spriteRival = new SpriteQuim($('#avatarRival'), 'barra');
+const spriteNueva = new SpriteQuim($('#avatarNueva'), 'nueva');
+const spriteFin = new SpriteQuim($('#avatarFin'), 'fin');
+spriteNueva.poner('guino');
 
+/** Cara (animación) de Quim; con `ms` vuelve luego a su cara de reposo (pensando si piensa). */
 function ponerCara(cara, ms = 0) {
   clearTimeout(Q.tCara);
   Q.tCara = null;
-  if (cara !== Q.cara) {
-    Q.cara = cara;
-    for (const a of avataresQuim()) {
-      a.dataset.cara = cara;
-      if (!reducido.matches) {
-        const s = a.querySelector('svg');
-        if (s && s.animate) s.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
-      }
-    }
+  Q.trasCara = null;
+  Q.cara = cara;
+  spriteRival.poner(cara);
+  if (ms) {
+    Q.tCara = setTimeout(() => {
+      Q.tCara = null;
+      ponerCara(Q.trasCara || (S.pensando ? 'pensando' : 'neutral'));
+    }, ms);
   }
-  if (ms) Q.tCara = setTimeout(() => { Q.tCara = null; ponerCara(S.pensando ? 'pensando' : 'neutral'); }, ms);
 }
 
-function mostrarComentario(texto, cara, ms = 7000) {
+/** Enseña el bocadillo con un texto; sin texto lo esconde del todo. `fijo`: no se esconde solo. */
+function mostrarGlobo(texto, { fijo = false } = {}) {
+  clearTimeout(Q.tGlobo);
+  if (!texto) { el.globo.hidden = true; el.globoTexto.textContent = ''; return; }
   el.globoTexto.textContent = texto;
+  el.globo.hidden = false;
+  anunciar(`Quim dice: ${texto}`);
   if (!reducido.matches && el.globo.animate) {
     el.globo.animate(
-      [{ opacity: 0, transform: 'translateY(6px) scale(0.97)' }, { opacity: 1, transform: 'none' }],
-      { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+      [{ opacity: 0, transform: 'translateX(-6px) scale(0.96)' }, { opacity: 1, transform: 'none' }],
+      { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
     );
   }
-  ponerCara(cara, ms);
+  if (!fijo) Q.tGlobo = setTimeout(() => mostrarGlobo(''), Math.max(6000, 2200 + texto.length * 70));
 }
 
-/** prioridad 3: siempre · 2: se salta la pausa entre comentarios · 1: respeta la pausa (4 medias jugadas) */
-function decir(clave, { prioridad = 1, ms = 7000 } = {}) {
-  if (prioridad < 2 && S.movs.length - Q.ultimoPly < 4) return false;
-  const f = bolsa.sacar(clave);
+/** Quim dice una frase del montón `clave` (con los datos de la jugada) y pone su cara. */
+function decir(clave, datos = {}, { fijo = false, ms = 2600 } = {}) {
+  const f = bolsa.sacar(clave, datos);
   if (!f) return false;
-  Q.ultimoPly = S.movs.length;
-  mostrarComentario(f.texto, f.cara, ms);
+  mostrarGlobo(f.texto, { fijo });
+  ponerCara(f.cara, fijo ? 0 : ms);
   return true;
 }
 
@@ -1230,42 +1233,24 @@ function esFinal(ch) {
   return piezasMayores <= 4 || (damas === 0 && piezasMayores <= 6);
 }
 
+// tu jugada: Quim reacciona mientras piensa (casi siempre)
 function alJugarTu(mv) {
   pararEspera();
-  const mias = S.movs.filter((m) => m.color === S.jugador).length;
-  if (mias === 1) {
-    let clave = 'apertura';
-    if (S.jugador === 'w' && !S.inicial) {
-      if (mv.san === 'e4') clave = 'aperturaE4';
-      else if (mv.san === 'd4') clave = 'aperturaD4';
-      else if (mv.san === 'c4') clave = 'aperturaC4';
-      else if (mv.piece === 'n') clave = 'aperturaCaballo';
-    }
-    decir(clave, { prioridad: 3 });
-  }
+  const primera = S.movs.filter((m) => m.color === S.jugador).length === 1;
+  const r = reaccionATu(mv, S.juego, { primera, inicialNormal: !S.inicial });
+  if (!r) return;
+  const tranquila = r.clave === 'tuNormal' || r.clave === 'tuPeon';
+  if (tranquila && Math.random() < 0.15) { mostrarGlobo(''); return; }
+  decir(r.clave, r.datos, { ms: 1800 });
 }
 
+// su jugada: si tiene algo que decir lo dice; si no, sigue lo que dijo de la tuya
 function comentarJugada(mvTu, mvQuim, clasif) {
-  const valor = (mv) => (mv && mv.captured ? VALOR[mv.captured] : 0);
-  const enroque = (mv) => mv && (mv.flags.includes('k') || mv.flags.includes('q'));
-  const cands = [];
-  if (clasif.mate) cands.push(['mate', 3, 1]);
-  if (clasif.tipo === 'error') cands.push(['error', 2, 1]);
-  if (clasif.tipo === 'buena') cands.push(['buena', 2, 1]);
-  if (mvQuim.promotion) cands.push(['coronaQuim', 2, 1]);
-  if (mvTu && mvTu.promotion) cands.push(['coronaTu', 2, 1]);
-  if (mvQuim.san.includes('+')) cands.push(['jaqueQuim', 1, 0.6]);
-  if (clasif.tipo === 'imprecision') cands.push(['imprecision', 1, 0.8]);
-  if (mvQuim.captured) cands.push(['capturaQuim', 1, valor(mvQuim) >= 3 ? 0.85 : 0.35]);
-  if (mvTu && mvTu.captured) cands.push(['capturaTu', 1, valor(mvTu) >= 3 ? 0.85 : 0.35]);
-  if (mvTu && mvTu.san.includes('+')) cands.push(['jaqueTu', 1, 0.6]);
-  if (enroque(mvTu)) cands.push(['enroqueTu', 1, 0.7]);
-  if (enroque(mvQuim)) cands.push(['enroqueQuim', 1, 0.6]);
-  if (!S.finalDicho && esFinal(S.juego)) { S.finalDicho = true; cands.push(['final', 2, 1]); }
-  for (const [clave, prioridad, p] of cands) {
-    if (Math.random() < p && decir(clave, { prioridad })) return;
-  }
-  if (Q.cara === 'pensando' && !Q.tCara) ponerCara('neutral');
+  let final = false;
+  if (!S.finalDicho && esFinal(S.juego)) { S.finalDicho = true; final = true; }
+  const r = reaccionDeQuim(mvQuim, mvTu, clasif, S.juego, { final });
+  if (r) decir(r.clave, r.datos, { ms: 3200 });
+  else ponerCara('neutral');
 }
 
 // si tardas mucho en mover, Quim se come una arepa
@@ -1274,21 +1259,13 @@ function esperarJugador() {
   if (S.estado !== 'jugando') return;
   const ply = S.movs.length;
   Q.tEspera = setTimeout(() => {
-    if (S.estado === 'jugando' && S.movs.length === ply && S.juego.turn() === S.jugador) decir('espera_larga', { prioridad: 2, ms: 0 });
+    if (S.estado === 'jugando' && S.movs.length === ply && S.juego.turn() === S.jugador) decir('espera_larga', {}, { fijo: true });
   }, 25000);
 }
 function pararEspera() {
   clearTimeout(Q.tEspera);
   Q.tEspera = null;
 }
-
-// el globo va en el panel (escritorio) o bajo la barra de Quim (móvil)
-function colocarGlobo() {
-  const destino = escritorio.matches ? $('#huecoPanel') : $('#huecoMovil');
-  if (el.globoZona.parentNode !== destino) destino.append(el.globoZona);
-}
-colocarGlobo();
-escritorio.addEventListener('change', colocarGlobo);
 
 // ---------------------------------------------------------------- fin de partida y puntos
 function comprobarFin() {
@@ -1335,7 +1312,7 @@ function terminar(resultado, motivo) {
   pintar({ animar: true });
   pintarPuntos();
   const clave = motivo === 'por abandono' ? 'abandono' : resultado === 'victoria' ? 'pierdeQuim' : resultado === 'derrota' ? 'ganaQuim' : 'tablas';
-  decir(clave, { prioridad: 3, ms: 0 });
+  decir(clave, {}, { fijo: true });
   setTimeout(() => {
     sonido.play(resultado);
     mostrarFin(resultado, motivo, r);
@@ -1347,11 +1324,8 @@ function mostrarFin(resultado, motivo, r) {
   dlg.dataset.resultado = resultado;
   $('#finTitulo').textContent = { victoria: '¡Has ganado!', tablas: 'Tablas', derrota: 'Ha ganado Quim' }[resultado];
   $('#finMotivo').textContent = motivo.charAt(0).toUpperCase() + motivo.slice(1);
-  $('#finMarcador').textContent = { victoria: '1 – 0', derrota: '0 – 1', tablas: '½ – ½' }[resultado];
-  const caraFin = { victoria: 'sorprendido', derrota: motivo === 'por abandono' ? 'guino' : 'riendo', tablas: 'neutral' }[resultado];
-  $('#avatarFin').dataset.cara = caraFin;
-  $('#avatarFin').closest('.fin-cara').classList.toggle('gana', resultado === 'derrota');
-  $('#avatarFinYo').closest('.fin-cara').classList.toggle('gana', resultado === 'victoria');
+  const caraFin = { victoria: 'molesto', derrota: motivo === 'por abandono' ? 'guino' : 'celebra', tablas: 'riendo' }[resultado];
+  spriteFin.poner(caraFin, true);
   $('#finDice').textContent = el.globoTexto.textContent ? `Quim: «${el.globoTexto.textContent}»` : '';
   const nota = $('#finNota');
   const puntos = $('#finPuntos');
@@ -1455,18 +1429,18 @@ function nuevaPartida(lado, fen = null) {
   S.evalPrevio = null;
   S.mateDicho = false;
   S.finalDicho = false;
-  Q.ultimoPly = -99;
   listaPintada = -1;
   marcas.flechas.clear();
   marcas.casillas.clear();
   pintarFlechas();
   colocarCasillas();
   reposicionarTodo();
+  pintarAvatarYo();
   pintar({ animar: true });
   pintarPuntos();
   sonido.play('inicio');
   guardar();
-  decir('saludo', { prioridad: 3 });
+  decir('saludo', {}, { ms: 2600 });
   if (S.juego.turn() !== S.jugador) pedirMotor();
   else esperarJugador();
 }
@@ -1512,8 +1486,8 @@ function recuperar() {
 }
 
 // ---------------------------------------------------------------- herramientas
-const TEMAS = ['marron', 'verde'];
-function ponerTema(t) { el.app.dataset.tema = TEMAS.includes(t) ? t : 'marron'; }
+const TEMAS = ['cube', 'arepa', 'verde'];
+function ponerTema(t) { el.app.dataset.tema = TEMAS.includes(t) ? t : 'cube'; }
 try { ponerTema(localStorage.getItem(CLAVE_TEMA)); } catch (e) { /* nada */ }
 $('#btnTema').addEventListener('click', () => {
   const t = TEMAS[(TEMAS.indexOf(el.app.dataset.tema) + 1) % TEMAS.length];
@@ -1542,19 +1516,10 @@ $('#btnGirar').addEventListener('click', () => {
   guardar();
 });
 
-// avatares, bandera e iconos
-$('#avatarRival').innerHTML = avatarQuim('barra');
-$('#avatarGlobo').innerHTML = avatarQuim('globo');
-$('#avatarNueva').innerHTML = avatarQuim('nueva');
-$('#avatarFin').innerHTML = avatarQuim('fin');
-$('#avatarYo').innerHTML = avatarJugador;
-$('#avatarFinYo').innerHTML = avatarJugador;
+// avatar (tu rey), bandera e iconos
+function pintarAvatarYo() { $('#avatarYo').className = `avatar avatar-yo pz-${S.jugador}k`; }
 $('#bandera').innerHTML = banderaVenezuela;
-for (const i of document.querySelectorAll('[data-pz]')) i.innerHTML = i.dataset.pz.split(' ').map(svgUso).join('');
-{
-  const ico = $('.panel-ico');
-  if (ico) ico.outerHTML = svgUso('wn', 'panel-ico');
-}
+for (const i of document.querySelectorAll('[data-pz]')) i.innerHTML = i.dataset.pz.split(' ').map((c) => svgUso(c)).join('');
 
 if (window.CubePuntos) window.CubePuntos.onChange(pintarPuntos);
 
@@ -1579,13 +1544,14 @@ function arrancar() {
   colocarCasillas();
   pintar({ animar: false });
   pintarPuntos();
-  if (S.prueba) decir('saludo', { prioridad: 3 });
-  else if (recuperada && S.estado === 'jugando') decir('reanudar', { prioridad: 3 });
+  pintarAvatarYo();
+  if (S.prueba) decir('saludo');
+  else if (recuperada && S.estado === 'jugando') decir('reanudar');
   else if (S.estado === 'fin') {
     const r = S.terminado.resultado;
-    decir(S.terminado.motivo === 'por abandono' ? 'abandono' : r === 'victoria' ? 'pierdeQuim' : r === 'derrota' ? 'ganaQuim' : 'tablas', { prioridad: 3, ms: 0 });
+    decir(S.terminado.motivo === 'por abandono' ? 'abandono' : r === 'victoria' ? 'pierdeQuim' : r === 'derrota' ? 'ganaQuim' : 'tablas', {}, { fijo: true });
   } else {
-    decir('espera', { prioridad: 3, ms: 0 });
+    decir('espera', {}, { fijo: true });
     abrirNueva();
   }
 
@@ -1610,9 +1576,11 @@ Object.defineProperty(window, '__ajedrez', {
     get jugador() { return S.jugador; },
     get motorListo() { return motorListo; },
     get cara() { return Q.cara; },
+    get globo() { return el.globo.hidden ? null : el.globoTexto.textContent; },
     get flechas() { return [...marcas.flechas.keys()]; },
     get marcas() { return [...marcas.casillas.keys()]; },
     get sonidos() { return sonido.cargados; },
     get evalQuim() { return S.evalPrevio; },
+    get legales() { return S.juego.moves({ verbose: true }).map((m) => m.from + m.to); },
   }),
 });

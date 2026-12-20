@@ -1,15 +1,15 @@
 /*
  * The Cube Games · Quim, el rival
  * -------------------------------
- * - avatarQuim(): retrato ilustrado en SVG (vectorial), caricatura amable a partir de su foto:
- *   gorro de pescador beige de pana, pelo oscuro ondulado, bigote fino, pendiente, camiseta negra
- *   y su arepa dorada. Todas las caras van en el mismo SVG; se elige con data-cara en el contenedor
- *   (neutral, pensando, guino, sorprendido, riendo, comiendo). Parpadeo suave en CSS.
- * - FRASES: comentarios por situación (como los bots de las webs de ajedrez), con su cara.
- * - Bolsa: saca frases al azar sin repetir hasta agotar el montón.
+ * - SpriteQuim: Quim en pixel art animado (atlas de SpriteKiln en sprites/quim.png + quim.json; la fuente
+ *   YAML está en sprites/fuente/). Una animación por cara: idle (neutral), pensando, guino, sorprendido,
+ *   riendo, comiendo, celebra, molesto. Se dibuja en <canvas> con escalado entero: nunca borroso.
+ * - avatarQuim(): retrato SVG de reserva (si el atlas no carga), con 6 caras por data-cara.
+ * - avatarJugador, banderaVenezuela: dibujos pequeños de la interfaz.
+ * Las frases están en comentarios.js.
  */
 
-export const CARAS = ['neutral', 'pensando', 'guino', 'sorprendido', 'riendo', 'comiendo'];
+export const CARAS = ['neutral', 'pensando', 'guino', 'sorprendido', 'riendo', 'comiendo', 'celebra', 'molesto'];
 
 const PIEL = '#f2c29b';
 const PIEL_SOMBRA = '#dfa47c';
@@ -147,285 +147,112 @@ export const banderaVenezuela =
     return `<circle cx="${(15 - Math.cos(a) * 4.2).toFixed(2)}" cy="${(12 - Math.sin(a) * 3.2).toFixed(2)}" r=".55"/>`;
   }).join('')}</g></svg>`;
 
-// ------------------------------------------------------------------ frases
-// cara: expresión que pone al decirla
-export const FRASES = {
-  saludo: {
-    cara: 'guino',
-    lineas: [
-      '¡Epa, chamo! Bienvenido a mi mesa. Tú mueves, yo me como una arepa y pienso.',
-      '¡Qué más, pana! Soy Quim. Si me ganas te llevas 5.000 puntos… y mi respeto.',
-      '¡Épale! Dale, que el tablero está más caliente que la plancha de las arepas.',
-      'Bienvenido a The Cube. Aquí se juega en serio, pero con cariño.',
-      '¡Naguará, un retador! Siéntate, ponte cómodo y que gane el mejor… o sea, yo.',
-      'Desde Tarragona con sabor venezolano: ¡a jugar, mi pana!',
-      '¿Listo? Yo llevo toda la mañana amasando… y calculando variantes.',
-      'Hola, hola. Te aviso: juego mejor de lo que cocino. Y cocino sabrosísimo.',
-    ],
-  },
-  reanudar: {
-    cara: 'guino',
-    lineas: [
-      '¡Volviste! Te guardé la partida como se guarda la última arepa: con cariño.',
-      'Seguimos donde lo dejamos, chamo. Yo no me he movido de aquí.',
-      'Pensé que te habías ido a por un papelón con limón. ¡Seguimos!',
-      'La partida te estaba esperando, igualita que la dejaste.',
-      '¿Dónde estabas, pana? Yo aquí, entre tequeños y variantes.',
-      '¡Epa! Retomamos. Mientras no estabas me lo pensé todo, ¿eh?',
-    ],
-  },
-  espera: {
-    cara: 'comiendo',
-    lineas: [
-      '¿Echamos una partida, chamo? Dale a «Nueva partida» y elige color.',
-      'Aquí estoy, con la arepa en la mano. ¿Jugamos?',
-      'Cuando quieras empezamos. Yo ya tengo la plancha caliente.',
-    ],
-  },
-  apertura: {
-    cara: 'neutral',
-    lineas: [
-      'Arrancamos. Que fluya, como el papelón con limón.',
-      'Primera jugada hecha. Ahora empieza lo bueno.',
-      'Ajá… ya veo por dónde vas. O eso creo.',
-      'Buena forma de empezar. Yo voy calentando la plancha.',
-      'Así me gusta, sin miedo. ¡Vamos con todo!',
-      'Uy, qué decidido. Se nota que desayunaste bien.',
-      'Esa apertura no viene en la carta… vamos a probarla.',
-    ],
-  },
-  aperturaE4: { cara: 'guino', lineas: ['¡e4! Clásica, como la reina pepiada. Nunca falla.', 'Peón de rey al centro. Lo de toda la vida, como pedir tequeños.', 'e4, directo al grano. Así empiezan los valientes.'] },
-  aperturaD4: { cara: 'neutral', lineas: ['d4, sólido. Tú eres de los que piden lo de siempre y aciertan.', 'Peón de dama. Jugador serio, ya veo.', 'd4… esto va a ser una partida de las largas, ¿no?'] },
-  aperturaC4: { cara: 'sorprendido', lineas: ['¿La inglesa? Qué elegante, chamo. Muy de té con galletas.', 'c4, eh… alguien ha estudiado.'] },
-  aperturaCaballo: { cara: 'pensando', lineas: ['Caballo primero… misterioso. Me gusta.', 'Sacas el caballo de paseo antes que nada. Interesante.'] },
-  capturaQuim: {
-    cara: 'riendo',
-    lineas: [
-      '¡Ñam! Esa pieza me la como como un tequeño recién salido.',
-      'Gracias por el regalo, chamo. Va directo a la nevera.',
-      'Esa pieza estaba solita, y aquí no se desperdicia nada.',
-      '¡Una para la mesa siete! Pieza bien servida.',
-      'Me la llevo para acompañar la arepa.',
-      'Así de sabroso, sin preguntar. Perdona, pana.',
-      'Pieza al plato. ¿Qué más me ofreces?',
-      'Esa me la como yo, que tú ya has cenado.',
-    ],
-  },
-  capturaTu: {
-    cara: 'sorprendido',
-    lineas: [
-      '¡Ay, mi pieza! Eso dolió más que quemar una cachapa.',
-      'Bien comido, pana. Pero ojo, que la cuenta la paso después.',
-      '¡Epa! ¿Quién te dio permiso para picar de mi plato?',
-      'Vale, vale, me la quitaste. Disfrútala mientras dure.',
-      'Uf, buen bocado. Ni me di cuenta de que estaba colgando.',
-      '¡Naguará! Te la llevaste limpiecita.',
-      'Tranquilo, tengo más piezas en la cocina.',
-      'Eso sí lo vi venir… bueno, mentira, no lo vi.',
-    ],
-  },
-  jaqueQuim: {
-    cara: 'guino',
-    lineas: [
-      'Jaque, chamo. Ese rey tuyo anda muy paseado.',
-      '¡Jaque! Mueve al rey antes de que se enfríe la arepa.',
-      'Jaque. Tranquilo, respira y piensa.',
-      'Toc, toc… ¿quién es? El jaque.',
-      '¡Jaque! Tu rey necesita guardaespaldas, pana.',
-      'Jaque. Esto se está poniendo sabroso.',
-      'Ojo con ese rey, que está más expuesto que una terraza en agosto.',
-    ],
-  },
-  jaqueTu: {
-    cara: 'sorprendido',
-    lineas: [
-      '¡Epa, jaque! Me pillaste con la boca llena.',
-      'Jaque… qué atrevido. Me gusta.',
-      '¡Uy! Mi rey se asustó y casi tira el papelón.',
-      'Jaque, sí, sí, ya lo vi. No hace falta gritar.',
-      'Vaya, me buscas las cosquillas. Sigue así.',
-      '¡Naguará! Un jaque en mi propia casa.',
-    ],
-  },
-  enroqueTu: {
-    cara: 'neutral',
-    lineas: [
-      'Enrocaste. Rey en casita, como debe ser.',
-      'Buen enroque, pana. Primero la seguridad, luego la fiesta.',
-      'Rey guardado. Ordenadito, como mi cocina.',
-      'Eso, protege al rey, que fuera hace fresquito.',
-      'Enroque hecho. Se nota que sabes lo que haces.',
-      'Torre y rey de mudanza. ¿Les ayudo con las cajas?',
-    ],
-  },
-  enroqueQuim: {
-    cara: 'guino',
-    lineas: [
-      'Yo también me enroco. Rey a la sombra, como en la terraza.',
-      'Me guardo el rey, que viene tormenta.',
-      'Enroque. Ahora sí, a jugar en serio.',
-      'Mi rey se va a descansar un ratito.',
-      'Casa ordenada, rey tranquilo. Te toca.',
-      'Enroque exprés, como los pedidos para llevar.',
-    ],
-  },
-  coronaTu: {
-    cara: 'sorprendido',
-    lineas: [
-      '¿Una dama nueva? Eso es más raro que una arepa sin relleno.',
-      '¡Coronaste! Te pusieron el gorro de chef, papá.',
-      'Ese peón se hizo grande. Qué orgullo… para ti, claro.',
-      'Corona servida. Esto se me pone feo.',
-      '¡Naguará, coronación! Hoy vienes con hambre.',
-      'Ese peón empezó desde abajo y mira dónde ha llegado.',
-    ],
-  },
-  coronaQuim: {
-    cara: 'riendo',
-    lineas: [
-      'Coronación. Mi peón se graduó con honores.',
-      'Mira qué dama tan bonita me salió. Recién hecha.',
-      'Peón coronado. Así se sirve una sorpresa.',
-      'Una dama más en la cocina. Ahora sí.',
-      '¡Coroné! Esto ya huele a postre.',
-      'Ascenso para mi peón. Se lo había ganado.',
-    ],
-  },
-  error: {
-    cara: 'riendo',
-    lineas: [
-      '¡Esa jugada te quedó más rica que una reina pepiada!… para mí, claro.',
-      'Uy, chamo… ¿seguro? Porque yo ya me estoy relamiendo.',
-      'Qué nivel, eso no te lo enseñaron en el colegio…',
-      '¡Ay, ay, ay! Eso fue un regalo de Navidad adelantado.',
-      'Gracias, pana. Hoy invitas tú.',
-      'Esa jugada pide un papelón con limón para pasar el susto.',
-      '¿Estabas mirando el móvil? Porque eso no fue buena idea.',
-      'Mmm, huele a quemado… y no es la plancha.',
-      'Te lo agradezco de corazón. Y de estómago.',
-    ],
-  },
-  imprecision: {
-    cara: 'guino',
-    lineas: [
-      'Hmm, había algo mejor, pero tampoco es para llorar.',
-      'Ojo, que esa jugada tiene más agujeros que un queso.',
-      'No está mal… pero tampoco está bien. Está tibia.',
-      'Te veo un poquito distraído, chamo.',
-      'Esa no te la apruebo, pero sigue, sigue.',
-      'Mmm… a esa jugada le falta sal.',
-      'La próxima piénsala un poquito más, ¿vale?',
-    ],
-  },
-  buena: {
-    cara: 'sorprendido',
-    lineas: [
-      '¡Naguará! Esa jugada estuvo de chef.',
-      'Qué nivel, chamo. Me dejaste sin palabras… y sin apetito.',
-      'Uy, esa no la vi. ¿Tú entrenas a escondidas?',
-      '¡Epa! Eso fue de maestro. Me toca pensar en serio.',
-      'Bien jugado, pana. Te ganaste un tequeño.',
-      'Muy fino eso. Me tienes sudando más que la cocina en verano.',
-      'Me la pusiste difícil. Respeto.',
-    ],
-  },
-  mate: {
-    cara: 'riendo',
-    lineas: [
-      'Uy… creo que ya veo el final. Y huele a victoria.',
-      'Chamo, no quiero asustarte, pero ya tengo la cuenta hecha.',
-      'Ahí está. Lo encontré. Lo siento de verdad.',
-      'Mate a la vista. Ve pidiendo el postre.',
-      'Ya está todo cocinado. Solo falta servirlo.',
-      'Tengo una jugadita preparada que te va a encantar… o no.',
-    ],
-  },
-  final: {
-    cara: 'pensando',
-    lineas: [
-      'Ya estamos en el final. Aquí se separan los cocineros de los aficionados.',
-      'Pocas piezas, mucha tensión. Esto me encanta.',
-      'Final de partida: cada peón vale oro, como la última arepa.',
-      'Esto ya es técnica pura. Concentración, chamo.',
-      'Quedan pocas piezas en el plato. A rebañar.',
-      'En los finales el rey sale a pasear. Ojo con el mío.',
-    ],
-  },
-  espera_larga: {
-    cara: 'comiendo',
-    lineas: [
-      'Mientras piensas me como otra arepa…',
-      'Tómate tu tiempo. Yo voy por la segunda arepa.',
-      'Ñam… perdona, ¿decías algo? Sigue pensando.',
-      'Piensa tranquilo. La arepa no se enfría… bueno, un poco sí.',
-      '¿Te ayudo? No, mentira. Pero esta arepa está buenísima.',
-      'Sin prisa, pana. Aquí no hay reloj, solo hambre.',
-    ],
-  },
-  ganaQuim: {
-    cara: 'riendo',
-    lineas: [
-      '¡Jaque mate! Buena partida, chamo. La revancha cuando quieras.',
-      'Mate. Tranquilo, a mí también me ganaba mi abuela al dominó.',
-      'Se acabó. Te invito a una arepa… de consolación.',
-      '¡Mate! Pero jugaste con ganas, eso se nota.',
-      'Ganó la casa, pana. Mañana más y mejor.',
-      'Mate servido. ¿Otra? Yo ya tengo la plancha caliente.',
-    ],
-  },
-  pierdeQuim: {
-    cara: 'sorprendido',
-    lineas: [
-      '¡No puede ser! Me ganaste… voy a tener que invitarte a algo.',
-      '¡Naguará! Me dejaste sin palabras. Qué nivel.',
-      'Ganaste, chamo. Te lo mereces más que una arepa recién hecha.',
-      '¡Felicidades! Esto lo cuento mañana en la cocina.',
-      'Me ganaste limpio. Respeto total, pana.',
-      'Bueno… hoy invita la casa. Bien jugado.',
-    ],
-  },
-  tablas: {
-    cara: 'neutral',
-    lineas: [
-      'Tablas. Ni pa\' ti ni pa\' mí: compartimos la arepa.',
-      'Empate, chamo. Una partida muy reñida.',
-      'Tablas. Lo justo, como dividir la cuenta.',
-      'Nadie gana, pero los dos comemos. Me gusta.',
-      'Tablas. Sacarme un empate ya es una hazaña.',
-      'Quedamos a mano. ¿La de desempate?',
-    ],
-  },
-  abandono: {
-    cara: 'guino',
-    lineas: [
-      '¿Te rindes? Bueno, la arepa sigue caliente para la próxima.',
-      'Abandono aceptado. Vuelve cuando quieras, aquí te espero.',
-      'Tranquilo, chamo. Retirarse a tiempo también es estrategia.',
-      'Se acabó. Recarga energía con un tequeño y vuelve.',
-      'Bandera blanca, entendido. ¡Hasta la próxima!',
-      'Sin rencores, pana. La revancha te espera.',
-    ],
-  },
-};
+// ------------------------------------------------------------------ sprite animado (SpriteKiln)
+const SPRITE_URL = '/games/ajedrez/sprites/quim.png';
+const DATOS_URL = '/games/ajedrez/sprites/quim.json';
+const FRAME = 128;
+// cara (estado del juego) -> animación del atlas
+const CLIP = { neutral: 'idle', pensando: 'pensando', guino: 'guino', sorprendido: 'sorprendido', riendo: 'riendo',
+  comiendo: 'comiendo', celebra: 'celebra', molesto: 'molesto' };
+// si el atlas no carga, el SVG de reserva solo tiene 6 caras
+const CARA_SVG = { celebra: 'riendo', molesto: 'pensando' };
 
-/** Saca frases al azar sin repetir hasta agotar cada montón (y sin repetir la última al rebarajar). */
-export class Bolsa {
-  constructor() { this.montones = {}; this.ultima = {}; }
-  sacar(clave) {
-    const f = FRASES[clave];
-    if (!f) return null;
-    let m = this.montones[clave];
-    if (!m || !m.length) {
-      m = f.lineas.slice();
-      for (let i = m.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [m[i], m[j]] = [m[j], m[i]];
+let carga = null;
+function cargarAtlas() {
+  if (!carga) {
+    carga = (async () => {
+      const [datos, img] = await Promise.all([
+        fetch(DATOS_URL).then((r) => { if (!r.ok) throw new Error('json ' + r.status); return r.json(); }),
+        new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('png')); i.src = SPRITE_URL; }),
+      ]);
+      const lista = Object.values(datos.frames);
+      const clips = {};
+      for (const tag of datos.meta.frameTags) {
+        const nombre = tag.name.replace(/_s$/, '');
+        clips[nombre] = lista.slice(tag.from, tag.to + 1).map((f) => ({ x: f.frame.x, y: f.frame.y, ms: f.duration || 150 }));
       }
-      if (m.length > 1 && m[m.length - 1] === this.ultima[clave]) [m[0], m[m.length - 1]] = [m[m.length - 1], m[0]];
-      this.montones[clave] = m;
-    }
-    const texto = m.pop();
-    this.ultima[clave] = texto;
-    return { texto, cara: f.cara };
+      return { img, clips };
+    })();
+  }
+  return carga;
+}
+
+const reducido = matchMedia('(prefers-reduced-motion: reduce)');
+const instancias = new Set();
+
+/**
+ * Quim animado en un <canvas>: pixel art con escalado entero en píxeles del dispositivo (siempre nítido).
+ * El contenedor da el tamaño deseado en CSS con la variable --quim (px); se elige el múltiplo entero de
+ * 128 px físicos más cercano. Si el atlas no carga, se pone el avatar SVG.
+ */
+export class SpriteQuim {
+  constructor(host, uid) {
+    this.host = host;
+    this.uid = uid;
+    this.cara = host.dataset.cara || 'neutral';
+    this.clip = null;
+    this.i = 0;
+    this.t = null;
+    this.canvas = document.createElement('canvas');
+    this.canvas.className = 'quim-canvas';
+    this.canvas.setAttribute('aria-hidden', 'true');
+    this.ctx = this.canvas.getContext('2d');
+    host.classList.add('quim-sprite');
+    host.append(this.canvas);
+    this.medir();
+    instancias.add(this);
+    cargarAtlas().then((a) => { this.atlas = a; this.poner(this.cara, true); }, () => this.reserva());
+  }
+  medir() {
+    const dpr = window.devicePixelRatio || 1;
+    const quiero = parseFloat(getComputedStyle(this.host).getPropertyValue('--quim')) || 128;
+    const n = Math.max(1, Math.round((quiero * dpr) / FRAME));
+    this.n = n;
+    this.canvas.width = this.canvas.height = FRAME * n;
+    const css = (FRAME * n) / dpr;
+    this.canvas.style.width = this.canvas.style.height = css + 'px';
+    this.host.style.setProperty('--quim-real', css + 'px');
+    this.ctx.imageSmoothingEnabled = false;
+    if (this.atlas) this.dibujar();
+  }
+  reserva() {
+    this.canvas.remove();
+    this.host.classList.remove('quim-sprite');
+    this.host.classList.add('quim');
+    this.host.insertAdjacentHTML('beforeend', avatarQuim(this.uid));
+    this.host.dataset.cara = CARA_SVG[this.cara] || this.cara;
+    this.fallo = true;
+  }
+  /** Cambia de cara/animación (reinicia el clip si cambia). */
+  poner(cara, forzar = false) {
+    if (!CLIP[cara]) cara = 'neutral';
+    const cambia = cara !== this.cara;
+    this.cara = cara;
+    this.host.dataset.cara = this.fallo ? CARA_SVG[cara] || cara : cara;
+    if (this.fallo || !this.atlas) return;
+    if (!cambia && !forzar) return;
+    this.clip = this.atlas.clips[CLIP[cara]] || this.atlas.clips.idle;
+    this.i = 0;
+    clearTimeout(this.t);
+    this.dibujar();
+    this.programar();
+  }
+  dibujar() {
+    if (!this.clip) return;
+    const f = this.clip[this.i];
+    const s = FRAME * this.n;
+    this.ctx.clearRect(0, 0, s, s);
+    this.ctx.drawImage(this.atlas.img, f.x, f.y, FRAME, FRAME, 0, 0, s, s);
+  }
+  programar() {
+    clearTimeout(this.t);
+    if (reducido.matches || this.clip.length < 2) return;
+    this.t = setTimeout(() => {
+      if (document.hidden) { this.programar(); return; }
+      this.i = (this.i + 1) % this.clip.length;
+      this.dibujar();
+      this.programar();
+    }, this.clip[this.i].ms);
   }
 }
+addEventListener('resize', () => { for (const q of instancias) q.medir(); });

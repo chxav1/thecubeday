@@ -1,0 +1,9 @@
+Sprite de Quim (rival del ajedrez), hecho con SpriteKiln 0.4 (https://github.com/LucasJRamos/spritekiln).
+
+  quim.yaml        modelo y animaciones (fuente). Se renderiza con:
+                     spritekiln render quim.yaml        (dentro de un proyecto con este spritekiln.toml)
+  spritekiln.toml  estilo del proyecto (vista frontal, 128 px, contorno oscuro, sombreado suave)
+
+Salida usada por el juego: ../quim.png (atlas 128x128 por frame) y ../quim.json (formato Aseprite + bloque spritekiln).
+Animaciones: idle, pensando, riendo, sorprendido, molesto, comiendo, celebra, guino (solo dirección s).
+La foto de referencia (splash) no se incluye en el repo.
