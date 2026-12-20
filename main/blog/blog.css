@@ -1,6 +1,6 @@
 /* Blog de The Cube del Alma: editorial, crema y verde selva, con los colores de la marca */
 :root{
-  --selva:#06180e; --selva2:#0d2416; --crema:#fbeee0; --masa:#e5c6a5; --cacao:#603b2a; --cacao-d:#3e1f1f;
+  --selva:#2a1a14; --selva2:#3a251c; --crema:#fbeee0; --masa:#e5c6a5; --cacao:#603b2a; --cacao-d:#3e1f1f;
   --rojo:#e21b1b; --naranja:#ff9500; --sol:#ffcf00;
   --disp:'Unbounded','Arial Black',sans-serif; --text:'Hanken Grotesk',system-ui,sans-serif;
   --ease:cubic-bezier(.2,.8,.2,1);
@@ -37,8 +37,8 @@ main{flex:1;width:min(1120px,100%);margin:0 auto;padding:clamp(20px,4vw,44px) cl
 .b-tag{display:inline-block;padding:5px 11px;border-radius:999px;background:var(--selva);color:var(--sol);font-family:var(--disp);font-size:11px;font-weight:800;letter-spacing:.02em}
 
 /* Destacado */
-.b-feat{display:grid;grid-template-columns:1.25fr 1fr;gap:0;text-decoration:none;background:var(--selva);color:var(--crema);border-radius:28px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(6,24,14,.55);transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
-.b-feat:hover{transform:translateY(-4px);box-shadow:0 40px 70px -30px rgba(6,24,14,.6)}
+.b-feat{display:grid;grid-template-columns:1.25fr 1fr;gap:0;text-decoration:none;background:var(--selva);color:var(--crema);border-radius:28px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(42,26,20,.55);transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
+.b-feat:hover{transform:translateY(-4px);box-shadow:0 40px 70px -30px rgba(42,26,20,.6)}
 .b-feat-img{position:relative;min-height:300px;overflow:hidden}
 .b-feat-img img,.b-feat-img .b-noimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1s var(--ease)}
 .b-feat:hover .b-feat-img img{transform:scale(1.04)}
@@ -60,7 +60,7 @@ main{flex:1;width:min(1120px,100%);margin:0 auto;padding:clamp(20px,4vw,44px) cl
 .b-card-txt{display:flex;flex-direction:column;gap:8px;padding:18px 20px 22px}
 .b-card h3{font-family:var(--disp);font-weight:800;font-size:19px;line-height:1.15;letter-spacing:-.02em;color:var(--selva)}
 .b-card p{font-size:15px;color:var(--cacao);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.b-noimg{display:block;background:radial-gradient(circle at 30% 30%,#1d4a2c,var(--selva) 70%)}
+.b-noimg{display:block;background:radial-gradient(circle at 30% 30%,#6b3a26,var(--selva) 70%)}
 
 /* Aparición suave */
 .rv{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease) var(--d,0ms),transform .7s var(--ease) var(--d,0ms)}
@@ -73,7 +73,7 @@ main{flex:1;width:min(1120px,100%);margin:0 auto;padding:clamp(20px,4vw,44px) cl
 .b-post-h{margin:22px 0 22px}
 .b-post-h h1{margin-top:12px;font-family:var(--disp);font-weight:900;font-size:clamp(30px,6vw,54px);line-height:1;letter-spacing:-.035em;color:var(--selva)}
 .b-lead{margin-top:14px;font-size:clamp(18px,2.4vw,21px);color:var(--cacao);font-weight:500}
-.b-cover{border-radius:26px;overflow:hidden;box-shadow:0 30px 60px -34px rgba(6,24,14,.6);margin:0 calc(-1 * clamp(0px,3vw,40px))}
+.b-cover{border-radius:26px;overflow:hidden;box-shadow:0 30px 60px -34px rgba(42,26,20,.6);margin:0 calc(-1 * clamp(0px,3vw,40px))}
 .b-cover img{width:100%;max-height:560px;object-fit:cover}
 .b-body{margin-top:28px;font-size:18px;line-height:1.7;color:#3b2620}
 .b-body p+p{margin-top:1em}
@@ -92,7 +92,7 @@ main{flex:1;width:min(1120px,100%);margin:0 auto;padding:clamp(20px,4vw,44px) cl
 .b-more-posts{max-width:1120px;margin:64px auto 0}
 .b-more-posts h2{font-family:var(--disp);font-weight:900;font-size:26px;letter-spacing:-.03em;color:var(--selva)}
 
-.b-lightbox{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(6,24,14,.92)}
+.b-lightbox{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(42,26,20,.92)}
 .b-lightbox[hidden]{display:none}
 .b-lightbox img{max-width:100%;max-height:88vh;border-radius:16px}
 .b-lightbox button{position:absolute;top:16px;right:16px;width:48px;height:48px;border-radius:50%;border:0;background:var(--crema);color:var(--selva);font-size:28px;line-height:1;cursor:pointer}
