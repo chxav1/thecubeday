@@ -64,6 +64,8 @@ export const FRASES = {
 
   // ---------------------------------------------------------------- tus jugadas
   tuCaptura: { cara: 'molesto', l: [
+    ['¿Whaaaaat? ¿Te comiste {miX}?', 'sorprendido'],
+    ['Whaaaaat… {miX} en {c}. No lo vi, papi.', 'sorprendido'],
     '¡Oye! ¿Te comiste {miX}? Eso no estaba en el menú, papi.',
     '{miX} en {c}… se me fue. Bien visto, papi.',
     'Ay, {miX}. Era de mis favoritos.',
@@ -84,12 +86,15 @@ export const FRASES = {
     'Un peón menos. Ni me di cuenta… bueno, un poquito sí.',
   ] },
   tuCapturaDama: { cara: 'sorprendido', l: [
+    'Whatafaaaaakkk… ¿MI DAMA, papi?',
+    '¡Whatafaaaaakkk! Me quitaste la dama en {c}.',
     '¡MI DAMA! Papi, eso duele más que quemar las arepas.',
     '¿En serio te comiste mi dama? Voy a necesitar un papelón con limón.',
     '¡Naguará! Mi dama en {c}… se acabó la fiesta.',
     'No, no, no… ¿mi dama? Bien jugado, papi, de verdad.',
   ] },
   tuJaque: { cara: 'sorprendido', l: [
+    '¿Whaaaaat? ¿Jaque en {c}?',
     '¡Jaque! Con {tu} en {c}… me pillaste con la boca llena, papi.',
     'Jaque con {el}… qué atrevido. Me gusta.',
     '¡Uy! Mi rey se asustó y casi tira el papelón.',
@@ -117,6 +122,7 @@ export const FRASES = {
     '¡Naguará, coronación! Hoy vienes con hambre.',
   ] },
   tuPeon: { cara: 'pensando', l: [
+    [':v', 'guino'],
     'Peón a {c}. Pasito a pasito, como se hacen las arepas.',
     'Ese peón de {c} viene con hambre, papi.',
     'Avanzas a {c}… ¿buscando espacio?',
@@ -166,6 +172,7 @@ export const FRASES = {
     ['¿Vienes por {miX}? ¡Jajaja! Ya lo vi, papi.', 'riendo'],
   ] },
   tuNormal: { cara: 'pensando', l: [
+    [':v', 'guino'],
     '{tu} a {c}. Hmm, interesante, papi.',
     'Mmm… {c}. Déjame pensar un momentito.',
     'Así que {el} a {c}. Vale, vale.',
@@ -177,6 +184,7 @@ export const FRASES = {
 
   // ---------------------------------------------------------------- jugadas de Quim
   quimCaptura: { cara: 'riendo', l: [
+    [':v', 'guino'],
     '¡Ñam! {tuX} pa\' la mesa, papi. ¡Jajaja!',
     'Gracias por {tuX}, papi. Va directo a la nevera.',
     '{tuX} en {c} estaba sin vigilancia, y aquí no se desperdicia nada.',
@@ -188,6 +196,7 @@ export const FRASES = {
     ['Esa me la como yo, papi. {tuX}, ¡qué rico!', 'comiendo'],
   ] },
   quimCapturaPeon: { cara: 'guino', l: [
+    ':v',
     'Un peoncito en {c}. Para picar mientras pienso.',
     'Me como el peón de {c}. De aperitivo, papi.',
     ['Peón en {c}… ñam. ¡Jajaja!', 'riendo'],
@@ -235,6 +244,7 @@ export const FRASES = {
     'Te dejo pensar en {tuX} de {s}, papi.',
   ] },
   quimNormal: { cara: 'neutral', l: [
+    [':v', 'guino'],
     '{el} a {c}. Te toca, papi.',
     'Muevo {el} a {c}… a ver qué haces con eso.',
     '{el} a {c}. Tranquilo, que no muerde… todavía.',
@@ -247,6 +257,8 @@ export const FRASES = {
 
   // ---------------------------------------------------------------- valoración (motor)
   error: { cara: 'riendo', l: [
+    ['¿Whaaaaat? ¿{tu} a {c}? ¡Jajajaja, papi!', 'riendo'],
+    ['Whaaaaat… eso no me lo esperaba. ¡Gracias, papi!', 'sorprendido'],
     '¡Esa jugada te quedó más rica que una reina pepiada!… para mí, claro. ¡Jajaja!',
     '{tu} a {c}… ¿seguro, papi? Porque yo ya me estoy relamiendo.',
     'Qué nivel, eso no te lo enseñaron en el colegio… ¡jajajaja!',
@@ -268,6 +280,9 @@ export const FRASES = {
     'La próxima piénsala un poquito más, ¿vale?',
   ] },
   buena: { cara: 'sorprendido', l: [
+    '¿Whaaaaat? {c}… qué jugada, papi.',
+    'Whatafaaaaakkk… ¿de dónde sacaste eso, papi?',
+    '¡Whatafaaaaakkk! {tu} a {c}. Me dejaste loco.',
     '¡Naguará! {c} estuvo de chef, papi.',
     'Qué nivel, papi. Me dejaste sin palabras… y sin apetito.',
     'Uy, {tu} a {c}… esa no la vi. ¿Entrenas a escondidas?',
@@ -302,6 +317,7 @@ export const FRASES = {
     'Mate servido. ¿Otra? Yo ya tengo la plancha caliente. ¡Jajaja!',
   ] },
   pierdeQuim: { cara: 'sorprendido', l: [
+    'Whatafaaaaakkk… ¿me ganaste? ¡Me ganaste, papi!',
     '¡No puede ser! Me ganaste, papi… voy a tener que invitarte a algo.',
     '¡Naguará! Me dejaste sin palabras. Qué nivel, papi.',
     'Ganaste, papi. Te lo mereces más que una arepa recién hecha.',

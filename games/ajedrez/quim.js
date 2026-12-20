@@ -212,6 +212,7 @@ export class SpriteQuim {
     const css = (FRAME * n) / dpr;
     this.canvas.style.width = this.canvas.style.height = css + 'px';
     this.host.style.setProperty('--quim-real', css + 'px');
+    if (this.host.parentElement) this.host.parentElement.style.setProperty('--quim-real', css + 'px'); // el bloque que lo contiene reserva su alto
     this.ctx.imageSmoothingEnabled = false;
     if (this.atlas) this.dibujar();
   }

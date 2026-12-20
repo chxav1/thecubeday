@@ -112,10 +112,10 @@ function medir() {
   let t;
   if (w >= 900) {
     const libreW = w - 360 - 26 - 48;
-    const libreH = h - 55 - (quimReal(128) + 16) - 56 - 30; // barra, Quim, tu barra, márgenes
+    const libreH = h - 52 - (quimReal(128) + 16) - 56 - 30; // barra, Quim, tu barra, márgenes
     t = Math.floor(Math.min(libreW, libreH, 1000) / 8) * 8; // casillas de píxeles enteros
   } else {
-    const libreH = h - 55 - (quimReal(92) + 16) - 58 - 150; // barra, Quim, tu barra, jugadas y botones
+    const libreH = h - 52 - (quimReal(110) + 16) - 58 - 150; // barra, Quim, tu barra, jugadas y botones
     t = Math.min(w, Math.max(libreH, Math.min(w, 300)));
     t = t >= w ? w : Math.floor(t / 8) * 8;
   }
@@ -1200,16 +1200,13 @@ function ponerCara(cara, ms = 0) {
 /** Enseña el bocadillo con un texto; sin texto lo esconde del todo. `fijo`: no se esconde solo. */
 function mostrarGlobo(texto, { fijo = false } = {}) {
   clearTimeout(Q.tGlobo);
-  if (!texto) { el.globo.hidden = true; el.globoTexto.textContent = ''; return; }
+  // el bocadillo tiene su hueco fijo: se muestra y se oculta con opacidad, sin mover la página
+  if (!texto) { el.globo.classList.remove('visible'); return; }
   el.globoTexto.textContent = texto;
-  el.globo.hidden = false;
+  el.globo.classList.remove('visible');
+  void el.globo.offsetWidth; // reinicia la transición de entrada (solo este elemento)
+  el.globo.classList.add('visible');
   anunciar(`Quim dice: ${texto}`);
-  if (!reducido.matches && el.globo.animate) {
-    el.globo.animate(
-      [{ opacity: 0, transform: 'translateX(-6px) scale(0.96)' }, { opacity: 1, transform: 'none' }],
-      { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
-    );
-  }
   if (!fijo) Q.tGlobo = setTimeout(() => mostrarGlobo(''), Math.max(6000, 2200 + texto.length * 70));
 }
 
@@ -1576,7 +1573,9 @@ Object.defineProperty(window, '__ajedrez', {
     get jugador() { return S.jugador; },
     get motorListo() { return motorListo; },
     get cara() { return Q.cara; },
-    get globo() { return el.globo.hidden ? null : el.globoTexto.textContent; },
+    get globo() { return el.globo.classList.contains('visible') ? el.globoTexto.textContent : null; },
+    get altoRival() { return document.getElementById('cardRival').getBoundingClientRect().height; },
+    get yTablero() { return el.tablero.getBoundingClientRect().top; },
     get flechas() { return [...marcas.flechas.keys()]; },
     get marcas() { return [...marcas.casillas.keys()]; },
     get sonidos() { return sonido.cargados; },

@@ -107,19 +107,31 @@ body {
 .juego-escena { position: relative; height: 150px; overflow: hidden; border-bottom: 2px solid var(--cacao-2); }
 
 /* ajedrez */
-.escena-ajedrez { background: #769656; display: grid; place-items: center; }
+.escena-ajedrez {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: radial-gradient(circle at 70% 60%, rgba(255, 207, 0, 0.35), transparent 55%), linear-gradient(180deg, #2f5fcf, #1b43b7);
+}
 .mini-tablero {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  width: 230px;
-  transform: rotate(-5deg);
+  width: 170px;
+  transform: rotate(-6deg);
   border-radius: 6px;
   overflow: hidden;
   box-shadow: 0 10px 0 rgba(0, 0, 0, 0.18);
 }
 .mini-tablero span { position: relative; aspect-ratio: 1; }
-.mc-clara { background: #eeeed2; }
-.mc-oscura { background: #5f7c44; }
+.mc-clara { background: #f7e6cc; }
+.mc-oscura { background: #4a72d4; }
+/* Quim (sprite de SpriteKiln) asomando a la derecha, pegado al borde de abajo */
+.hub-quim { --quim: 128px; align-self: flex-end; flex: none; width: var(--quim-real, 128px); height: var(--quim-real, 128px); margin-bottom: -2px; }
+.hub-quim .quim-canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+.hub-quim .quim-svg { display: block; width: 100%; height: 100%; }
+.quim .xp { display: none; }
+.quim[data-cara='neutral'] .xp-neutral { display: inline; }
 .mini-tablero i { position: absolute; inset: 0; background-size: 100%; }
 
 /* carrera */

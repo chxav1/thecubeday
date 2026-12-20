@@ -1,5 +1,6 @@
 /* The Cube Games · portada (saldo, juegos, historial) */
 import { urlsPiezas } from '/games/ajedrez/piezas.js';
+import { SpriteQuim } from '/games/ajedrez/quim.js';
 
 const P = window.CubePuntos;
 const fmt = (n) => String(Math.round(Math.abs(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -22,6 +23,8 @@ const TIPO = { victoria: 'Victoria', derrota: 'Derrota', partida: 'Partida', tab
     h += `<span class="${clara ? 'mc-clara' : 'mc-oscura'}">${p ? `<i style="background-image:url('${u[p]}')"></i>` : ''}</span>`;
   }
   t.innerHTML = h;
+  // Quim animado (respira y parpadea), nítido con escala entera
+  new SpriteQuim(document.getElementById('hubQuim'), 'hub');
 }
 
 function textoRegla(t) {

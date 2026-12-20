@@ -30,17 +30,20 @@
         </button>
       </div>
     </header>
-    <div class="tricolor" aria-hidden="true"><i></i><i></i><i></i></div>
 
     <main class="mesa">
       <section class="zona" aria-label="Partida">
         <div class="rival" id="cardRival">
           <div class="rival-avatar" id="avatarRival" data-cara="neutral" role="img" aria-label="Quim"></div>
           <div class="rival-lado">
-            <p class="jugador-nombre"><span class="nombre-quim">Quim</span><span class="bandera" id="bandera" title="Venezuela"></span><span class="etiqueta">The Cube</span></p>
-            <p class="capturas" id="capRival" aria-label="Piezas capturadas por Quim"></p>
-            <div class="globo" id="globo" hidden>
-              <p class="globo-texto" id="globoTexto"></p>
+            <div class="rival-cab">
+              <p class="rival-nombre"><span class="nombre-quim">Quim</span><span class="bandera" id="bandera" title="Venezuela"></span><span class="etiqueta">The Cube</span></p>
+              <p class="capturas capturas-rival" id="capRival" aria-label="Piezas capturadas por Quim"></p>
+            </div>
+            <div class="globo-hueco">
+              <div class="globo" id="globo" aria-hidden="true">
+                <p class="globo-texto" id="globoTexto"></p>
+              </div>
             </div>
           </div>
         </div>

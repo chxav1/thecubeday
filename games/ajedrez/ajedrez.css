@@ -1,4 +1,4 @@
-/* The Cube Games · Ajedrez contra Quim (colores y letras de The Cube: cacao, crema, naranja, rojo, oro y tricolor) */
+/* The Cube Games · Ajedrez contra Quim (colores y letras de The Cube: cacao, crema, naranja, rojo, oro) */
 :root {
   --crema: #fbeee0;
   --cacao: #3e1f1f;
@@ -74,11 +74,6 @@ svg.lienzo { fill: #000; stroke: none; stroke-width: 1; stroke-linecap: butt; st
 #btnSonido[aria-pressed='true'] .off, #btnSonido[aria-pressed='false'] .on { display: none; }
 #btnSonido[aria-pressed='false'] { color: var(--texto-suave); }
 
-.tricolor { display: flex; flex-direction: column; }
-.tricolor i { height: 3px; }
-.tricolor i:nth-child(1) { background: var(--oro); }
-.tricolor i:nth-child(2) { background: var(--azul); }
-.tricolor i:nth-child(3) { background: var(--rojo); }
 
 .icono {
   display: inline-grid;
@@ -106,7 +101,8 @@ svg.lienzo { fill: #000; stroke: none; stroke-width: 1; stroke-linecap: butt; st
 .rival {
   width: 100%;
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
+  height: calc(var(--quim-real, var(--quim)) + 16px);
   gap: 10px;
   padding: 8px 8px 8px;
 }
@@ -117,43 +113,43 @@ svg.lienzo { fill: #000; stroke: none; stroke-width: 1; stroke-linecap: butt; st
   height: var(--quim-real, var(--quim));
   border-radius: 14px;
   overflow: hidden;
-  /* azul de la bandera con su arco de 8 estrellas sobre la cabeza de Quim */
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3Cpath id='s' d='M0-5l1.5 3.4 3.7.3-2.8 2.4.9 3.6L0 2.9l-3.2 1.8.9-3.6-2.8-2.4 3.7-.3z'/%3E%3C/defs%3E%3Cg fill='%23fff' fill-opacity='.85'%3E%3Cuse href='%23s' x='18' y='58'/%3E%3Cuse href='%23s' x='24' y='36'/%3E%3Cuse href='%23s' x='38' y='18'/%3E%3Cuse href='%23s' x='56' y='9'/%3E%3Cuse href='%23s' x='72' y='9'/%3E%3Cuse href='%23s' x='90' y='18'/%3E%3Cuse href='%23s' x='104' y='36'/%3E%3Cuse href='%23s' x='110' y='58'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat,
     radial-gradient(circle at 50% 45%, rgba(255, 207, 0, 0.3), transparent 60%),
     linear-gradient(180deg, #2f5fcf, var(--azul-day));
   box-shadow: 0 0 0 3px var(--cacao-2), 0 0 0 5px var(--oro), 0 8px 20px rgba(0, 0, 0, 0.35);
 }
-.rival-avatar::after { /* tres franjas de la bandera abajo */
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 6px;
-  background: linear-gradient(180deg, var(--oro) 0 33%, var(--azul) 33% 66%, var(--rojo) 66%);
-}
 .quim-canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
 .rival-avatar .quim-canvas { position: relative; z-index: 0; }
 .rival-avatar .quim-svg, .hoja-quim .quim-svg, .fin-quim .quim-svg { display: block; width: 100%; height: 100%; }
-.rival-lado { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.nombre-quim { font: 800 17px/1 'Unbounded', sans-serif; letter-spacing: 0.01em; }
-.bandera { display: inline-flex; width: 21px; height: 14px; border-radius: 2px; overflow: hidden; }
+.rival-lado { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; gap: 4px; }
+.rival-cab { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rival-nombre { display: flex; align-items: center; gap: 7px; margin: 0; min-width: 0; white-space: nowrap; }
+.rival-nombre .etiqueta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.nombre-quim { flex: none; font: 800 17px/1 'Unbounded', sans-serif; letter-spacing: 0.01em; }
+.bandera { flex: none; display: inline-flex; width: 21px; height: 14px; border-radius: 2px; overflow: hidden; }
 .bandera svg { width: 21px; height: 14px; }
-
+.capturas-rival { overflow: hidden; }
+.capturas-rival .cap-grupo:first-child { margin-left: 0; }
+/* el bocadillo vive en un hueco de altura fija: aparecer o desaparecer no mueve nada */
+.globo-hueco { position: relative; flex: 1; min-height: 0; }
 .globo {
-  position: relative;
-  align-self: flex-start;
-  max-width: 100%;
-  margin-top: 4px;
-  padding: 9px 13px;
-  border-radius: 16px;
+  position: absolute;
+  left: 9px;
+  top: 0;
+  max-width: calc(100% - 9px);
+  padding: 7px 11px;
+  border-radius: 14px;
   border-top-left-radius: 4px;
   background: var(--crema);
   color: var(--cacao-2);
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25), inset 0 -3px 0 rgba(255, 149, 0, 0.35);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25), inset 0 -3px 0 rgba(255, 149, 0, 0.35);
   transform-origin: 0 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-4px) scale(0.97);
+  transition: opacity 180ms ease, transform 180ms ease, visibility 0s linear 180ms;
 }
+.globo.visible { opacity: 1; visibility: visible; transform: none; transition: opacity 180ms ease, transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1); }
 .globo::before { /* la colita apunta a Quim */
   content: '';
   position: absolute;
@@ -163,7 +159,16 @@ svg.lienzo { fill: #000; stroke: none; stroke-width: 1; stroke-linecap: butt; st
   border-width: 0 10px 12px 0;
   border-color: transparent var(--crema) transparent transparent;
 }
-.globo-texto { margin: 0; font-size: 15px; line-height: 1.36; font-weight: 600; }
+.globo-texto {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.32;
+  font-weight: 600;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
 
 .jugador {
   width: 100%;
@@ -427,11 +432,13 @@ svg.lienzo { fill: #000; stroke: none; stroke-width: 1; stroke-linecap: butt; st
 
 /* móvil: jugadas en tira, luego los botones */
 @media (max-width: 899px) {
-  :root { --quim: 92px; }
+  :root { --quim: 110px; }
+  .nombre-quim { font-size: 16px; }
+  .capturas-rival .cap { width: 15px; height: 15px; margin-left: -7px; }
   .zona { margin-top: 2px; }
   .tablero-marco { box-shadow: 0 0 0 3px var(--marco), 0 12px 28px rgba(0, 0, 0, 0.4); border-radius: 0; }
   .casillas { border-radius: 0; }
-  .globo-texto { font-size: 14px; }
+  .globo-texto { font-size: 13px; line-height: 1.3; }
   .panel { padding-top: 2px; }
   .panel-cab { order: 5; margin-top: 12px; }
   .panel-cab h2 { display: none; }
@@ -455,7 +462,7 @@ svg.lienzo { fill: #000; stroke: none; stroke-width: 1; stroke-linecap: butt; st
   .rival { padding: 4px 0 12px; gap: 16px; }
   .jugador { padding: 10px 0 0; }
   .nombre-quim { font-size: 20px; }
-  .globo-texto { font-size: 16px; }
+  .globo-texto { font-size: 15px; }
   .panel {
     width: 360px;
     max-width: none;
@@ -486,7 +493,6 @@ svg.lienzo { fill: #000; stroke: none; stroke-width: 1; stroke-linecap: butt; st
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
   overflow: hidden;
 }
-.hoja::before { content: ''; display: block; height: 6px; background: linear-gradient(90deg, var(--oro) 0 33%, var(--azul) 33% 66%, var(--rojo) 66%); }
 .hoja::backdrop { background: rgba(18, 9, 5, 0.62); }
 .hoja[open] { animation: entrar 220ms cubic-bezier(0.2, 0.8, 0.3, 1); }
 @keyframes entrar { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
@@ -498,7 +504,7 @@ svg.lienzo { fill: #000; stroke: none; stroke-width: 1; stroke-linecap: butt; st
   height: var(--quim-real, var(--quim));
   border-radius: 12px;
   overflow: hidden;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3Cpath id='s' d='M0-5l1.5 3.4 3.7.3-2.8 2.4.9 3.6L0 2.9l-3.2 1.8.9-3.6-2.8-2.4 3.7-.3z'/%3E%3C/defs%3E%3Cg fill='%23fff' fill-opacity='.85'%3E%3Cuse href='%23s' x='18' y='58'/%3E%3Cuse href='%23s' x='24' y='36'/%3E%3Cuse href='%23s' x='38' y='18'/%3E%3Cuse href='%23s' x='56' y='9'/%3E%3Cuse href='%23s' x='72' y='9'/%3E%3Cuse href='%23s' x='90' y='18'/%3E%3Cuse href='%23s' x='104' y='36'/%3E%3Cuse href='%23s' x='110' y='58'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat, radial-gradient(circle at 50% 45%, rgba(255, 207, 0, 0.3), transparent 60%), linear-gradient(180deg, #2f5fcf, var(--azul-day));
+  background: radial-gradient(circle at 50% 45%, rgba(255, 207, 0, 0.3), transparent 60%), linear-gradient(180deg, #2f5fcf, var(--azul-day));
 }
 .hoja-quim { --quim: 80px; }
 .hoja-ante { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #a0521b; }
