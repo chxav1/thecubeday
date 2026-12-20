@@ -34,8 +34,9 @@
   const MILESTONE = 1000;
   const DIE_DELAY = 0.95;
   const RESTART_LOCK = 0.45;
-  const TARGET_H = 200;
-  const MIN_W = 240;
+  const TARGET_H = 165; // encuadre cerrado, como el dinosaurio de Chrome
+  const MIN_W = 250; // ancho lógico mínimo en horizontal (en vertical 200)
+  const GROUND_VIS = 16; // franja de tierra visible bajo la hierba
   const TAP_DECIDE = 0.05; // s que se espera para distinguir un toque de un deslizamiento hacia abajo
   const RECORD_KEY = 'carrera_record_v1';
   const PAR = { far: 0.06, hills: 0.2, street: 0.33, near: 0.5, kites: 0.04 };
@@ -142,7 +143,6 @@
   const kites = pool(3, () => ({ x: 0, y: 0, k: 0, ph: 0 }));
   const flies = pool(28, () => ({ x: 0, y: 0, ph: 0 }));
   const flock = { on: false, x: 0, y: 0, vx: 0, n: 5 };
-  const metro = { on: false, x: 0, wait: 3 }; // tren del Metro de Caracas en el túnel (pantallas altas)
   const MIX = { a: 0, b: 0, t: 0, night: 0, dusk: 0 };
 
   function take(list) { for (let i = 0; i < list.length; i++) if (!list[i].on) return list[i]; return null; }
@@ -359,22 +359,6 @@
     }
     return { L, h: HH, par: 1, v: [c, tint(c, TINT.duskLow), tint(c, TINT.night)] };
   }
-  // tierra profunda (rellena la parte de abajo en pantallas altas)
-  function buildDeep() {
-    const L = 128, HH = 48, c = mkCanvas(L, HH), x = c.getContext('2d'), r = seeded(77);
-    x.fillStyle = '#7d432a'; x.fillRect(0, 0, L, HH);
-    for (let y = 0; y < HH; y++) for (let i = (y % 2); i < L; i += 2) if ((y * 7 + i * 3) % 11 === 0) { x.fillStyle = '#6e3a25'; x.fillRect(i, y, 1, 1); }
-    for (let k = 0; k < 30; k++) { x.fillStyle = r() < 0.5 ? '#8f4e2e' : '#5e301f'; x.fillRect(Math.floor(r() * L), Math.floor(r() * HH), r() < 0.4 ? 2 : 1, 1); }
-    for (let k = 0; k < 3; k++) {
-      const X = 4 + Math.floor(r() * (L - 10)), Y = 4 + Math.floor(r() * (HH - 10));
-      x.fillStyle = '#b49c79'; x.fillRect(X, Y, 4, 3); x.fillStyle = '#8a7559'; x.fillRect(X, Y + 3, 4, 1);
-    }
-    // una raíz
-    x.fillStyle = '#4e2b1c';
-    for (let i = 0; i < 26; i++) x.fillRect(60 + i, 6 + Math.round(Math.sin(i * 0.4) * 2 + i * 0.3), 1, 1);
-    return { L, h: HH, par: 1, v: [c, tint(c, TINT.duskLow), tint(c, TINT.night)] };
-  }
-
   function buildGlow(R, col, rings) {
     const c = mkCanvas(R * 2, R * 2), x = c.getContext('2d');
     rings.forEach(([rad, a]) => {
@@ -428,7 +412,7 @@
   const SKY_BANDS = 18;
   const skyStrip = mkCanvas(2, 8);
   const skyCtx = skyStrip.getContext('2d');
-  let skyPattern = null, skyKey = -1, skyH = -1;
+  let skyPattern = null, skyKey = -1, skyH = -1, fogStyle = '#fdecc8';
   function skyColor(u, out) {
     let i = 0;
     while (i < SKY_STOPS.length - 2 && u > SKY_STOPS[i + 1]) i++;
@@ -456,6 +440,7 @@
     }
     skyCtx.fillStyle = prev;
     skyCtx.fillRect(0, top, 2, H - top);
+    fogStyle = prev;
     skyPattern = ctx.createPattern(skyStrip, 'repeat');
   }
   function updateMix() {
@@ -487,12 +472,11 @@
     el.canvas.width = devW;
     el.canvas.height = devH;
     let s = Math.max(1, Math.round(devH / TARGET_H));
-    s = Math.max(1, Math.min(s, Math.floor(devW / MIN_W)));
+    s = Math.max(1, Math.min(s, Math.floor(devW / (portrait ? 200 : MIN_W))));
     S = s;
     W = Math.ceil(devW / S);
     H = Math.ceil(devH / S);
-    // en vertical el suelo sube y debajo queda tierra: la acción queda a media pantalla
-    GROUND = H > W * 0.95 ? Math.round(H * 0.72) : H - GROUND_H;
+    GROUND = H - GROUND_VIS; // la hierba abajo del todo y solo una franja fina de tierra
     PLAYER_X = W < 300 ? 18 : 28;
     ctx.imageSmoothingEnabled = false;
     skyKey = -1;
@@ -1030,40 +1014,6 @@
     if (!flock.on) {
       if (MIX.night < 0.5 && rnd() < dt * 0.06) { flock.on = true; flock.x = W + 10; flock.y = 20 + rnd() * Math.max(20, GROUND - 150); flock.vx = 22 + rnd() * 12; flock.n = 4 + Math.floor(rnd() * 4); }
     } else { flock.x -= (flock.vx + speed * 0.12) * dt; if (flock.x < -60) flock.on = false; }
-    if (metro.on) { metro.x -= 330 * dt; if (metro.x < -170) { metro.on = false; metro.wait = 5 + rnd() * 7; } }
-    else if ((metro.wait -= dt) <= 0) { metro.on = true; metro.x = W + 20; }
-  }
-
-  // túnel del metro bajo la calle (solo cuando sobra pantalla por debajo del suelo)
-  function drawMetro(y0, camX) {
-    const th = 26;
-    ctx.fillStyle = '#5a5049'; ctx.fillRect(0, y0, W, 2);
-    ctx.fillStyle = '#2b2128'; ctx.fillRect(0, y0 + 2, W, th - 4);
-    ctx.fillStyle = '#5a5049'; ctx.fillRect(0, y0 + th - 2, W, 2);
-    ctx.fillStyle = '#7d736b'; ctx.fillRect(0, y0 + th - 5, W, 1);
-    const off = ((camX % 24) + 24) % 24;
-    ctx.fillStyle = '#4a3a33';
-    for (let x = -off; x < W; x += 24) ctx.fillRect(Math.round(x), y0 + th - 4, 3, 2);
-    const lo = ((camX % 64) + 64) % 64;
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.5;
-    for (let x = -lo; x < W + 8; x += 64) ctx.drawImage(GLOW_S, Math.round(x) - 7, y0 - 2);
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#ffe9a8';
-    for (let x = -lo; x < W + 8; x += 64) ctx.fillRect(Math.round(x) - 1, y0 + 2, 3, 1);
-    if (!metro.on) return;
-    const tx = Math.round(metro.x), ty = y0 + 6;
-    for (let c = 0; c < 3; c++) {
-      const cx = tx + c * 50;
-      if (cx > W || cx + 48 < 0) continue;
-      ctx.fillStyle = '#2a1a14'; ctx.fillRect(cx, ty, 48, 15);
-      ctx.fillStyle = '#ebe6de'; ctx.fillRect(cx + 1, ty + 1, 46, 13);
-      ctx.fillStyle = '#ff7a00'; ctx.fillRect(cx + 1, ty + 9, 46, 2);
-      for (let w = 0; w < 5; w++) { ctx.fillStyle = (w + c) % 3 ? '#2c3a5c' : '#ffe9a8'; ctx.fillRect(cx + 4 + w * 9, ty + 3, 5, 4); }
-      ctx.fillStyle = '#9a948c'; ctx.fillRect(cx + 1, ty + 12, 46, 1);
-      if (c === 0) { ctx.fillStyle = '#2c3a5c'; ctx.fillRect(cx + 1, ty + 3, 2, 5); ctx.fillStyle = '#fff6b0'; ctx.fillRect(cx + 1, ty + 9, 2, 2); }
-    }
   }
 
   function collect(g, sx) {
@@ -1253,9 +1203,12 @@
       }
       ctx.globalAlpha = 1;
     }
+    // bruma del color del horizonte sobre el decorado: el fondo se suaviza y el juego destaca
+    ctx.globalAlpha = 0.26 - night * 0.12;
+    ctx.fillStyle = fogStyle;
+    ctx.fillRect(-2, -2, W + 4, GROUND + 2);
+    ctx.globalAlpha = 1;
     drawStrip(LAYERS.ground, GROUND - 4, camX);
-    for (let y = GROUND + GROUND_H, k = 0; y < H; y += LAYERS.deep.h, k++) drawStrip(LAYERS.deep, y, camX + k * 53);
-    if (H - GROUND - GROUND_H > 70) drawMetro(GROUND + GROUND_H + Math.round((H - GROUND - GROUND_H) * 0.38), camX);
 
     const entNight = night * 0.85 + MIX.dusk * 0.3;
 
@@ -1584,7 +1537,7 @@
     window.CarreraSprites.build().then((sprites) => {
       SPR = sprites;
       ajustaAlturas();
-      LAYERS = { far: buildFar(), hills: buildHills(), street: buildStreet(), near: buildNear(), ground: buildGround(), deep: buildDeep() };
+      LAYERS = { far: buildFar(), hills: buildHills(), street: buildStreet(), near: buildNear(), ground: buildGround() };
       GLOW = buildGlow(22, '255, 200, 90', [[21, 0.07], [17, 0.1], [13, 0.14], [9, 0.2], [5, 0.32], [2, 0.6]]);
       GLOW_S = buildGlow(7, '255, 225, 140', [[7, 0.12], [5, 0.2], [3, 0.35]]);
       RING = buildRing(42, 34);
