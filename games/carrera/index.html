@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a1a14">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/img/logo-day.webp">
+<title>Carrera de arepas · The Cube Games</title>
+<meta name="description" content="Corre con Chigüi por Caracas, coge arepas y esquiva lo que venga. Un juego de The Cube Day.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/games/carrera/carrera.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <a class="back" href="/games/" aria-label="Volver a The Cube Games">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg>
+      <span>Juegos</span>
+    </a>
+    <div class="brand">
+      <img src="/img/logo-day.webp" alt="The Cube Day" width="40" height="40">
+      <span class="brand-name">Carrera de arepas</span>
+    </div>
+    <div class="tools">
+      <button class="tool" id="btnSfx" type="button" aria-pressed="true" aria-label="Efectos de sonido">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path class="on" d="M2 6h3l4-3v10l-4-3H2zM11 5.5c1 .8 1.5 1.6 1.5 2.5s-.5 1.7-1.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path class="off" d="M2 6h3l4-3v10l-4-3H2zM11 6l4 4M15 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="tool" id="btnMusic" type="button" aria-pressed="true" aria-label="Música">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12V3l7-1.5v9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="4.3" cy="12.3" r="2" fill="currentColor"/><circle cx="11.3" cy="10.8" r="2" fill="currentColor"/><path class="off" d="M2 2l12 12" stroke="currentColor" stroke-width="1.8"/></svg>
+      </button>
+      <button class="tool" id="btnPause" type="button" aria-label="Pausa" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="box" id="box">
+      <canvas id="game" role="img" aria-label="Chigüi corre por Caracas. Toca o pulsa espacio para saltar."></canvas>
+
+      <div class="hud" id="hud" hidden>
+        <div class="hud-left">
+          <div class="hud-dist" id="hudDist"><b id="hudM">0</b><span>m</span></div>
+          <div class="hud-rec">Récord <span id="hudRec">0</span> m</div>
+        </div>
+        <div class="hud-arepas" aria-label="Arepas"><canvas id="hudIcon" width="12" height="11" aria-hidden="true"></canvas><b id="hudA">0</b></div>
+      </div>
+
+      <section class="panel" id="pStart" aria-labelledby="startTitle">
+        <div class="card card-start">
+          <p class="kicker">The Cube Games · beta</p>
+          <h1 id="startTitle">Carrera de arepas</h1>
+          <p class="lead">Chigüi sale a buscar arepas por Caracas. Salta, agáchate y no pares.</p>
+          <ul class="howto">
+            <li><span class="k" data-touch="Toca">Espacio</span><span>para saltar. Mantén pulsado y saltas más alto.</span></li>
+            <li><span class="k" data-touch="Desliza ↓">↓</span><span>para agacharte. En el aire, bajas antes.</span></li>
+            <li><span class="k k-arepa">+25 m</span><span>por cada arepa. La dorada da <b>+100 m</b>.</span></li>
+          </ul>
+          <p class="rule">1 punto por cada 100 metros, máximo 300 al día. <span id="startHoy"></span></p>
+          <button class="btn btn-big" id="btnStart" type="button"><span class="touch-only">Toca para empezar</span><span class="keys-only">Empezar <small>(espacio)</small></span></button>
+          <p class="best" id="startBest" hidden>Tu récord: <b id="startBestM">0</b> m</p>
+        </div>
+      </section>
+
+      <section class="panel" id="pOver" role="dialog" aria-labelledby="overTitle" hidden>
+        <div class="card card-over">
+          <h2 id="overTitle">Fin de la carrera</h2>
+          <p class="reason" id="overReason"></p>
+          <dl class="stats">
+            <div><dt>Metros</dt><dd id="overM">0</dd></div>
+            <div><dt>Arepas</dt><dd id="overA">0</dd></div>
+            <div><dt>Récord</dt><dd id="overRec">0</dd></div>
+          </dl>
+          <p class="new-rec" id="overNew" hidden>Nuevo récord</p>
+          <p class="pts" id="overPts"></p>
+          <p class="pts-note" id="overNote"></p>
+          <button class="btn btn-big" id="btnAgain" type="button">Otra vez</button>
+          <a class="btn btn-ghost" href="/games/">Volver a los juegos</a>
+        </div>
+      </section>
+
+      <section class="panel" id="pPause" role="dialog" aria-labelledby="pauseTitle" hidden>
+        <div class="card card-pause">
+          <h2 id="pauseTitle">Pausa</h2>
+          <button class="btn btn-big" id="btnResume" type="button">Seguir</button>
+          <a class="btn btn-ghost" href="/games/">Volver a los juegos</a>
+        </div>
+      </section>
+
+      <button class="duck-float" id="duckFloat" type="button" aria-label="Agacharse" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <div class="pad" id="pad">
+    <button class="pad-btn pad-duck" id="padDuck" type="button" aria-label="Agacharse">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg>
+      <span>Agacharse</span>
+    </button>
+    <button class="pad-btn pad-jump" id="padJump" type="button" aria-label="Saltar">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 11l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg>
+      <span>Saltar</span>
+    </button>
+  </div>
+  <p class="keys" id="keysHint">Espacio o ↑ saltar · ↓ agacharte · P pausa</p>
+  <p class="sr-only" id="live" aria-live="polite"></p>
+</div>
+
+<script src="/games/comun/puntos.js"></script>
+<script src="/games/carrera/sprites.js"></script>
+<script src="/games/carrera/audio.js"></script>
+<script src="/games/carrera/carrera.js"></script>
+</body>
+</html>
