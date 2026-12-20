@@ -27,19 +27,29 @@
 
   // Chigüi de SpriteKiln: fotogramas de 64x64 con el suelo en la fila del pivote (60).
   // Se recorta a la zona que usa el personaje; box = caja de choque dentro del recorte [x, y, ancho, alto].
-  const SK = {
-    png: '/games/carrera/sprites/chiguire.png',
-    json: '/games/carrera/sprites/chiguire.json',
-  };
-  const SK_CROP = { x: 10, y: 28, w: 46, h: 33 }; // filas 28..60 del fotograma; la 60 es la del suelo
-  const SK_BOX = { run: [8, 11, 28, 20], duck: [6, 19, 34, 12] };
-  const SK_SETS = {
-    chiguireRun: { tag: 'run_e', box: 'run' },
-    chiguireJump: { tag: 'jump_e', box: 'run' },
-    chiguireDuck: { tag: 'duck_e', box: 'duck' },
-    chiguireHit: { tag: 'hit_e', box: 'run' },
-    chiguireIdle: { tag: 'idle_e', box: 'run' },
-  };
+  // Hojas de SpriteKiln: fotogramas de 64x64 con el suelo en la fila del pivote (60). Cada hoja se recorta a la
+  // zona que usa el personaje; box = caja de choque dentro del recorte [x, y, ancho, alto]; flip = mirar a la izquierda.
+  const SK_SHEETS = [
+    {
+      png: '/games/carrera/sprites/chiguire.png', json: '/games/carrera/sprites/chiguire.json',
+      crop: { x: 10, y: 28, w: 46, h: 33 },
+      sets: {
+        chiguireRun: { tag: 'run_e', box: [8, 11, 28, 20] },
+        chiguireJump: { tag: 'jump_e', box: [8, 11, 28, 20] },
+        chiguireDuck: { tag: 'duck_e', box: [6, 19, 34, 12] },
+        chiguireHit: { tag: 'hit_e', box: [8, 11, 28, 20] },
+        chiguireIdle: { tag: 'idle_e', box: [8, 11, 28, 20] },
+      },
+    },
+    {
+      png: '/games/carrera/sprites/iguana.png', json: '/games/carrera/sprites/iguana.json',
+      crop: { x: 2, y: 43, w: 56, h: 20 }, flip: true, night: true,
+      sets: {
+        iguana: { tag: 'walk_e', box: [3, 8, 36, 10] },
+        iguanaAplastada: { tag: 'aplastada_e', box: [3, 12, 36, 6] },
+      },
+    },
+  ];
 
   // ---------------------------------------------------------------- paleta
   const PAL = {
@@ -54,6 +64,7 @@
     j: '#ff8a00', J: '#ffe066', // fuego
     a: '#fbe6bd', A: '#ecca8e', z: '#c88f4c', Z: '#9c6633', // arepa
     B: '#1d1a20', K: '#45434e', H: '#c8aaa2', P: '#e6d6cc', // zamuro
+    C: '#e94f37', D: '#a8321f', L: '#2b3a5a', Q: '#c98a5a', N: '#3b2a24', O: '#8fd0f0', // tráfico y gente
   };
 
   // ---------------------------------------------------------------- utilidades de cuadrícula
@@ -485,6 +496,150 @@
   ], 9);
   const LAMP_ON = stamp(LAMP, ['JJJJJ'], 2, 2);
 
+  // ---------------------------------------------------------------- monedas, coco, potenciadores
+  const COIN = grid([
+    '..ooooo..',
+    '.oJJJJyo.',
+    'oJJJwJyYo',
+    'oJJwwwyYo',
+    'oJJJwJyYo',
+    'oJyyyyyYo',
+    '.oyYYYYo.',
+    '..ooooo..',
+  ], 9);
+  const COIN_EDGE = grid(['...oo....', '...oYo...', '...oYo...', '...oYo...', '...oYo...', '...oYo...', '...oYo...', '...oo....'], 9);
+  const COIN_SPIN = [COIN, squash(COIN, 7), squash(COIN, 4), COIN_EDGE, squash(COIN, 4), squash(COIN, 7)];
+
+  function circleGrid(n, fn) {
+    const c = (n - 1) / 2, rows = [];
+    for (let y = 0; y < n; y++) {
+      let r = '';
+      for (let x = 0; x < n; x++) r += fn(Math.hypot(x - c, y - c), x, y, c) || '.';
+      rows.push(r);
+    }
+    return rows;
+  }
+  // coco rodando: los tres "ojos" giran
+  const COCO = [0, 1, 2, 3].map((k) => {
+    let g = circleGrid(11, (d, x, y) => (d > 5.3 ? '' : d > 4.4 ? 'o' : (x + y < 8 ? 'v' : x + y > 13 ? 'M' : 'm')));
+    const a0 = (k * Math.PI) / 2;
+    for (let i = 0; i < 3; i++) {
+      const a = a0 + i * 0.75;
+      g = stamp(g, ['N'], Math.round(5 + Math.cos(a) * 2.3), Math.round(5 + Math.sin(a) * 2.3));
+    }
+    return g;
+  });
+
+  const BUBBLE = circleGrid(15, (d) => (d > 7.2 ? '' : d > 6.3 ? 'o' : d > 5.3 ? 'w' : ''));
+  const ICONS = {
+    iman: ['XX...XX', 'rr...rr', 'rr...rr', 'rr...rr', 'rrr.rrr', '.rrrrr.', '..rrr..'],
+    escudo: ['uuuuuuu', 'uuuwuuu', 'uuwwwuu', 'uuuwuuu', '.uuuuu.', '..uuu..', '...u...'],
+    doble: ['.......', 'y.y.yyy', 'y.y...y', '.y..yyy', 'y.y.y..', 'y.y.yyy', '.......'],
+    turbo: ['...J...', '..JJJ..', 'JJJJJJJ', '.JJJJJ.', '..JJJ..', '.JJ.JJ.', 'JJ...JJ'],
+  };
+  const POWER = {};
+  Object.keys(ICONS).forEach((k) => { POWER[k] = [compose(15, 15, [[BUBBLE, 0, 0], [grid(ICONS[k]), 4, 4]])]; });
+  const ICON_SMALL = {};
+  Object.keys(ICONS).forEach((k) => { ICON_SMALL[k] = grid(ICONS[k]); });
+
+  // ---------------------------------------------------------------- vida del barrio
+  // papagayo (cometa) de cuatro colores con su cruz de varillas
+  function kite(cols) {
+    const rows = [];
+    for (let y = 0; y < 11; y++) {
+      const hw = y <= 4 ? y : Math.round((10 - y) * 0.66);
+      let r = '';
+      for (let x = 0; x < 9; x++) {
+        const dx = x - 4;
+        if (Math.abs(dx) > hw) { r += '.'; continue; }
+        if (x === 4 || y === 4) { r += 'o'; continue; }
+        r += cols[(dx < 0 ? 0 : 1) + (y < 4 ? 0 : 2)];
+      }
+      rows.push(r);
+    }
+    return rows;
+  }
+  const KITES = [kite('yuur'), kite('rwwr'), kite('fFFf'), kite('uyyu')];
+
+  const CAR = grid([
+    '....ooooooo.....',
+    '...oCOOoCOOo....',
+    '..oCCOOoCOOOo...',
+    '.oCCCCCCCCCCCooo',
+    'oCCCCCCCCCCCCCJo',
+    'oDDDDDDDDDDDDDDo',
+    'ooooSSoooooSSooo',
+    '...oSSo...oSSo..',
+    '....oo.....oo...',
+  ], 16);
+  const BUS = grid([
+    '..oooooooooooooooooooooo..',
+    '.oCCCCCCCCCCCCCCCCCCCCCCo.',
+    'oCOOoOOoOOoOOoOOoOOoCOOCCo',
+    'oCOOoOOoOOoOOoOOoOOoCOOCCo',
+    'oCCCCCCCCCCCCCCCCCCCCCCCCo',
+    'oyyyyyyyyyyyyyyyyyyyyyyyJo',
+    'oCCCCCCCCCCCCCCCCCCCCCCCCo',
+    'orrrrrrrrrrrrrrrrrrrrrrrro',
+    'oDDDDDDDDDDDDDDDDDDDDDDDDo',
+    'oooooSSSoooooooooooSSSoooo',
+    '....oSSSo.........oSSSo...',
+    '.....ooo...........ooo....',
+  ], 26);
+  const CAR_COLS = [['#e94f37', '#a8321f'], ['#2b5bd1', '#1b3a8c'], ['#f3c454', '#c08f1f'], ['#fbeee0', '#c9b9a5'], ['#3faf8a', '#2a7a60']];
+  const BUS_COLS = [['#ff9500', '#b86a00'], ['#e94f37', '#a8321f'], ['#72c7c0', '#3f8f88']];
+
+  const PERSON = [
+    grid(['.NN.', '.QQ.', 'CCCC', 'CCCC', '.CC.', '.LL.', 'L..L']),
+    grid(['.NN.', '.QQ.', 'CCCC', 'CCCC', '.CC.', '.LL.', '.LL.']),
+  ];
+  const SHIRTS = ['#ffcf00', '#e21b1b', '#2b5bd1', '#fbeee0', '#3faf8a', '#ff9500'];
+
+  const CARRITO = grid([
+    '....ooooooooo.....',
+    '..ooyyyuuurrroo...',
+    '.oyyyyuuuuurrrro..',
+    'oyyyyyuuuuurrrrro.',
+    'ooooooooooooooooo.',
+    '........o.........',
+    '........o.........',
+    '........o...NN....',
+    '........o...QQ....',
+    '........o..CCCC...',
+    '..ooooooooo.CCCC..',
+    '..owwwwwwwoCCCC...',
+    '..owrfrwJwo.CC....',
+    '..owwwwwwwo.LL....',
+    '..ommmmmmmo.LL....',
+    '..ooooooooo.L.L...',
+    '...oSo..oSo.......',
+    '....o....o........',
+  ], 18);
+  // bandera de Venezuela ondeando (3 fotogramas)
+  const FLAG = [0, 1, 2].map((k) => {
+    const base = ['yyyyyyyyyy', 'yyyyyyyyyy', 'uuuwuwuwuu', 'uuuuuuuuuu', 'rrrrrrrrrr', 'rrrrrrrrrr'];
+    const rows = blank(10, 8);
+    const out = rows.map((r) => r.split(''));
+    for (let x = 0; x < 10; x++) {
+      const off = Math.round(Math.sin(x * 0.75 - k * 2.1) * 0.9 * (x / 9)) + 1;
+      for (let y = 0; y < 6; y++) out[y + off][x] = base[y][x];
+    }
+    return out.map((r) => r.join(''));
+  });
+
+  const IGUANA_CODE = (function () {
+    const body = [
+      '.......ooooo..........',
+      '....oooFoFoFoo........',
+      '.ooggggggggggoooooo...',
+      'ogwgGggggggggggGGGGoooo',
+      '.ooGGGGGGGGGGGGooooo..',
+    ];
+    const legsA = ['...oGo....oGo..........', '...oo......oo..........'];
+    const legsB = ['....oGo..oGo...........', '....oo...oo............'];
+    return [compose(23, 7, [[grid(body, 23), 0, 0], [grid(legsA, 23), 0, 5]]), compose(23, 7, [[grid(body, 23), 0, 0], [grid(legsB, 23), 0, 5]]),
+      compose(23, 7, [[grid(['.ooooooooooooooooooo...', 'ogwgGgggggggggggGGGGooo', '.oooooooooooooooooooo..'], 23), 0, 4]])];
+  })();
   const SPARK = [grid(['..w..', '..w..', 'ww.ww', '..w..', '..w..']), grid(['.....', '..w..', '.w.w.', '..w..', '.....'])];
   const SPARK_GOLD = SPARK.map((f) => swap(f, { w: 'J' }));
   const DUST = grid(['.ww.', 'wwww', '.ww.']);
@@ -495,6 +650,7 @@
     3: ['www', '..w', '.ww', '..w', 'www'], 4: ['w.w', 'w.w', 'www', '..w', '..w'], 5: ['www', 'w..', 'www', '..w', 'www'],
     6: ['www', 'w..', 'www', 'w.w', 'www'], 7: ['www', '..w', '.w.', '.w.', '.w.'], 8: ['www', 'w.w', 'www', 'w.w', 'www'],
     9: ['www', 'w.w', 'www', '..w', 'www'], '+': ['...', '.w.', 'www', '.w.', '...'], m: ['...', '...', 'w.w', 'www', 'w.w'],
+    x: ['...', 'w.w', '.w.', 'w.w', '...'], '!': ['.w.', '.w.', '.w.', '...', '.w.'],
   };
   // texto con borde: el carácter en el color pedido y un contorno cacao de 1 px
   function textSprite(str, color) {
@@ -544,35 +700,45 @@
 
   const DIM = (c) => tint(c, 0.7, 0.72, 0.9, [4, 4, 18]);
 
-  function loadSpriteKiln() {
+  function loadSheet(sheet) {
     const img = new Promise((resolve, reject) => {
       const im = new Image();
       im.onload = () => resolve(im);
-      im.onerror = () => reject(new Error('png'));
-      im.src = SK.png;
+      im.onerror = () => reject(new Error('png ' + sheet.png));
+      im.src = sheet.png;
     });
-    const data = fetch(SK.json, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('json'); return r.json(); });
+    const data = fetch(sheet.json, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('json'); return r.json(); });
     return Promise.all([img, data]).then(([im, j]) => {
+      const C = sheet.crop;
       const pivotY = Math.round((j.spritekiln && j.spritekiln.pivot && j.spritekiln.pivot.y) || 60);
-      const pad = SK_CROP.y + SK_CROP.h - pivotY; // filas del recorte por debajo de la línea del suelo
+      const pad = C.y + C.h - pivotY; // filas del recorte por debajo de la línea del suelo
       const out = {};
-      Object.keys(SK_SETS).forEach((name) => {
-        const def = SK_SETS[name];
+      Object.keys(sheet.sets).forEach((name) => {
+        const def = sheet.sets[name];
         const tag = (j.meta.frameTags || []).find((t) => t.name === def.tag);
         if (!tag) throw new Error('tag ' + def.tag);
         const keys = Object.keys(j.frames).slice(tag.from, tag.to + 1);
         const list = keys.map((k) => {
           const f = j.frames[k].frame;
           const cv = document.createElement('canvas');
-          cv.width = SK_CROP.w; cv.height = SK_CROP.h;
-          cv.getContext('2d').drawImage(im, f.x + SK_CROP.x, f.y + SK_CROP.y, SK_CROP.w, SK_CROP.h, 0, 0, SK_CROP.w, SK_CROP.h);
+          cv.width = C.w; cv.height = C.h;
+          const cx = cv.getContext('2d');
+          if (sheet.flip) { cx.translate(C.w, 0); cx.scale(-1, 1); }
+          cx.drawImage(im, f.x + C.x, f.y + C.y, C.w, C.h, 0, 0, C.w, C.h);
           return cv;
         });
-        out[name] = { frames: list, w: SK_CROP.w, h: SK_CROP.h, pad, box: SK_BOX[def.box], dim: list.map(DIM), source: 'spritekiln' };
+        out[name] = { frames: list, w: C.w, h: C.h, pad, box: def.box, dim: list.map(DIM), source: 'spritekiln' };
+        if (sheet.night) out[name].night = list.map(NIGHT);
       });
-      out.chiguireBlink = out.chiguireRun;
       return out;
     });
+  }
+
+  // coche o autobús en un color: hacia la derecha (frames[0]) y hacia la izquierda (frames[1])
+  function carSet(g, c, d) {
+    const pal = Object.assign({}, PAL, { C: c, D: d });
+    const f = [raster(g, pal), raster(mirror(g), pal)];
+    return { frames: f, w: f[0].width, h: f[0].height, night: f.map(NIGHT) };
   }
 
   function build() {
@@ -583,6 +749,8 @@
       chiguireHit: Object.assign(frames(CHI_HIT, { dim: true }), { box: [5, 5, 22, 13], pad: 0 }),
       chiguireBlink: frames([CHI_BLINK], { dim: true }),
       chiguireIdle: frames([CHI_IDLE], { dim: true }),
+      iguana: frames([IGUANA_CODE[0], IGUANA_CODE[1]], { night: true }),
+      iguanaAplastada: frames([IGUANA_CODE[2]], { night: true }),
       empanadas2: frames([EMP2], { night: true }),
       empanadas4: frames([EMP4], { night: true }),
       tequenos: frames([TEQUE_CRATE], { night: true }),
@@ -600,13 +768,26 @@
       cloudB: frames([CLOUD_B], { night: true }),
       palm: frames([PALM], { night: true }),
       lamp: frames([LAMP, LAMP_ON], { night: true }),
+      coin: frames(COIN_SPIN),
+      coco: frames(COCO, { night: true }),
+      powerIman: frames(POWER.iman), powerEscudo: frames(POWER.escudo), powerDoble: frames(POWER.doble), powerTurbo: frames(POWER.turbo),
+      iconIman: frames([ICON_SMALL.iman]), iconEscudo: frames([ICON_SMALL.escudo]), iconDoble: frames([ICON_SMALL.doble]), iconTurbo: frames([ICON_SMALL.turbo]),
+      kites: KITES.map((k) => frames([k], { night: true })),
+      cars: CAR_COLS.map(([c, d]) => carSet(CAR, c, d)),
+      buses: BUS_COLS.map(([c, d]) => carSet(BUS, c, d)),
+      people: SHIRTS.map((c) => { const f = PERSON.map((g) => raster(g, Object.assign({}, PAL, { C: c }))); return { frames: f, w: f[0].width, h: f[0].height, night: f.map(NIGHT) }; }),
+      carrito: frames([CARRITO], { night: true }),
+      flag: frames(FLAG, { night: true }),
       spark: frames(SPARK),
       sparkGold: frames(SPARK_GOLD),
       dust: frames([DUST]),
     };
-    const sk = loadSpriteKiln().then((sets) => { Object.assign(S, sets); }).catch((e) => {
-      console.info('Carrera de arepas: sin hoja de SpriteKiln, uso el Chigüi dibujado en código', e && e.message);
-    });
+    const sk = Promise.all(SK_SHEETS.map((sh) => loadSheet(sh).then((sets) => {
+      Object.assign(S, sets);
+      if (sets.chiguireRun) S.chiguireBlink = sets.chiguireRun;
+    }).catch((e) => {
+      console.info('Carrera de arepas: hoja de SpriteKiln no disponible, uso la dibujada en código', e && e.message);
+    })));
     return Promise.all([loadOverrides(), sk]).then(([res]) => {
       res.forEach(([name, list]) => {
         if (!list || !S[name]) return;

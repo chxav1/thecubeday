@@ -70,11 +70,20 @@
     hit(t) { noise(sfxBus, t, 0.3, 0.5, 2400, 160); tone(sfxBus, 'square', 220, t, 0.34, 0.2, 52); },
     meta(t) { [587, 740, 880, 1175].forEach((f, i) => tone(sfxBus, 'triangle', f, t + i * 0.08, i === 3 ? 0.3 : 0.1, 0.3)); },
     start(t) { tone(sfxBus, 'triangle', 523, t, 0.08, 0.28); tone(sfxBus, 'triangle', 784, t + 0.08, 0.16, 0.28); },
+    // moneda: sube de tono con la racha (arg = racha)
+    coin(t, k) { const f = 1320 * Math.pow(2, Math.min(12, k || 0) / 24); tone(sfxBus, 'square', f, t, 0.05, 0.1); tone(sfxBus, 'square', f * 1.5, t + 0.04, 0.07, 0.08); },
+    stomp(t) { tone(sfxBus, 'square', 180, t, 0.09, 0.22, 90); noise(sfxBus, t, 0.08, 0.25, 1600, 300); tone(sfxBus, 'triangle', 660, t + 0.06, 0.1, 0.25, 990); },
+    power(t) { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(sfxBus, 'triangle', f, t + i * 0.05, 0.12, 0.28)); },
+    shield(t) { tone(sfxBus, 'triangle', 300, t, 0.25, 0.3, 900); noise(sfxBus, t, 0.2, 0.2, 3000, 800); },
+    smash(t) { noise(sfxBus, t, 0.16, 0.35, 2600, 400); tone(sfxBus, 'square', 260, t, 0.1, 0.12, 120); },
+    racha(t, k) { tone(sfxBus, 'triangle', 880 * Math.pow(2, (k || 0) / 12), t, 0.14, 0.25); },
+    boom(t) { noise(sfxBus, t, 0.35, 0.18, 1200, 120); },
+    swoop(t) { tone(sfxBus, 'sawtooth', 900, t, 0.25, 0.05, 300); },
     pause(t) { tone(sfxBus, 'triangle', 660, t, 0.06, 0.2); tone(sfxBus, 'triangle', 440, t + 0.06, 0.08, 0.2); },
   };
-  function play(name) {
-    if (!ctx || !sfxOn || ctx.state !== 'running') return;
-    SFX[name](ctx.currentTime + 0.005);
+  function play(name, arg) {
+    if (!ctx || !sfxOn || ctx.state !== 'running' || !SFX[name]) return;
+    SFX[name](ctx.currentTime + 0.005, arg);
   }
 
   // ---------------------------------------------------------------- música
