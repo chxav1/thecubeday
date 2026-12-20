@@ -6,6 +6,10 @@
  *   admin-ruleta.js    Ruleta (premios y vista previa) window.PanelRuleta(ctx)
  *   admin-blog.js      Blog y pop-up                   window.PanelBlog(ctx)
  * Datos: admin-data.js (Supabase real o modo demo en memoria).
+ *
+ * Panel del equipo (/emp = emp.html): el mismo código en "modo equipo" (<html data-panel="emp">).
+ * Solo Reservas y Canjear códigos, con otra sesión (cube-emp-auth) y la cuenta CUBE_CONFIG.empEmail.
+ * Nada de tiradas, estadísticas, ruleta ni blog. La pantalla de inicio y las frases están en admin-emp.js.
  */
 (function () {
   'use strict';
@@ -15,6 +19,8 @@
     '🥤', '🧃', '🍺', '🍷', '🍸', '☕', '🍩', '🍪', '🍫', '🍦', '🥑', '🌽', '🥩', '🍗', '🍤', '🥟',
     '🍌', '🥥', '🍍', '🌶️', '🔥', '🏆', '🎟️', '🏷️', '💯', '❤️', '🍀', '🎲', '✨', '🙈'];
   const DAY = 864e5;
+  const EMP = document.documentElement.dataset.panel === 'emp' || window.PANEL_MODE === 'emp';
+  const PANEL_NAME = EMP ? 'Equipo The Cube' : 'Panel de Quim';
 
   /* ------------------------------------------------------------------ */
   /* Utilidades                                                          */
@@ -65,7 +71,9 @@
   function toast(msg, opts = {}) {
     const { type = 'ok', action, onAction } = opts;
     const box = $('#toasts');
-    while (box.children.length >= 3) box.firstElementChild.remove();
+    // como mucho 2 a la vez: el más viejo se va
+    const live = $$('.toast:not(.out)', box);
+    live.slice(0, Math.max(0, live.length - 1)).forEach((t) => t.remove());
     const el = document.createElement('div');
     el.className = `toast toast-${type}`;
     el.setAttribute('role', type === 'error' ? 'alert' : 'status');
@@ -74,7 +82,7 @@
     const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 260); };
     if (action) $('button', el).addEventListener('click', () => { kill(); onAction && onAction(); });
     box.appendChild(el);
-    setTimeout(kill, opts.duration || (action ? 7000 : type === 'error' ? 6500 : 3600));
+    setTimeout(kill, opts.duration || (action ? 5000 : type === 'error' ? 4000 : 2500));
     return el;
   }
 
@@ -342,14 +350,14 @@
     }
     state.demo = demo;
     if (demo) {
-      state.db = window.PanelData.demo();
+      state.db = window.PanelData.demo({ emp: EMP });
     } else {
       try {
         if (!window.supabase) await loadScript(SUPABASE_CDN);
         const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
-          auth: { persistSession: true, autoRefreshToken: true, storageKey: 'cube-panel-auth' }
+          auth: { persistSession: true, autoRefreshToken: true, storageKey: EMP ? 'cube-emp-auth' : 'cube-panel-auth' }
         });
-        state.db = window.PanelData.supabase(sb, cfg);
+        state.db = window.PanelData.supabase(sb, cfg, { emp: EMP });
       } catch (e) {
         $('#boot p').textContent = 'No se ha podido conectar. Revisa internet y recarga la página.';
         $('#boot').classList.add('boot-error');
@@ -443,6 +451,7 @@
       onRuletaSaved: () => { renderInicio(); renderWins(); },
       reload: () => refreshData()
     };
+    if (EMP) { enterEmp(ctx); return; }
     initNav();
     initTyping();
     initInicio();
@@ -460,11 +469,37 @@
     window.addEventListener('beforeunload', beforeUnload);
   }
 
+  // Panel del equipo: inicio (elegir), Reservas y Canjear códigos. Sin tiradas en directo ni estadísticas.
+  function enterEmp(ctx) {
+    state.emp = window.PanelEmp(Object.assign({ root: $('#v-inicio') }, ctx));
+    if (state.demo && state.db.demoCodes) {
+      const codes = state.db.demoCodes();
+      if (codes.length) $('.demo-note').textContent = `Modo demo: nada se guarda de verdad. Para probar el canje, usa ${codes.join(' o ')}.`;
+    }
+    initNav();
+    initTyping();
+    initCodigos();
+    state.reservas = window.PanelReservas(Object.assign({ root: $('#reservas-root'), homeCard: $('#emp-res'), phrase: state.emp.phrase }, ctx));
+    route();
+    refreshData();
+    setInterval(() => { if (state.view === 'inicio') state.emp.render(); }, 60000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Date.now() - state.lastLoad > 60000) refreshData(true);
+    });
+  }
+
   function beforeUnload(e) {
     if (anyDirty()) { e.preventDefault(); e.returnValue = ''; }
   }
 
   async function refreshData(quiet) {
+    if (EMP) {
+      state.lastLoad = Date.now();
+      if (state.reservas) state.reservas.refresh(true);
+      // los premios de la ruleta son públicos: solo para pintar el dibujo de cada premio
+      if (!state.premios) state.db.getRuleta().then((r) => { state.premios = (r && r.premios) || []; }).catch(() => {});
+      return;
+    }
     const desde = new Date(startOfDay().getTime() - 6 * DAY);
     const [r, t, g] = await Promise.allSettled([
       state.db.getRuleta(),
@@ -488,7 +523,9 @@
   /* ------------------------------------------------------------------ */
   /* Navegación                                                          */
   /* ------------------------------------------------------------------ */
-  const TITLES = { inicio: 'Inicio', reservas: 'Reservas', ruleta: 'Ruleta', codigos: 'Códigos', blog: 'Blog' };
+  const TITLES = EMP
+    ? { inicio: 'Equipo', reservas: 'Reservas', codigos: 'Canjear códigos' }
+    : { inicio: 'Inicio', reservas: 'Reservas', ruleta: 'Ruleta', codigos: 'Códigos', blog: 'Blog' };
   let currentHash = '';
   let ignoreHash = false;
 
@@ -530,7 +567,8 @@
       if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     $('#topbar-title').textContent = TITLES[v];
-    document.title = `${TITLES[v]} · Panel de Quim`;
+    document.title = `${TITLES[v]} · ${PANEL_NAME}`;
+    if (EMP && state.emp) { if (v === 'inicio') state.emp.render(); else state.emp.remember(v); }
     if (v === 'inicio') renderInicio();
     if (v === 'codigos') renderWins();
     if (v === 'ruleta' && state.ruleta) state.ruleta.route();
@@ -617,7 +655,8 @@
   /* ------------------------------------------------------------------ */
   function prizeStyle(nombre, gana) {
     const saved = state.ruleta && state.ruleta.saved();
-    const p = saved && saved.premios.find((x) => x.t === nombre);
+    const premios = saved ? saved.premios : state.premios || [];
+    const p = premios.find((x) => x.t === nombre);
     if (p) return p;
     return { t: nombre, emoji: gana ? '🎁' : '', c: gana ? '#ff9500' : '#3e1f1f', f: gana ? '#191a1c' : '#fbeee0', win: gana ? 1 : 0 };
   }
@@ -644,14 +683,14 @@
     });
     $('#feed').addEventListener('click', (e) => {
       const del = e.target.closest('[data-del]');
-      if (del) { removeTirada(del.dataset.del); return; }
+      if (del) { tapDelete(del); return; }
       const chip = e.target.closest('[data-code]');
       if (chip) { location.hash = 'codigos'; openCode(chip.dataset.code); }
     });
   }
 
   function renderInicio() {
-    if (!state.started) return;
+    if (!state.started || EMP) return;
     const now = new Date();
     const h = now.getHours();
     const saludo = h < 6 ? 'Buenas noches' : h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
@@ -734,7 +773,7 @@
         ${prizeBadge(t.premio, t.gana)}
         <div class="feed-main"><strong>${esc(t.premio)}</strong><small>${esc(timeAgo(t.created_at))}<span class="feed-code">${t.codigo ? ` · ${esc(t.codigo)}${t.canjeado_at ? " (canjeado)" : ""}` : ""}</span></small></div>
         ${status}
-        <button type="button" class="row-del" data-del="${esc(t.id)}" aria-label="Borrar esta tirada" title="Borrar">${icon('trash')}</button>
+        ${delBtn(t, 'Borrar esta tirada')}
       </li>`;
     }).join('');
     state.newIds.clear();
@@ -775,6 +814,7 @@
       if (b.dataset.act === 'descanjear') descanjear(codeShown.codigo);
       if (b.dataset.act === 'otro') { input.value = ''; codeShown = null; $('#code-result').innerHTML = ''; input.focus(); }
     });
+    if (!$('#wins')) return;   // panel del equipo: sin lista de premios
     $$('#win-filter button').forEach((b) => {
       b.addEventListener('click', () => {
         state.filtro = b.dataset.f;
@@ -785,7 +825,7 @@
     });
     $('#wins').addEventListener('click', (e) => {
       const del = e.target.closest('[data-del]');
-      if (del) { removeTirada(del.dataset.del); return; }
+      if (del) { tapDelete(del); return; }
       const more = e.target.closest('[data-act="more"]');
       if (more) { state.winsShown += 40; renderWins(); return; }
       const c = e.target.closest('[data-act="canjear-row"]');
@@ -795,9 +835,35 @@
     });
   }
 
-  $('#wins-clear').addEventListener('click', clearWins);
+  if ($('#wins-clear')) $('#wins-clear').addEventListener('click', clearWins);
 
-  /* ---------- borrar tiradas ---------- */
+  /* ---------- borrar tiradas: doble toque en la papelera (sin ventana de confirmar) ---------- */
+  // 1.er toque: la papelera se pone roja con "Otra vez" unos 2 s. 2.º toque: se borra (con "Deshacer").
+  const ARM_MS = 2200;
+  let armed = null;                // { id, timer }
+  const isArmed = (id) => !!armed && armed.id === String(id);
+  function paintArmed(id, on) {
+    $$('.row-del').filter((b) => b.dataset.del === String(id)).forEach((b) => {
+      b.classList.toggle('armed', on);
+      b.setAttribute('aria-label', on ? 'Toca otra vez para borrar' : b.dataset.label);
+    });
+  }
+  function disarm() {
+    if (!armed) return;
+    clearTimeout(armed.timer);
+    const id = armed.id;
+    armed = null;
+    paintArmed(id, false);
+  }
+  function tapDelete(btn) {
+    const id = btn.dataset.del;
+    if (isArmed(id)) { disarm(); removeTirada(id); return; }
+    disarm();
+    armed = { id, timer: setTimeout(disarm, ARM_MS) };
+    paintArmed(id, true);
+  }
+  const delBtn = (t, label) => `<button type="button" class="row-del${isArmed(t.id) ? ' armed' : ''}" data-del="${esc(t.id)}" data-label="${esc(label)}" aria-label="${esc(isArmed(t.id) ? 'Toca otra vez para borrar' : label)}" title="Borrar (dos toques)">${icon('trash')}<span class="del-hint" aria-hidden="true">Otra vez</span></button>`;
+
   const findTirada = (id) => state.tiradas.concat(state.ganadoras).find((t) => String(t.id) === String(id));
   const pendingDel = new Map();   // id → temporizador
   function dropTirada(id) {
@@ -817,23 +883,17 @@
     renderInicio();
     renderWins();
   }
-  async function removeTirada(id) {
+  function removeTirada(id) {
     const t = findTirada(id);
     if (!t) return;
-    const r = await ask({
-      title: '¿Borrar esta tirada?',
-      text: t.codigo ? `${t.premio} · ${t.codigo}. El código dejará de valer.` : `${t.premio}, ${timeAgo(t.created_at)}.`,
-      options: [{ value: '', label: 'No', kind: 'ghost' }, { value: 'ok', label: 'Borrar', kind: 'danger' }]
-    });
-    if (r !== 'ok') return;
     const key = String(t.id);
     hiddenIds.add(t.id);
     renderInicio();
     renderWins();
     // se borra de verdad al acabar el aviso, para poder deshacer
-    pendingDel.set(key, { id: t.id, timer: setTimeout(() => commitDelete(t.id), 7200) });
-    toast('Tirada borrada.', {
-      type: 'info', action: 'Deshacer', duration: 7000,
+    pendingDel.set(key, { id: t.id, timer: setTimeout(() => commitDelete(t.id), 5200) });
+    toast(t.codigo ? `Borrada: ${t.premio} · ${t.codigo}.` : 'Tirada borrada.', {
+      type: 'info', action: 'Deshacer', duration: 5000,
       onAction: () => {
         const p = pendingDel.get(key);
         if (p) { clearTimeout(p.timer); pendingDel.delete(key); }
@@ -854,18 +914,13 @@
     const list = state.filtro === 'pendientes' ? all.filter((t) => !t.canjeado_at) : state.filtro === 'canjeados' ? all.filter((t) => t.canjeado_at) : all;
     if (!list.length) { toast('No hay nada que borrar en esta lista.', { type: 'info' }); return; }
     const nombre = state.filtro === 'pendientes' ? 'sin canjear' : state.filtro === 'canjeados' ? 'canjeados' : '';
+    // borrar muchos de golpe no se puede deshacer: una sola confirmación
     const r1 = await ask({
       title: `¿Borrar los ${list.length} premios ${nombre} de la lista?`.replace('  ', ' '),
       text: 'Se borran de la base de datos y sus códigos dejan de valer. No se puede deshacer.',
-      options: [{ value: '', label: 'No', kind: 'ghost' }, { value: 'ok', label: 'Sí, borrar', kind: 'danger' }]
+      options: [{ value: '', label: 'No', kind: 'ghost' }, { value: 'ok', label: 'Borrar para siempre', kind: 'danger' }]
     });
     if (r1 !== 'ok') return;
-    const r2 = await ask({
-      title: '¿Seguro del todo?',
-      text: `Vas a borrar ${list.length} premios para siempre.`,
-      options: [{ value: '', label: 'Mejor no', kind: 'primary' }, { value: 'ok', label: 'Borrar para siempre', kind: 'danger' }]
-    });
-    if (r2 !== 'ok') return;
     const ids = list.map((t) => t.id);
     try {
       await state.db.deleteTiradas(ids);
@@ -929,7 +984,7 @@
           ? `<p class="pill pill-done big">${icon('check')}Ya canjeado</p><p class="ticket-note">Se canjeó el ${esc(fullDate(row.canjeado_at))}. No lo entregues otra vez.</p>
              <div class="ticket-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="descanjear">Deshacer canje</button><button type="button" class="btn btn-soft" data-act="otro">Comprobar otro</button></div>`
           : `<p class="pill pill-ok big">${icon('spark')}Válido · sin canjear</p>
-             <button type="button" class="btn btn-primary btn-xl btn-block" data-act="canjear">${icon('check')}Entregar el premio</button>`}
+             <button type="button" class="btn btn-primary btn-xl btn-block${EMP ? ' btn-canjear' : ''}" data-act="canjear">${icon('check')}${EMP ? 'Canjear' : 'Entregar el premio'}</button>`}
       </div>
     </div>`;
   }
@@ -939,9 +994,9 @@
     try {
       const r = await state.db.canjear(codigo);
       if (r.estado === 'no') { toast(`No existe ${codigo}.`, { type: 'error' }); return; }
-      if (r.row && !r.row.manual) { upsertRow(state.tiradas, r.row, false); upsertRow(state.ganadoras, r.row, true); }
+      if (!EMP && r.row && !r.row.manual) { upsertRow(state.tiradas, r.row, false); upsertRow(state.ganadoras, r.row, true); }
       if (r.estado === 'ya') toast('Ese código ya estaba canjeado.', { type: 'error' });
-      else toast(`Entregado: ${r.row.premio}.`, { action: 'Deshacer', onAction: () => descanjear(codigo) });
+      else toast(`${EMP ? 'Canjeado' : 'Entregado'}: ${r.row.premio}.`, { action: 'Deshacer', onAction: () => descanjear(codigo) });
       if (codeShown && codeShown.codigo === codigo) { codeShown = r.row; renderCodeResult(r.row, r.estado === 'ok'); }
       renderWins();
       renderInicio();
@@ -954,7 +1009,7 @@
   async function descanjear(codigo) {
     try {
       const row = await state.db.descanjear(codigo);
-      if (row && !row.manual) { upsertRow(state.tiradas, row, false); upsertRow(state.ganadoras, row, true); }
+      if (!EMP && row && !row.manual) { upsertRow(state.tiradas, row, false); upsertRow(state.ganadoras, row, true); }
       if (codeShown && codeShown.codigo === codigo && row) { codeShown = row; renderCodeResult(row); }
       toast('Canje deshecho: el código vuelve a estar sin canjear.', { type: 'info' });
       renderWins();
@@ -965,7 +1020,7 @@
   }
 
   function renderWins() {
-    if (!state.started) return;
+    if (!state.started || EMP) return;
     const all = winsList();
     const pend = all.filter((t) => !t.canjeado_at);
     const done = all.filter((t) => t.canjeado_at);
@@ -985,7 +1040,7 @@
         ${t.canjeado_at
           ? `<span class="pill pill-done" title="${esc(fullDate(t.canjeado_at))}">${icon('check')}Canjeado</span>`
           : `<button type="button" class="btn btn-soft btn-sm" data-act="canjear-row" data-code="${esc(t.codigo)}">Entregar</button>`}
-        <button type="button" class="row-del" data-del="${esc(t.id)}" aria-label="Borrar ${esc(t.premio)} ${esc(t.codigo || '')}" title="Borrar">${icon('trash')}</button>
+        ${delBtn(t, `Borrar ${t.premio} ${t.codigo || ''}`.trim())}
       </li>`).join('') +
       (list.length > state.winsShown ? `<li class="more"><button type="button" class="btn btn-ghost" data-act="more">Ver más (${list.length - state.winsShown})</button></li>` : '');
   }

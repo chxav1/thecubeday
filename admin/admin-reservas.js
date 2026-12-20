@@ -1,6 +1,7 @@
 /*
  * Panel de Quim · Reservas: la agenda para el equipo, pensada para el móvil.
  * admin.js la arranca con window.PanelReservas(ctx) y usa route(sub) y refresh(quiet).
+ * La usan los dos paneles: el de Quim (/admin) y el del equipo (/emp). ctx.phrase(), si está, da una frase para los vacíos.
  * Datos: supabase/reservas.sql (tablas reservas y reservas_config), a través de admin-data.js.
  *
  * Pasos en pantalla: 1) restaurante  2) día  3) lista por horas.  Arriba, el buscador "¿Tiene reserva?".
@@ -290,7 +291,8 @@
 
       if (!rows.length) {
         list.innerHTML = `<div class="card empty-card empty-res">${icon('calendar', 'i empty-ico')}<h2>No hay reservas</h2>
-          <p>${st.fecha < t ? 'Ese día no hubo reservas aquí.' : 'Cuando alguien reserve por la web, saldrá aquí al momento.'}</p></div>`;
+          <p>${st.fecha < t ? 'Ese día no hubo reservas aquí.' : 'Cuando alguien reserve por la web, saldrá aquí al momento.'}</p>
+          ${ctx.phrase ? `<p class="soul-line">${esc(ctx.phrase(1))}</p>` : ''}</div>`;
         return;
       }
       const nowK = horaKey(nowHM());
@@ -412,8 +414,9 @@
       if (act === 'llega') setEstado(r, r.estado === 'sentada' ? 'confirmada' : 'sentada');
       else if (act === 'more') {
         const items = [{ label: 'Cambiar', icon: 'pen', run: () => openForm(r) }, { label: 'WhatsApp', icon: 'whatsapp', run: () => window.open(waLink(r), '_blank', 'noopener') }, { label: `Llamar · ${telShow(r.telefono)}`, icon: 'call', run: () => { location.href = telHref(r.telefono); } }];
-        if (ACTIVE(r)) items.push({ label: 'Cancelar la reserva', icon: 'trash', danger: true, run: () => cancelar(r) });
+        if (ACTIVE(r)) items.push({ label: 'Cancelar la reserva', icon: 'ban', danger: true, run: () => cancelar(r) });
         else items.push({ label: 'Recuperar la reserva', icon: 'undo', run: () => setEstado(r, 'confirmada') });
+        items.push({ label: 'Eliminar para siempre', icon: 'trash', danger: true, run: () => eliminar(r) });
         menu(b, items);
       }
     }
@@ -425,6 +428,29 @@
         options: [{ value: '', label: 'No, dejarla', kind: 'ghost' }, { value: 'ok', label: 'Sí, cancelar', kind: 'danger' }]
       });
       if (ok === 'ok') setEstado(r, 'cancelada');
+    }
+
+    // Borrarla del todo (para pruebas o reservas repetidas). No se puede deshacer: una confirmación.
+    async function eliminar(r) {
+      const ok = await ask({
+        title: `¿Eliminar la reserva de ${r.nombre}?`,
+        text: 'Se borra del todo y no se puede recuperar. Si el cliente solo no viene, mejor «Cancelar».',
+        options: [{ value: '', label: 'No', kind: 'ghost' }, { value: 'ok', label: 'Eliminar', kind: 'danger' }]
+      });
+      if (ok !== 'ok') return;
+      try {
+        await db.deleteReserva(r.id);
+        dropLocal(r.id);
+        toast(`Reserva eliminada: ${r.nombre}.`);
+      } catch (e) {
+        handleError(e, () => eliminar(r));
+      }
+    }
+    function dropLocal(id) {
+      const out = (l) => { if (!l) return; const i = l.findIndex((x) => String(x.id) === String(id)); if (i >= 0) l.splice(i, 1); };
+      out(st.rows); out(st.search); out(st.today);
+      if (isVisible()) renderDay();
+      paintHome();
     }
 
     const DONE_MSG = { sentada: 'Ha llegado', cancelada: 'Reserva cancelada', confirmada: 'Reserva activa otra vez' };
@@ -693,6 +719,7 @@
     /* ---------- reservas que llegan por la web al momento ---------- */
     function onLive({ type, row }) {
       if (!row) return;
+      if (type === 'DELETE') { dropLocal(row.id); return; }
       if (st.rows) {
         const i = st.rows.findIndex((x) => x.id === row.id);
         if (row.fecha === st.fecha) {
@@ -712,7 +739,7 @@
       if (type === 'INSERT' && row.origen === 'web') {
         const L = LOCALES[row.local] || LOCALES.day;
         toast(`Reserva nueva: ${row.nombre}, ${row.personas} pers., ${shortFecha(row.fecha).toLowerCase()} a las ${hhmm(row.hora)} (${L.name}).`, {
-          type: 'info', duration: 9000, action: 'Ver',
+          type: 'info', duration: 5000, action: 'Ver',
           onAction: () => { location.hash = 'reservas'; if (st.local !== 'todos') setLocal(row.local); setFecha(row.fecha); }
         });
         if (st.sound) chime();
