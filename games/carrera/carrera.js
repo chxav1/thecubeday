@@ -353,10 +353,6 @@
       if ((y - 11) % 5 === 0 && b > 0) for (let i = y % 2; i < L; i += 2) px(bands[b - 1], i, y);
     }
     for (let k = 0; k < 40; k++) px(r() < 0.5 ? '#d88a55' : '#7a3f25', Math.floor(r() * L), 13 + Math.floor(r() * (HH - 14)), r() < 0.3 ? 2 : 1, 1);
-    for (let k = 0; k < 3; k++) {
-      const X = 6 + Math.floor(r() * (L - 12)), Y = 14 + Math.floor(r() * (HH - 18));
-      px('#e2cfb2', X, Y, 3, 2); px('#a89377', X, Y + 2, 3, 1);
-    }
     return { L, h: HH, par: 1, v: [c, tint(c, TINT.duskLow), tint(c, TINT.night)] };
   }
   function buildGlow(R, col, rings) {
@@ -476,7 +472,8 @@
     S = s;
     W = Math.ceil(devW / S);
     H = Math.ceil(devH / S);
-    GROUND = H - GROUND_VIS; // la hierba abajo del todo y solo una franja fina de tierra
+    // la hierba un poco por encima del borde y debajo solo tierra lisa
+    GROUND = H - Math.max(GROUND_VIS, Math.min(64, Math.round(H * 0.18)));
     PLAYER_X = W < 300 ? 18 : 28;
     ctx.imageSmoothingEnabled = false;
     skyKey = -1;
@@ -648,14 +645,14 @@
 
   // monedas en arco siguiendo un salto, centradas en cx; h = altura del obstáculo
   function arcOf(cx, h, type) {
-    const n = 5, span = 13;
+    const n = 5, span = 16;
     for (let i = 0; i < n; i++) {
       const u = (i - (n - 1) / 2) / ((n - 1) / 2);
       addGood(cx + (i - (n - 1) / 2) * span - 5, -(h + 16 + 20 * (1 - u * u)) - 4, i === 2 && type ? type : 0);
     }
   }
   function lineOf(x, n, y, wave) {
-    for (let i = 0; i < n; i++) addGood(x + i * 11, y + (wave ? Math.round(Math.sin(i * 0.9) * 10) : 0), 0);
+    for (let i = 0; i < n; i++) addGood(x + i * 15, y + (wave ? Math.round(Math.sin(i * 0.9) * 10) : 0), 0);
   }
 
   function spawnGroup(x) {
@@ -725,13 +722,13 @@
     const gapT = lerp(0.85, 0.46, d) + rnd() * lerp(0.75, 0.32, d);
     const gap = Math.max(95, (speed + closing) * gapT + closing * 0.5);
     if (gap > 130 && rnd() < 0.72) {
-      const n = 4 + Math.floor(rnd() * 5);
+      const n = 3 + Math.floor(rnd() * 4);
       const r = rnd();
       const gx = x + width + gap * 0.28;
-      if (r < 0.45) lineOf(gx, n, -12, false);
+      if (r < 0.45) lineOf(gx, n, -17, false);
       else if (r < 0.75) lineOf(gx, n, -46, false);
       else lineOf(gx, n, -30, true);
-      if (rnd() < 0.12) addGood(gx + n * 11 + 6, -86, 2);
+      if (rnd() < 0.12) addGood(gx + n * 15 + 6, -86, 2);
     }
     // potenciador de vez en cuando
     if (metres > 250 && runT - lastPowerT > 11 && rnd() < 0.2 && gap > 120) {
@@ -750,7 +747,7 @@
     const x0 = Math.max(nextObstX, cam + W + 20);
     for (let k = 0; k < 4; k++) {
       const gx = x0 + k * 70;
-      for (let i = 0; i < 6; i++) addGood(gx + i * 10, -14 - Math.round(Math.abs(Math.sin((i / 5) * Math.PI)) * 40), i === 3 && k === 2 ? 2 : 0);
+      for (let i = 0; i < 6; i++) addGood(gx + i * 14, -17 - Math.round(Math.abs(Math.sin((i / 5) * Math.PI)) * 40), i === 3 && k === 2 ? 2 : 0);
     }
     nextObstX = Math.max(nextObstX, quietUntil);
     for (let k = 0; k < (reduced ? 1 : 3); k++) firework(W * (0.25 + 0.25 * k) + rnd() * 30, 30 + rnd() * Math.max(20, GROUND - 140));
@@ -955,7 +952,7 @@
             const dx = pcx - (sx + 5), dy = pcy - (GROUND + g.y + 5), d = Math.hypot(dx, dy);
             if (d < 110 && d > 1) { const k = Math.min(1, (320 * dt) / d); g.x += dx * k; g.y += dy * k; sx = g.x - cam; }
           }
-          const gs = g.type === 3 ? 15 : 10;
+          const gs = g.type === 3 ? 15 : g.type === 0 ? 13 : 10;
           if (overlap(pb[0] - 2, pb[1] - 3, pb[2] + 4, pb[3] + 5, sx + 1, GROUND + g.y + 1, gs, gs - 1)) collect(g, sx);
         }
       }
@@ -1209,6 +1206,13 @@
     ctx.fillRect(-2, -2, W + 4, GROUND + 2);
     ctx.globalAlpha = 1;
     drawStrip(LAYERS.ground, GROUND - 4, camX);
+    { // tierra lisa hasta abajo: se estira la última fila de la franja de suelo
+      const g = LAYERS.ground, y0 = GROUND - 4 + g.h - 1;
+      if (y0 < H) {
+        ctx.drawImage(g.v[MIX.a], 0, g.h - 1, 1, 1, 0, y0, W, H - y0);
+        if (MIX.t > 0.01 && MIX.a !== MIX.b) { ctx.globalAlpha = MIX.t; ctx.drawImage(g.v[MIX.b], 0, g.h - 1, 1, 1, 0, y0, W, H - y0); ctx.globalAlpha = 1; }
+      }
+    }
 
     const entNight = night * 0.85 + MIX.dusk * 0.3;
 

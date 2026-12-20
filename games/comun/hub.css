@@ -112,7 +112,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: radial-gradient(circle at 70% 60%, rgba(255, 207, 0, 0.35), transparent 55%), linear-gradient(180deg, #2f5fcf, #1b43b7);
+  background: radial-gradient(circle at 70% 60%, rgba(255, 207, 0, 0.35), transparent 55%), linear-gradient(180deg, #e8742a, #b9421c);
 }
 .mini-tablero {
   display: grid;
@@ -124,8 +124,8 @@ body {
   box-shadow: 0 10px 0 rgba(0, 0, 0, 0.18);
 }
 .mini-tablero span { position: relative; aspect-ratio: 1; }
-.mc-clara { background: #f7e6cc; }
-.mc-oscura { background: #4a72d4; }
+.mc-clara { background: #fbeedb; }
+.mc-oscura { background: #d98a2b; }
 /* Quim (sprite de SpriteKiln) asomando a la derecha, pegado al borde de abajo */
 .hub-quim { --quim: 128px; align-self: flex-end; flex: none; width: var(--quim-real, 128px); height: var(--quim-real, 128px); margin-bottom: -2px; }
 .hub-quim .quim-canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
@@ -147,7 +147,9 @@ body {
   top: 12px;
   border-top: 3px dashed rgba(251, 238, 224, 0.35);
 }
-.arepa { position: absolute; left: 50%; bottom: 25px; width: 170px; transform: translateX(-50%); }
+.arepa { position: absolute; left: 66%; bottom: 25px; width: 150px; transform: translateX(-50%); }
+/* Chigüi corriendo (hoja de SpriteKiln del juego) */
+.chigui { position: absolute; left: 4%; bottom: 14px; width: 192px; height: 192px; image-rendering: pixelated; image-rendering: crisp-edges; }
 .a-sombra { fill: rgba(0, 0, 0, 0.18); }
 .a-masa { fill: #f2cd80; stroke: var(--cacao-2); stroke-width: 2.5; stroke-linejoin: round; }
 .a-lado { fill: #d9a24f; }

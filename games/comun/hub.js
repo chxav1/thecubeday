@@ -94,3 +94,29 @@ if (P) {
   // al volver de un juego con el botón atrás (bfcache)
   addEventListener('pageshow', (e) => { if (e.persisted) pintar(); });
 }
+
+// Chigüi corriendo en la tarjeta de la carrera (si la hoja no carga, no pasa nada)
+{
+  const cv = document.querySelector('.chigui');
+  if (cv) {
+    Promise.all([
+      fetch('/games/carrera/sprites/chiguire.json').then((r) => r.json()),
+      new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = '/games/carrera/sprites/chiguire.png'; }),
+    ]).then(([j, img]) => {
+      const fr = Object.keys(j.frames).filter((k) => k.startsWith('run_e_')).sort().map((k) => j.frames[k]);
+      if (!fr.length) return;
+      const g = cv.getContext('2d');
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let n = 0, t0 = 0;
+      const pinta = (t) => {
+        const f = fr[n % fr.length];
+        if (t - t0 >= (f.duration || 80)) { t0 = t; n++; }
+        g.clearRect(0, 0, 64, 64);
+        const q = fr[n % fr.length].frame;
+        g.drawImage(img, q.x, q.y, q.w, q.h, 0, 0, 64, 64);
+        if (!quieto) requestAnimationFrame(pinta);
+      };
+      pinta(0); // primer fotograma ya, aunque la pestaña esté en segundo plano
+    }).catch(() => cv.remove());
+  }
+}

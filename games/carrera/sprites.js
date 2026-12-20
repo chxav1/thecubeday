@@ -497,18 +497,17 @@
   const LAMP_ON = stamp(LAMP, ['JJJJJ'], 2, 2);
 
   // ---------------------------------------------------------------- monedas, coco, potenciadores
-  const COIN = grid([
-    '..ooooo..',
-    '.oJJJJyo.',
-    'oJJJwJyYo',
-    'oJJwwwyYo',
-    'oJJJwJyYo',
-    'oJyyyyyYo',
-    '.oyYYYYo.',
-    '..ooooo..',
-  ], 9);
-  const COIN_EDGE = grid(['...oo....', '...oYo...', '...oYo...', '...oYo...', '...oYo...', '...oYo...', '...oYo...', '...oo....'], 9);
-  const COIN_SPIN = [COIN, squash(COIN, 7), squash(COIN, 4), COIN_EDGE, squash(COIN, 4), squash(COIN, 7)];
+  // moneda grande (13 px) con brillo arriba a la izquierda y una estrella grabada, para que se vea bien
+  const COIN = grid(circleGrid(13, (d, x, y) => {
+    if (d > 6.4) return '';
+    if (d > 5.4) return 'o';
+    if (d > 4.5) return x + y > 13 ? 'Y' : 'y';
+    if ((x === 6 && y >= 3 && y <= 9) || (y === 6 && x >= 3 && x <= 9) || (Math.abs(x - 6) === 1 && Math.abs(y - 6) === 1)) return 'Y';
+    if (x + y < 9 && d > 2.5) return 'w';
+    return 'J';
+  }), 13);
+  const COIN_EDGE = grid(['....ooo......', ...Array(11).fill('....oYo......'), '....ooo......'], 13);
+  const COIN_SPIN = [COIN, squash(COIN, 10), squash(COIN, 6), COIN_EDGE, squash(COIN, 6), squash(COIN, 10)];
 
   function circleGrid(n, fn) {
     const c = (n - 1) / 2, rows = [];

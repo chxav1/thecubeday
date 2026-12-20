@@ -341,10 +341,21 @@ export const FRASES = {
   ] },
 };
 
+// en qué momentos puede salir una muletilla suelta
+const EXCLAMA_EN = new Set(['tuCaptura', 'tuCapturaPeon', 'tuJaque', 'tuCorona', 'tuPeonLejos', 'tuAmenaza', 'tuNormal', 'tuDesarrollo',
+  'quimCaptura', 'quimCapturaPeon', 'quimNormal', 'buena', 'imprecision', 'error']);
+FRASES.exclama = { cara: 'sorprendido', l: [
+  '¿Whaaaaat?', 'Whaaaaat…', '¡Whaaaaat, papi!', ['Whatafaaaaakkk', 'sorprendido'], ['¡Whatafaaaaakkk! ¡Jajaja!', 'riendo'],
+  [':v', 'guino'], [':v', 'guino'], ['¡Jajajaja, papi! :v', 'riendo'],
+] };
+
 /** Saca frases al azar sin repetir hasta agotar cada montón (ni la última al rebarajar). */
 export class Bolsa {
   constructor() { this.montones = {}; this.ultima = {}; }
   sacar(clave, datos = {}) {
+    // de vez en cuando (≈1 de cada 9 frases, nunca dos seguidas) Quim suelta una de sus muletillas
+    if (EXCLAMA_EN.has(clave) && clave !== 'exclama' && this.previa !== 'exclama' && Math.random() < 0.11) clave = 'exclama';
+    this.previa = clave;
     const f = FRASES[clave];
     if (!f) return null;
     let m = this.montones[clave];

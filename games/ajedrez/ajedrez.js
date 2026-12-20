@@ -2,7 +2,7 @@
  * The Cube Games · Ajedrez contra Quim
  * ------------------------------------
  * - Reglas: chess.js (lib/chess.js)
- * - Motor: Stockfish 19 lite (WebAssembly) en un Web Worker, a máxima fuerza. En la interfaz el rival
+ * - Motor: Stockfish 19 lite (WebAssembly) en un Web Worker, limitado a 1500 de Elo. En la interfaz el rival
  *   es siempre "Quim"; el crédito del motor (GPLv3) está en el pie de página.
  * - Tablero propio: clic o arrastre (pointer events, vale para táctil), piezas SVG vectoriales en línea,
  *   animaciones con transform, premovidas en cola, flechas y marcas con el botón derecho, coronación con
@@ -23,7 +23,7 @@ import { Bolsa, reaccionATu, reaccionDeQuim } from './comentarios.js';
 
 const $ = (s) => document.querySelector(s);
 const CLAVE_PARTIDA = 'cube_ajedrez_partida_v1';
-const CLAVE_TEMA = 'cube_ajedrez_tema_v3';
+const CLAVE_TEMA = 'cube_ajedrez_tema_v4';
 const MOTOR_URL = '/games/ajedrez/engine/stockfish-19-lite-single.js';
 const COLUMNAS = 'abcdefgh';
 const NOMBRE = { p: 'peón', n: 'caballo', b: 'alfil', r: 'torre', q: 'dama', k: 'rey' };
@@ -1046,9 +1046,9 @@ class Motor {
         const linea = typeof ev.data === 'string' ? ev.data : String(ev.data);
         if (fase === 'uci' && linea === 'uciok') {
           fase = 'ready';
-          // fuerza máxima: sin límite de Elo, nivel 20
-          w.postMessage('setoption name UCI_LimitStrength value false');
-          w.postMessage('setoption name Skill Level value 20');
+          // Quim juega a unos 1500 de Elo: fuerte, pero se le puede ganar jugando muy bien
+          w.postMessage('setoption name UCI_LimitStrength value true');
+          w.postMessage('setoption name UCI_Elo value 1500');
           w.postMessage('setoption name Hash value 32');
           w.postMessage('setoption name Ponder value false');
           w.postMessage('setoption name MultiPV value 1');
@@ -1483,8 +1483,8 @@ function recuperar() {
 }
 
 // ---------------------------------------------------------------- herramientas
-const TEMAS = ['cube', 'arepa', 'verde'];
-function ponerTema(t) { el.app.dataset.tema = TEMAS.includes(t) ? t : 'cube'; }
+const TEMAS = ['arepa', 'cube', 'verde'];
+function ponerTema(t) { el.app.dataset.tema = TEMAS.includes(t) ? t : 'arepa'; }
 try { ponerTema(localStorage.getItem(CLAVE_TEMA)); } catch (e) { /* nada */ }
 $('#btnTema').addEventListener('click', () => {
   const t = TEMAS[(TEMAS.indexOf(el.app.dataset.tema) + 1) % TEMAS.length];

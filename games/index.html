@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/games/comun/hub.css">
+  <link rel="stylesheet" href="/games/comun/hub.css?v=5">
 </head>
 <body>
   <header class="cab">
@@ -43,7 +43,7 @@
         </div>
         <div class="juego-cuerpo">
           <h3>Ajedrez contra Quim</h3>
-          <p class="juego-desc">Contra Quim, que juega al máximo nivel y te va comentando la partida. Ganarle es casi imposible; sacarle unas tablas ya es una hazaña.</p>
+          <p class="juego-desc">Quim juega fuerte y te va comentando cada jugada. Solo los muy buenos le ganan… y se llevan 5.000 puntos.</p>
           <ul class="juego-reglas" data-juego="ajedrez"></ul>
           <div class="progreso" data-juego="ajedrez">
             <div class="progreso-barra"><i></i></div>
@@ -67,11 +67,12 @@
             <ellipse class="a-masa" cx="70" cy="44" rx="48" ry="15"/>
             <g class="a-tostado"><ellipse cx="48" cy="40" rx="5" ry="1.8"/><ellipse cx="70" cy="36" rx="3.6" ry="1.4"/><ellipse cx="90" cy="42" rx="5.4" ry="2"/><ellipse cx="62" cy="49" rx="3.2" ry="1.3"/><ellipse cx="38" cy="47" rx="2.4" ry="1"/><ellipse cx="102" cy="47" rx="2.6" ry="1.1"/><ellipse cx="80" cy="52" rx="2.2" ry="1"/></g>
           </svg>
+          <canvas class="chigui" width="64" height="64"></canvas>
           <div class="suelo"></div>
         </div>
         <div class="juego-cuerpo">
           <h3>Carrera de arepas</h3>
-          <p class="juego-desc">Corre, salta y recoge arepas. Cada vez más rápido, de día y de noche.</p>
+          <p class="juego-desc">Corre con Chigüi por Caracas: salta, agáchate, pisa iguanas y recoge monedas y arepas. Cada vez más rápido.</p>
           <ul class="juego-reglas" data-juego="carrera"></ul>
           <div class="progreso" data-juego="carrera">
             <div class="progreso-barra"><i></i></div>
@@ -107,6 +108,6 @@
   </footer>
 
   <script src="/games/comun/puntos.js"></script>
-  <script type="module" src="/games/comun/hub.js"></script>
+  <script type="module" src="/games/comun/hub.js?v=5"></script>
 </body>
 </html>
