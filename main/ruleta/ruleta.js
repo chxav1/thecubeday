@@ -76,7 +76,7 @@ const o=(e,t)=>[a+t*Math.sin(e*Math.PI/180),a-t*Math.cos(e*Math.PI/180)],[r,n]=o
   dt.forEach((e,i)=>{a+=`<radialGradient id="rSeg${i}" gradientUnits="userSpaceOnUse" cx="${C}" cy="${C}" r="${RR}"><stop offset="0" stop-color="${mix(e.c,"#ffffff",.26)}"/><stop offset=".55" stop-color="${e.c}"/><stop offset="1" stop-color="${mix(e.c,"#000000",.32)}"/></radialGradient>`});
   a+="</defs>";
   dt.forEach((e,i)=>{a+=`<path d="${ut(i)}" fill="url(#rSeg${i})"/>`});
-  a+=`<circle cx="${C}" cy="${C}" r="226" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/><path id="rWin" d="" fill="#fff6d6" opacity="0"/>`;
+  a+=`<circle cx="${C}" cy="${C}" r="226" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.5"/></svg><svg class="r-hl" viewBox="0 0 500 500" aria-hidden="true"><path id="rWin" d="" fill="#fff6d6"/></svg><svg viewBox="0 0 500 500" aria-hidden="true">`;
   dt.forEach((e,t)=>{const o=t*ft+ft/2,r=(e=>{if(e.length<11)return[e];const t=e.split(" ");let a=[e],o=1e9;for(let e=1;e<t.length;e++){const r=t.slice(0,e).join(" "),n=t.slice(e).join(" "),i=Math.abs(r.length-n.length);i<o&&(o=i,a=[r,n])}return a})(e.t),n=Math.min(r.length>1||e.t.length>9?14:16,92/(.62*Math.max(...r.map(x=>x.length),1))),
     halo=lum(e.f)>lum(e.c)?mix(e.c,"#000000",.4):mix(e.c,"#ffffff",.4);
     a+=`<g transform="rotate(${o} 250 250)" color="${e.f}"><g transform="translate(250 54)">${ico(e)}</g>`;
@@ -108,12 +108,30 @@ const o=(e,t)=>[a+t*Math.sin(e*Math.PI/180),a-t*Math.cos(e*Math.PI/180)],[r,n]=o
     toWin: 1000,       // ms entre que para y sale el premio
     toLose: 850,       // ms entre que para y sale "¡Casi!"
     codeLock: 230,     // ms entre letras del código al rodar
+    prewarm: 300,      // ms tras parar: se pinta la ventana (aún invisible) para que abra sin tirones
   };
   const VOL = 0.5;     // volumen general (bajo a propósito)
   const MUS = 0.7;     // volumen de la música dentro del general
 
   const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (x) {} };
   const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+  /* ───────────── Animaciones en el compositor (WAAPI) ─────────────
+     El momento del premio (aterrizaje + ventana) se anima con element.animate() sobre transform/opacity:
+     el navegador las corre en el compositor y siguen a 60 fps aunque el hilo principal vaya cargado
+     (cubo 3D, físicas, scroll...). Las curvas son las mismas de GSAP, muestreadas en linear(). */
+  const LIN = !!(window.CSS && CSS.supports && CSS.supports('transition-timing-function', 'linear(0, 1)'));
+  const EZ_OLD = { back: 'cubic-bezier(.34,1.56,.64,1)', elastic: 'cubic-bezier(.34,1.56,.64,1)', bounce: 'ease-out', power1: 'cubic-bezier(.5,1,.89,1)', power2: 'cubic-bezier(.33,1,.68,1)', power3: 'cubic-bezier(.22,1,.36,1)', sine: 'cubic-bezier(.37,0,.63,1)' };
+  const EZ = {};
+  function ez(n) {
+    if (EZ[n]) return EZ[n];
+    if (!LIN) return (EZ[n] = /\.in\b/.test(n) ? 'cubic-bezier(.32,0,.67,0)' : EZ_OLD[n.split('.')[0]] || 'ease-out');
+    const fn = gsap.parseEase(n), N = /elastic|bounce/.test(n) ? 90 : 36, p = [];
+    for (let i = 0; i <= N; i++) p.push(+fn(i / N).toFixed(4));
+    return (EZ[n] = `linear(${p.join(',')})`);
+  }
+  // kf: fotogramas; d/at en segundos; devuelve la animación (o null si el navegador no tiene WAAPI)
+  const wa = (el, kf, d, at, e, fill) => (el && el.animate ? el.animate(kf, { duration: d * 1000, delay: (at || 0) * 1000, easing: ez(e || 'power1.out'), fill: fill || 'none' }) : null);
 
   /* ───────────── Sonido: solo Web Audio, arranca con el toque del usuario ───────────── */
   const SFX = (() => {
@@ -197,6 +215,7 @@ const o=(e,t)=>[a+t*Math.sin(e*Math.PI/180),a-t*Math.cos(e*Math.PI/180)],[r,n]=o
     return {
       unlock: ctx,
       get on() { return on; },
+      time: now,
       toggle() {
         on = !on; s.set('cube_sound', on);
         if (on) { ctx(); if (out) out.gain.setTargetAtTime(VOL, now(), 0.05); this.coin(); }
@@ -257,15 +276,20 @@ const o=(e,t)=>[a+t*Math.sin(e*Math.PI/180),a-t*Math.cos(e*Math.PI/180)],[r,n]=o
       },
       roll() { if (!ok()) return; tone(1800 + Math.random() * 600, now(), 0.025, 0.018, 'square', { lp: 4000 }); },
       lock(i) { if (!ok()) return; const t = now(); tone(midi(79 + [0, 2, 4, 7, 9, 12][i % 6]), t, 0.22, 0.06, 'triangle'); tone(midi(91 + [0, 2, 4, 7, 9, 12][i % 6]), t, 0.12, 0.02, 'sine'); },
-      // gran premio: arpegio de metales + acorde + platillo + lluvia de campanitas
-      fanfare() {
+      // gran premio: arpegio de metales + acorde + platillo + lluvia de campanitas.
+      // at = instante (reloj de audio) en que suena; part = 'brass' | 'bells' para crear los nodos en dos tandas
+      // y programarlos por adelantado (así el fotograma del premio no paga ~130 nodos de golpe).
+      fanfare(at, part) {
         if (!ok()) return;
-        const t = now() + 0.02;
-        const brass = (m, t0, d, v) => [-8, 8].forEach((det) => tone(midi(m), t0, d, v, 'sawtooth', { lp: 2600, det, a: 0.02 }));
-        [72, 76, 79, 84].forEach((m, i) => brass(m, t + i * 0.11, i < 3 ? 0.2 : 1.2, 0.045));
-        [60, 64, 67, 72].forEach((m) => brass(m, t + 0.33, 1.2, 0.022));
-        tone(95, t + 0.33, 0.4, 0.3, 'sine', { to: 40 });
-        noise(t + 0.33, 1.5, 0.06, 'highpass', 5200);
+        const t = Math.max(at || 0, now() + 0.02);
+        if (part !== 'bells') {
+          const brass = (m, t0, d, v) => [-8, 8].forEach((det) => tone(midi(m), t0, d, v, 'sawtooth', { lp: 2600, det, a: 0.02 }));
+          [72, 76, 79, 84].forEach((m, i) => brass(m, t + i * 0.11, i < 3 ? 0.2 : 1.2, 0.045));
+          [60, 64, 67, 72].forEach((m) => brass(m, t + 0.33, 1.2, 0.022));
+          tone(95, t + 0.33, 0.4, 0.3, 'sine', { to: 40 });
+          noise(t + 0.33, 1.5, 0.06, 'highpass', 5200);
+        }
+        if (part === 'brass') return;
         const pent = [84, 86, 88, 91, 93, 96, 98, 100];
         for (let i = 0; i < 20; i++) {
           const tt = t + 0.45 + Math.random() * 1.8, m = pent[Math.floor(Math.random() * pent.length)];
@@ -294,9 +318,9 @@ const o=(e,t)=>[a+t*Math.sin(e*Math.PI/180),a-t*Math.cos(e*Math.PI/180)],[r,n]=o
   const mt = 864e5 * CFG.dias; /* días entre tiradas (panel; 3 por defecto) */
   if (location.hash === '#reset-ruleta') { s.del('cube_spin'); s.del('cube_review'); s.del('cube_prize'); }
   const yt = e('#rs1'), bt = e('#rs2'), wt = e('#rSpin'), vt = e('#rLock'), hub = e('#rHub');
-  const W = e('#rWrap'), wheel = e('#rWheel'), ptr = e('#rPointer'), hl = e('#rWin'), frame = e('#rFrame');
+  const W = e('#rWrap'), wheel = e('#rWheel'), ptr = e('#rPointer'), hlPath = e('#rWin'), hl = wheel.querySelector('.r-hl'), frame = e('#rFrame');
   const blur = wheel.querySelector('.r-blur'), bulbs = Array.from(frame.children);
-  let xt, Mt = 0, $t = false, sway = null, vis = false;
+  let xt, Mt = 0, $t = false, sway = null, vis = false, landFx = [];
 
   // Botón de sonido junto a la rueda y "Ver mi premio" bajo el aviso de espera
   W.insertAdjacentHTML('beforeend', '<button class="r-mute" id="rMute" type="button"></button><div class="r-callout" aria-hidden="true"></div>');
@@ -360,9 +384,14 @@ const o=(e,t)=>[a+t*Math.sin(e*Math.PI/180),a-t*Math.cos(e*Math.PI/180)],[r,n]=o
   function pop(txt) {
     if (r) return;
     callout.textContent = txt;
-    gsap.timeline()
-      .fromTo(callout, { scale: 0.3, opacity: 0, rotate: -12 }, { scale: 1, opacity: 1, rotate: -6, duration: 0.45, ease: 'back.out(3)' })
-      .to(callout, { scale: 1.25, opacity: 0, duration: 0.35, ease: 'power2.in' }, '+=.55');
+    // entra (0,45 s back.out), se queda 0,55 s y sale (0,35 s power2.in)
+    const T = 1.35;
+    wa(callout, [
+      { offset: 0, opacity: 0, transform: 'rotate(-12deg) scale(.3)', easing: ez('back.out(3)') },
+      { offset: 0.45 / T, opacity: 1, transform: 'rotate(-6deg) scale(1)' },
+      { offset: 1 / T, opacity: 1, transform: 'rotate(-6deg) scale(1)', easing: ez('power2.in') },
+      { offset: 1, opacity: 0, transform: 'rotate(-6deg) scale(1.25)' },
+    ], T, 0, 'none');
   }
 
   // "¡Casi!": si la casilla de al lado es un premio, se para pegada a ese borde. El resultado no cambia.
@@ -381,7 +410,7 @@ const o=(e,t)=>[a+t*Math.sin(e*Math.PI/180),a-t*Math.cos(e*Math.PI/180)],[r,n]=o
     SFX.unlock(); SFX.whoosh(); buzz(15);
     idle(false); gsap.killTweensOf(wheel);
     const from = gsap.getProperty(wheel, 'rotation');
-    gsap.killTweensOf(hl); gsap.set(hl, { opacity: 0 });
+    landFx.forEach((x) => x && x.cancel()); landFx = [];
     W.classList.remove('won', 'near', 'tension');
     W.classList.add('spinning');
     // Anticipación: la rueda se carga hacia atrás y el conjunto se encoge un poco
@@ -402,6 +431,7 @@ const o=(e,t)=>[a+t*Math.sin(e*Math.PI/180),a-t*Math.cos(e*Math.PI/180)],[r,n]=o
     const o = Mt - Mt % 360 + 3240 + (360 - (a * ft + ft / 2)) + nm(a);
     const ov = r ? 0 : M.overshoot * ft, dist = o + ov - start, dur = r ? 0.2 : M.spin;
     const win = !!dt[a].win, code = win ? CODIGO || Tt() : null;
+    prepare(dt[a], code, false, a); // la ventana del resultado se monta en ratos libres mientras gira
     let seg = Math.floor(start / ft), last = performance.now(), tense = false;
     if (!r) { frame.classList.add('drive'); SFX.musicStart(); }
     gsap.to(ptr, { rotation: 0, duration: 0.25, ease: 'back.out(3)' });
@@ -434,12 +464,13 @@ const o=(e,t)=>[a+t*Math.sin(e*Math.PI/180),a-t*Math.cos(e*Math.PI/180)],[r,n]=o
       blur.style.opacity = '0'; lightsOff();
       W.classList.remove('tension', 'spinning');
       SFX.musicStop(0.2); SFX.droneStop(); SFX.land();
-      hl.setAttribute('d', ut(a));
-      gsap.fromTo(hl, { opacity: 0 }, { opacity: 0.35, duration: 0.3, yoyo: !0, repeat: 7, ease: 'sine.inOut' });
+      hlPath.setAttribute('d', ut(a));
+      const hla = hl.animate ? hl.animate([{ opacity: 0 }, { opacity: 0.35 }], { duration: 300, iterations: 8, direction: 'alternate', easing: ez('sine.inOut') }) : null;
+      landFx = [hla];
       if (!r) {
         // pequeño terremoto al aterrizar + la aguja da un latigazo
-        gsap.fromTo(W, { x: -9, y: 4 }, { x: 0, y: 0, duration: 0.8, ease: 'elastic.out(1.2,.22)' });
-        gsap.fromTo(ptr, { rotation: -26 }, { rotation: 0, duration: 0.9, ease: 'elastic.out(1.1,.3)' });
+        landFx.push(wa(W, [{ transform: 'translate(-9px,4px)' }, { transform: 'translate(0px,0px)' }], 0.8, 0, 'elastic.out(1.2,.22)'));
+        landFx.push(wa(ptr, [{ transform: 'rotate(-26deg)' }, { transform: 'rotate(0deg)' }], 0.9, 0, 'elastic.out(1.1,.3)'));
       }
       W.classList.add(win ? 'won' : 'near');
       const at = Date.now();
@@ -447,7 +478,9 @@ const o=(e,t)=>[a+t*Math.sin(e*Math.PI/180),a-t*Math.cos(e*Math.PI/180)],[r,n]=o
       if (win) { s.set('cube_prize', { i: a, t: dt[a].t, c: code, at }); SFX.coin(); buzz([40, 60, 40, 60, 140]); pop('¡Premio!'); }
       else { buzz(35); pop(nearPrize(a) ? '¡Casi!' : '¡Uy!'); }
       kt();
-      setTimeout(() => show(dt[a], code, false, a), win ? M.toWin : M.toLose);
+      const wait = win ? M.toWin : M.toLose;
+      landed(win, wait);
+      setTimeout(() => show(dt[a], code, false, a), wait);
     }
   }
   wt.addEventListener('click', Et);
@@ -455,84 +488,185 @@ const o=(e,t)=>[a+t*Math.sin(e*Math.PI/180),a-t*Math.cos(e*Math.PI/180)],[r,n]=o
   const Tt = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let t = ''; for (let i = 0; i < 5; i++) t += A[Math.floor(32 * Math.random())]; return 'CUBE-' + t; };
 
   /* ───────────── Ventana del resultado ───────────── */
+  // Rendimiento: en cuanto se sabe el resultado (al empezar a girar) se monta la ventana, se mide, se pintan
+  // rayos/destello, se preparan las formas del confeti y la línea de tiempo en pausa, todo en ratos libres.
+  // Al aterrizar se programa la fanfarria y se pinta la ventana invisible; al ganar solo queda darle a play.
   const MD = e('#rModal'), card = e('#rmCard'), kick = e('#rmKicker'), ttl = e('#rmTitle'), txt = e('#rmText'), codeEl = e('#rmCode'), fine = e('#rmFine'), closeB = e('#rmClose');
-  MD.insertAdjacentHTML('afterbegin', '<div class="rm-rays" aria-hidden="true"></div><div class="rm-flash" aria-hidden="true"></div><canvas class="rm-fx" aria-hidden="true"></canvas>');
+  MD.insertAdjacentHTML('afterbegin', '<div class="rm-rays" aria-hidden="true"><canvas></canvas></div><canvas class="rm-flash" aria-hidden="true"></canvas><canvas class="rm-fx" aria-hidden="true"></canvas>');
   card.insertAdjacentHTML('afterbegin', '<i class="rm-shine" aria-hidden="true"></i>');
   card.querySelector('.rm-logo').insertAdjacentHTML('afterend', '<div class="rm-prize" id="rmPrize" aria-hidden="true" hidden></div>');
   codeEl.insertAdjacentHTML('afterend', '<button class="rm-copy" id="rmCopy" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Copiar código</span></button><p class="rm-staff" id="rmStaff" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm-7 17c0-3.6 3.1-6 7-6s7 2.4 7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Enséñaselo al personal</p><div class="rm-next" id="rmNext" hidden></div>');
   const prizeEl = e('#rmPrize'), copyB = e('#rmCopy'), staff = e('#rmStaff'), next = e('#rmNext');
-  const rays = MD.querySelector('.rm-rays'), flash = MD.querySelector('.rm-flash');
-  let tl = null, rollId = 0, nextId = 0, shownCode = '';
+  const rays = MD.querySelector('.rm-rays'), raysCv = rays.firstChild, flash = MD.querySelector('.rm-flash');
+  let tl = null, rollId = 0, nextId = 0, shownCode = '', PR = null, codeRl = [], codeFin = [], anims = [];
 
-  // Monedas y destellos en canvas (solo mientras dura la fiesta; luego se para y se limpia)
+  // Gama del aparato: en móviles se recortan algo las partículas y la resolución del canvas (a la vista, igual)
+  const TIER = (() => {
+    const hc = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4, dpr = window.devicePixelRatio || 1;
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const k = hc <= 2 || mem <= 2 ? 0.6 : touch || hc <= 4 ? 0.8 : 1;
+    return { k, dpr: Math.min(k < 0.7 ? 1.25 : touch ? 1.5 : 2, dpr) };
+  })();
+  const nP = (n) => Math.max(4, Math.round(n * TIER.k));
+
+  // Cola de trabajo en ratos libres (una tarea corta por hueco; flush() lo termina todo si hace falta ya)
+  const idleQ = [];
+  let idleId = 0;
+  const ric = window.requestIdleCallback ? (fn) => requestIdleCallback(fn, { timeout: 200 }) : (fn) => setTimeout(fn, 34);
+  function drain() { idleId = 0; const fn = idleQ.shift(); if (fn) fn(); if (idleQ.length) idleId = ric(drain); }
+  function later(fn) { idleQ.push(fn); if (!idleId) idleId = ric(drain); }
+  function flush() { while (idleQ.length) idleQ.shift()(); }
+
+  // Monedas y destellos en canvas: sprites pintados una vez, un solo bucle rAF, partículas reutilizadas (sin basura por fotograma)
   const FX = (() => {
-    const cv = MD.querySelector('.rm-fx'), cx = cv.getContext('2d');
-    let parts = [], raf = 0, w = 0, h = 0, prev = 0;
-    function size() { const d = Math.min(2, window.devicePixelRatio || 1); if (w === innerWidth && h === innerHeight && cv.width === Math.round(w * d)) return; w = innerWidth; h = innerHeight; cv.width = Math.round(w * d); cv.height = Math.round(h * d); cx.setTransform(d, 0, 0, d, 0, 0); }
-    function add(x, y, n, ang, spread, pow) {
-      for (let i = 0; i < n; i++) {
-        const a = ang + (Math.random() - 0.5) * spread, sp = pow * (0.55 + Math.random() * 0.6);
-        parts.push({ c: Math.random() < 0.68, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rad: 6 + Math.random() * 7, ph: Math.random() * 6, spn: 0.12 + Math.random() * 0.22, life: 0, max: 150 + Math.random() * 90 });
-      }
-      if (!raf) { prev = 0; raf = requestAnimationFrame(loop); }
+    const cv = MD.querySelector('.rm-fx'), cx = cv.getContext('2d'), RS = 13; // RS: radio máximo de una partícula
+    const P = []; // reserva de partículas; las vivas son P[0..cnt)
+    let cnt = 0, raf = 0, w = 0, h = 0, d = 1, prev = 0, half = 0, coinS = null, sparkS = null, sparkS2 = null;
+    function sprite(draw) {
+      const c = document.createElement('canvas'), n = Math.ceil(2 * RS * d) + 2, g = c.getContext('2d');
+      c.width = c.height = n; half = n / 2; g.setTransform(d, 0, 0, d, half, half); draw(g); return c;
     }
-    function coin(p) {
-      const sx = Math.abs(Math.cos(p.ph)) * 0.9 + 0.1;
-      cx.save(); cx.translate(p.x, p.y); cx.scale(sx, 1);
-      cx.fillStyle = '#a86a00'; cx.beginPath(); cx.arc(0, 0, p.rad, 0, 6.283); cx.fill();
-      cx.fillStyle = '#ffcf00'; cx.beginPath(); cx.arc(0, 0, p.rad * 0.78, 0, 6.283); cx.fill();
-      cx.fillStyle = '#fff4c2'; cx.beginPath(); cx.arc(-p.rad * 0.25, -p.rad * 0.3, p.rad * 0.25, 0, 6.283); cx.fill();
-      cx.restore();
-    }
-    function spark(p) {
-      const k = p.rad * (0.6 + 0.4 * Math.sin(p.ph * 3));
-      cx.save(); cx.translate(p.x, p.y); cx.globalAlpha = 0.55 + 0.45 * Math.sin(p.ph * 2);
-      cx.fillStyle = p.rad > 9 ? '#fff6d6' : '#ffd94d';
-      cx.beginPath(); cx.moveTo(0, -k); cx.lineTo(k * 0.22, -k * 0.22); cx.lineTo(k, 0); cx.lineTo(k * 0.22, k * 0.22); cx.lineTo(0, k); cx.lineTo(-k * 0.22, k * 0.22); cx.lineTo(-k, 0); cx.lineTo(-k * 0.22, -k * 0.22); cx.closePath(); cx.fill();
-      cx.restore();
-    }
-    function loop(ts) {
-      const k = prev ? Math.min(3, (ts - prev) / 16.67) : 1; // igual de rápido a 60 y a 120 Hz
-      prev = ts;
-      cx.clearRect(0, 0, w, h);
-      parts = parts.filter((p) => {
-        p.life += k; p.vy += 0.3 * k; p.vx *= Math.pow(0.99, k); p.x += p.vx * k; p.y += p.vy * k; p.ph += p.spn * k;
-        p.c ? coin(p) : spark(p);
-        return p.y < h + 40 && p.life < p.max;
+    function sprites() {
+      coinS = sprite((g) => {
+        g.fillStyle = '#a86a00'; g.beginPath(); g.arc(0, 0, RS, 0, 6.283); g.fill();
+        g.fillStyle = '#ffcf00'; g.beginPath(); g.arc(0, 0, RS * 0.78, 0, 6.283); g.fill();
+        g.fillStyle = '#fff4c2'; g.beginPath(); g.arc(-RS * 0.25, -RS * 0.3, RS * 0.25, 0, 6.283); g.fill();
       });
-      raf = parts.length ? requestAnimationFrame(loop) : 0;
-      if (!raf) cx.clearRect(0, 0, w, h);
+      const star = (col) => sprite((g) => {
+        const k = RS; g.fillStyle = col;
+        g.beginPath(); g.moveTo(0, -k); g.lineTo(k * 0.22, -k * 0.22); g.lineTo(k, 0); g.lineTo(k * 0.22, k * 0.22); g.lineTo(0, k); g.lineTo(-k * 0.22, k * 0.22); g.lineTo(-k, 0); g.lineTo(-k * 0.22, -k * 0.22); g.closePath(); g.fill();
+      });
+      sparkS = star('#fff6d6'); sparkS2 = star('#ffd94d');
+    }
+    function size() {
+      const nd = TIER.dpr;
+      if (w === innerWidth && h === innerHeight && d === nd && coinS) return;
+      if (d !== nd || !coinS) { d = nd; sprites(); }
+      w = innerWidth; h = innerHeight; cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+    }
+    function add(x, y, n, ang, spread, pow) {
+      if (!coinS) size();
+      for (let i = 0; i < n; i++) {
+        const p = P[cnt] || (P[cnt] = {}), a = ang + (Math.random() - 0.5) * spread, sp = pow * (0.55 + Math.random() * 0.6);
+        p.c = Math.random() < 0.68; p.x = x; p.y = y; p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp;
+        p.rad = 6 + Math.random() * 7; p.ph = Math.random() * 6; p.spn = 0.12 + Math.random() * 0.22; p.life = 0; p.max = 150 + Math.random() * 90;
+        cnt++;
+      }
+      if (!raf) { prev = 0; cv.style.visibility = 'visible'; raf = requestAnimationFrame(loop); }
+    }
+    // sin partículas el canvas (pantalla completa) se oculta: una capa menos que componer en cada fotograma
+    function off() { cv.style.visibility = 'hidden'; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); }
+    function loop(ts) {
+      const k = prev ? Math.min(3, (ts - prev) / 16.67) : 1, dmp = Math.pow(0.99, k); // igual de rápido a 60 y a 120 Hz
+      prev = ts;
+      cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
+      cx.clearRect(0, 0, cv.width, cv.height);
+      let n = 0;
+      for (let i = 0; i < cnt; i++) {
+        const p = P[i];
+        p.life += k; p.vy += 0.3 * k; p.vx *= dmp; p.x += p.vx * k; p.y += p.vy * k; p.ph += p.spn * k;
+        if (p.c) { // moneda que da vueltas (se estrecha en X)
+          const s = p.rad / RS; // el sprite ya está a la densidad del canvas
+          cx.globalAlpha = 1;
+          cx.setTransform(s * (Math.abs(Math.cos(p.ph)) * 0.9 + 0.1), 0, 0, s, p.x * d, p.y * d);
+          cx.drawImage(coinS, -half, -half);
+        } else { // destello que late
+          const s = Math.max(0.01, p.rad * (0.6 + 0.4 * Math.sin(p.ph * 3)) / RS);
+          cx.globalAlpha = 0.55 + 0.45 * Math.sin(p.ph * 2);
+          cx.setTransform(s, 0, 0, s, p.x * d, p.y * d);
+          cx.drawImage(p.rad > 9 ? sparkS : sparkS2, -half, -half);
+        }
+        if (p.y < h + 40 && p.life < p.max) { if (n !== i) { P[i] = P[n]; P[n] = p; } n++; }
+      }
+      cnt = n;
+      raf = cnt ? requestAnimationFrame(loop) : 0;
+      if (!raf) off();
     }
     return {
       size,
-      burst(x, y) { add(x, y, 40, -Math.PI / 2, Math.PI * 1.5, 15); },
-      cannons() { add(0, h, 18, -Math.PI / 3, 0.5, 21); add(w, h, 18, -Math.PI * 2 / 3, 0.5, 21); },
-      stop() { cancelAnimationFrame(raf); raf = 0; parts = []; cx.clearRect(0, 0, w, h); },
+      burst(x, y) { add(x, y, nP(40), -Math.PI / 2, Math.PI * 1.5, 15); },
+      cannons() { add(0, h, nP(18), -Math.PI / 3, 0.5, 21); add(w, h, nP(18), -Math.PI * 2 / 3, 0.5, 21); },
+      stop() { cancelAnimationFrame(raf); raf = 0; cnt = 0; off(); },
     };
   })();
 
+  // Rayos y destello del fondo pintados una vez en canvas pequeños que el compositor escala y gira
+  // (antes: conic-gradient con máscara de 150vmax, ~3600 px de textura en un móvil, rasterizada al ganar).
+  let bgKey = '';
+  function paintBg() {
+    const vw = innerWidth, vh = innerHeight, key = vw + 'x' + vh;
+    if (key === bgKey) return;
+    bgKey = key;
+    // rayos: 24 cuñas de 6° cada 15° (empezando arriba) con la máscara radial horneada (opaco al 10 %, nada en el borde)
+    const S = Math.min(TIER.k < 1 ? 1024 : 1400, Math.round(1.0607 * Math.max(vw, vh) * (window.devicePixelRatio || 1)));
+    if (raysCv.width !== S) {
+      raysCv.width = raysCv.height = S;
+      const g = raysCv.getContext('2d'), R = S / 2, D = Math.PI / 180;
+      g.fillStyle = 'rgba(255,207,0,.24)'; g.beginPath();
+      for (let i = 0; i < 24; i++) { const a0 = (-90 + i * 15) * D; g.moveTo(R, R); g.arc(R, R, R * 1.5, a0, a0 + 6 * D); g.closePath(); }
+      g.fill();
+      const m = g.createRadialGradient(R, R, 0, R, R, R);
+      m.addColorStop(0.1, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalCompositeOperation = 'destination-in'; g.fillStyle = m; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'source-over';
+    }
+    // destello: degradado suave, basta 1/3 de resolución
+    const fw = Math.ceil(vw / 3), fh = Math.ceil(vh / 3), g = flash.getContext('2d'), rr = Math.hypot(fw, fh) / 2;
+    flash.width = fw; flash.height = fh;
+    const f = g.createRadialGradient(fw / 2, fh / 2, 0, fw / 2, fh / 2, rr);
+    f.addColorStop(0, '#fff'); f.addColorStop(0.35, '#fff6d6'); f.addColorStop(0.75, 'rgba(255,246,214,0)');
+    g.fillStyle = f; g.fillRect(0, 0, fw, fh);
+  }
+
+  // Confeti: el mismo que el de la portada ($e), con las formas de emoji creadas de antemano
+  // y el worker de canvas-confetti ya arrancado; así el disparo no bloquea el fotograma del premio.
+  const EMO = ['🫓', '🧀', '🥑', '🌽', '🍹', '🥟'], CCOL = ['#ffcf00', '#0033ff', '#e21b1b', '#fbeee0', '#ff9500'];
+  let shapes = null, shapesN = 0, cWarm = false;
+  function warmShape() {
+    const C = window.confetti;
+    if (!C || !C.shapeFromText || shapesN >= EMO.length) return;
+    shapes = shapes || [];
+    try { shapes.push(C.shapeFromText({ text: EMO[shapesN], scalar: 2.4 })); } catch (x) {}
+    shapesN++;
+  }
+  function warmCannon() { if (cWarm || r || !window.confetti) return; cWarm = true; try { window.confetti({ particleCount: 0, zIndex: 300 }); } catch (x) {} }
+  function confettiEmoji(o, n) {
+    const C = window.confetti;
+    if (!C) return $e(o, n);
+    if (r) return;
+    while (shapesN < EMO.length) warmShape();
+    if (shapes && shapes.length) C({ shapes, scalar: 2.4, particleCount: nP(n), spread: 100, startVelocity: 45, origin: o, zIndex: 300, ticks: 220, gravity: 1 });
+  }
+  function confettiColor(o) { if (window.confetti && !r) window.confetti({ particleCount: nP(90), spread: 120, startVelocity: 50, origin: o, colors: CCOL, zIndex: 300 }); }
+
   const letters = (t) => `<span class="rm-sr">${esc(t)}</span><span aria-hidden="true">${Array.from(t).map((c) => `<span class="rm-l">${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('')}</span>`;
+  const RA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  // Código con las letras finales escondidas detrás de letras al azar (se monta al preparar)
+  function codeMarkup(code) {
+    const cut = code.lastIndexOf('-');
+    codeEl.innerHTML = `<i class="rm-ping" aria-hidden="true"></i><span class="rm-sr">${esc(code)}</span><span class="rm-chs" aria-hidden="true">${Array.from(code).map((c, i) => `<span class="rm-ch${i > cut ? ' rl' : ''}">${esc(c)}</span>`).join('')}</span>`;
+    codeRl = Array.from(codeEl.querySelectorAll('.rl')); codeFin = codeRl.map((x) => x.textContent);
+    if (!r) codeRl.forEach((x) => { x.textContent = RA[Math.floor(Math.random() * 32)]; x.classList.add('spin'); });
+  }
 
   // El código cae como una tragaperras: cada letra gira y se clava de izquierda a derecha
-  function rollCode(code, done) {
-    const cut = code.lastIndexOf('-'), A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    codeEl.innerHTML = `<span class="rm-sr">${esc(code)}</span><span class="rm-chs" aria-hidden="true">${Array.from(code).map((c, i) => `<span class="rm-ch${i > cut ? ' rl' : ''}">${esc(c)}</span>`).join('')}</span>`;
+  function rollCode(done) {
     if (r) return done();
-    const rl = Array.from(codeEl.querySelectorAll('.rl')), fin = rl.map((x) => x.textContent), t0 = performance.now();
+    const rl = codeRl, fin = codeFin, t0 = performance.now(), lk = new Array(rl.length).fill(false);
     let n = 0, fr = 0;
-    rl.forEach((x) => { x.textContent = A[Math.floor(Math.random() * 32)]; x.classList.add('spin'); });
     clearInterval(rollId);
     rollId = setInterval(() => {
       const el = performance.now() - t0;
       if (++fr % 2) SFX.roll();
-      rl.forEach((x, j) => {
-        if (x.dataset.k) return;
+      for (let j = 0; j < rl.length; j++) {
+        if (lk[j]) continue;
+        const x = rl[j];
         if (el > 380 + j * M.codeLock) {
-          x.dataset.k = 1; x.textContent = fin[j]; x.classList.remove('spin'); n++;
+          lk[j] = true; x.textContent = fin[j]; x.classList.remove('spin'); n++;
           SFX.lock(j); buzz(10);
-          gsap.fromTo(x, { scale: 1.7, y: -8 }, { scale: 1, y: 0, duration: 0.45, ease: 'back.out(3)' });
-        } else x.textContent = A[Math.floor(Math.random() * 32)];
-      });
+          anims.push(wa(x, [{ transform: 'translateY(-8px) scale(1.7)' }, { transform: 'translateY(0px) scale(1)' }], 0.45, 0, 'back.out(3)'));
+        } else x.textContent = RA[Math.floor(Math.random() * 32)];
+      }
       if (n === rl.length) { clearInterval(rollId); done(); }
     }, 55);
   }
@@ -545,83 +679,146 @@ const o=(e,t)=>[a+t*Math.sin(e*Math.PI/180),a-t*Math.cos(e*Math.PI/180)],[r,n]=o
   }
   copyB.addEventListener('click', copy);
 
-  function cleanup() {
+  function unprep() { MD.classList.remove('prep'); MD.inert = false; }
+  // keep: al cerrar, las animaciones ya hechas se dejan (sostienen el estado final mientras la ventana se desvanece)
+  function cleanup(keep) {
     clearInterval(rollId); clearInterval(nextId); FX.stop();
     if (tl) { tl.kill(); tl = null; }
+    if (!keep) { anims.forEach((a) => a && a.cancel()); anims = []; }
+    flash.style.visibility = ''; // (si se cierra a mitad del destello, que no siga visible fuera de la ventana)
     gsap.killTweensOf([card, rays, flash, prizeEl, kick, ttl, txt, codeEl, copyB, staff, next]);
   }
 
-  // p: casilla; code: código (si es premio); replay: reabrir "Ver mi premio"; a: índice de la casilla
-  function show(p, code, replay, a) {
-    cleanup();
-    const win = !!p.win;
-    MD.classList.toggle('win', win); MD.classList.toggle('lose', !win);
-    card.classList.toggle('ticket', win); card.classList.remove('notched');
-    prizeEl.hidden = !win; codeEl.hidden = !win; copyB.hidden = !win; staff.hidden = !win; fine.hidden = !win; next.hidden = win;
-    if (win) {
-      shownCode = code || '';
-      kick.innerHTML = letters(replay ? 'Tu premio' : '¡Premio!');
-      ttl.textContent = p.t;
-      txt.textContent = 'Tu código para canjearlo:';
-      prizeEl.innerHTML = `<svg viewBox="-24 -24 48 48">${ico(p)}</svg>`;
-      closeB.textContent = 'Cerrar';
-    } else {
-      const np = a !== undefined ? nearPrize(a) : null;
-      kick.innerHTML = letters('¡Casi!');
-      ttl.textContent = 'Esta vez no';
-      txt.textContent = np ? `Te has quedado a un pelo de «${np.t}». La próxima es la buena.` : 'La suerte ha pasado de largo… pero vuelve a por ella.';
-      closeB.textContent = '¡Hasta la próxima!';
-      const u = () => {
-        const t = left();
-        next.innerHTML = t > 0 && mt ? `<small>Vuelve en</small><b>${fmt(t)}</b><small>para otra tirada</small>` : '<b>¡Ya puedes volver a girar!</b>';
-      };
-      u(); if (mt) nextId = setInterval(u, 1e3);
+  // Monta la ventana del resultado sin abrirla, en tareas cortas. p: casilla; code: código; replay: "Ver mi premio"; a: índice
+  function prepare(p, code, replay, a) {
+    idleQ.length = 0;
+    const win = !!p.win, st = PR = { p, code, replay: !!replay, a, win, tl: null, fan: false, bx: innerWidth / 2, by: innerHeight * 0.4, sx: 1, sy: 1 };
+    later(() => { // 1. contenido (solo escrituras)
+      cleanup(); unprep();
+      MD.classList.toggle('win', win); MD.classList.toggle('lose', !win);
+      card.classList.toggle('ticket', win); card.classList.remove('notched');
+      prizeEl.hidden = !win; codeEl.hidden = !win; copyB.hidden = !win; staff.hidden = !win; fine.hidden = !win; next.hidden = win;
+      if (win) {
+        shownCode = code || '';
+        kick.innerHTML = letters(replay ? 'Tu premio' : '¡Premio!');
+        ttl.textContent = p.t;
+        txt.textContent = 'Tu código para canjearlo:';
+        prizeEl.innerHTML = `<svg viewBox="-24 -24 48 48">${ico(p)}</svg>`;
+        closeB.textContent = 'Cerrar';
+        codeMarkup(shownCode);
+      } else {
+        const np = a !== undefined ? nearPrize(a) : null;
+        kick.innerHTML = letters('¡Casi!');
+        ttl.textContent = 'Esta vez no';
+        txt.textContent = np ? `Te has quedado a un pelo de «${np.t}». La próxima es la buena.` : 'La suerte ha pasado de largo… pero vuelve a por ella.';
+        closeB.textContent = '¡Hasta la próxima!';
+        nextText();
+      }
+      MD.scrollTop = 0;
+    });
+    later(() => { // 2. medidas: todas las lecturas juntas y luego la escritura
+      if (win) {
+        const ot = codeEl.offsetTop, cw = codeEl.offsetWidth || 1, ch = codeEl.offsetHeight || 1, b = card.getBoundingClientRect();
+        st.sx = (cw + 28) / cw; st.sy = (ch + 28) / ch; st.bx = b.left + b.width / 2; st.by = b.top + b.height * 0.35;
+        card.style.setProperty('--nt', Math.max(40, ot - 12) + 'px'); // posición de las muescas del ticket justo encima del código
+      }
+    });
+    if (r) return;
+    if (win) later(() => { FX.size(); paintBg(); });
+    later(() => { st.tl = build(st); }); // GSAP lee estilos ahora y no en el fotograma del premio
+    if (win && !replay) { for (let i = shapesN; i < EMO.length; i++) later(warmShape); later(warmCannon); }
+  }
+
+  // Entrada: animaciones WAAPI creadas en pausa (ya muestran su estado inicial) y una línea de tiempo
+  // de GSAP solo con los disparos (monedas, confeti, vibración) repartidos en fotogramas distintos.
+  function build(st) {
+    const ls = Array.from(kick.querySelectorAll('.rm-l')), A = [];
+    let end = 0;
+    const add = (el, kf, d, at, e) => { const a = wa(el, kf, d, at, e, 'both'); if (a) { a.pause(); A.push(a); } end = Math.max(end, at + d); };
+    if (!st.win) {
+      add(card, [{ opacity: 0, transform: 'translateY(-90px) rotate(4deg)' }, { opacity: 1, transform: 'translateY(0px) rotate(0deg)' }], 0.9, 0, 'bounce.out');
+      ls.forEach((x, i) => add(x, [{ opacity: 0, transform: `translateY(-24px) rotate(${gsap.utils.random(-25, 25)}deg)` }, { opacity: 1, transform: 'translateY(0px) rotate(0deg)' }], 0.5, 0.35 + i * 0.06, 'back.out(3)'));
+      [ttl, txt].forEach((x, i) => add(x, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'translateY(0px)' }], 0.45, 0.5 + i * 0.08, 'power1.out'));
+      add(next, [{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'scale(1)' }], 0.6, 0.8, 'back.out(2.4)');
+      st.anims = A;
+      return gsap.timeline({ paused: true }).add(() => {}, end);
     }
+    add(rays, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)' }], 1, 0, 'power3.out');
+    if (!st.replay) {
+      // el destello solo existe mientras dura (luego no se compone una capa de pantalla completa a opacidad 0)
+      flash.style.visibility = 'visible';
+      add(flash, [{ opacity: 0.85 }, { opacity: 0 }], 0.7, 0.08, 'power2.out');
+      A[A.length - 1] && (A[A.length - 1].onfinish = () => { flash.style.visibility = ''; });
+    }
+    add(card, [{ opacity: 0, transform: 'translateY(160px) rotate(-20deg) scale(.15)' }, { opacity: 1, transform: 'translateY(0px) rotate(-1.5deg) scale(1)' }], 0.9, 0.1, 'back.out(1.5)');
+    add(prizeEl, [{ transform: 'rotate(-220deg) scale(0)' }, { transform: 'rotate(0deg) scale(1)' }], 0.85, 0.42, 'back.out(2.2)');
+    ls.forEach((x, i) => add(x, [{ opacity: 0, transform: 'translateY(-36px) scale(1.8)' }, { opacity: 1, transform: 'translateY(0px) scale(1)' }], 0.5, 0.5 + i * 0.045, 'back.out(3)'));
+    [ttl, txt].forEach((x, i) => add(x, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0px)' }], 0.5, 0.7 + i * 0.08, 'power3.out'));
+    // botones bajo el código: escondidos hasta que el código termina de rodar
+    st.after = [copyB, staff].map((x) => { const a = wa(x, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0px)' }], 0.4, 0, 'power2.out', 'both'); if (a) a.pause(); return a; });
+    st.anims = A;
+    const t = gsap.timeline({ paused: true, onComplete: () => card.classList.add('notched') });
+    if (!st.replay) {
+      t.add(() => { FX.burst(st.bx, st.by); buzz([30, 50, 30]); }, 0.3)
+        .add(() => confettiEmoji({ x: 0.5, y: 0.42 }, 60), 0.36)
+        .add(() => confettiColor({ x: 0.5, y: 0.42 }), 0.42)
+        .add(() => FX.cannons(), 1.1)
+        .add(() => confettiEmoji({ x: 0.5, y: 0.6 }, 40), 1.6)
+        .add(() => confettiColor({ x: 0.5, y: 0.6 }), 1.66);
+    }
+    return t.add(() => {}, end);
+  }
+
+  function nextText() {
+    const t = left();
+    next.innerHTML = t > 0 && mt ? `<small>Vuelve en</small><b>${fmt(t)}</b><small>para otra tirada</small>` : '<b>¡Ya puedes volver a girar!</b>';
+  }
+
+  // Tras aterrizar: fanfarria programada en el reloj de audio y ventana pintada (invisible) para que el
+  // navegador tenga capas y texturas listas antes de abrirla.
+  function landed(win, delay) {
+    if (!PR || r) return;
+    const st = PR;
+    if (win && !st.replay) { const at = SFX.time() + delay / 1000 + 0.02; st.fan = true; later(() => SFX.fanfare(at, 'brass')); later(() => SFX.fanfare(at, 'bells')); }
+    setTimeout(() => { if (PR === st && !MD.classList.contains('open')) { flush(); MD.inert = true; MD.classList.add('prep'); } }, M.prewarm);
+  }
+
+  function show(p, code, replay, a) {
+    const st0 = PR;
+    if (!st0 || st0.p !== p || st0.code !== code || st0.replay !== !!replay || st0.a !== a) prepare(p, code, replay, a);
+    flush();
+    const st = PR, win = st.win;
+    PR = null; tl = st.tl; anims = (st.anims || []).concat(st.after || []);
+    unprep();
     MD.classList.add('open'); MD.setAttribute('aria-hidden', 'false');
-    MD.scrollTop = 0;
     if (win) {
-      rollCode(shownCode, () => {
-        if (!r) gsap.fromTo([copyB, staff], { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.08, ease: 'power2.out' });
-        if (!r) gsap.fromTo(codeEl, { boxShadow: '0 0 0 0 rgba(255,207,0,.9)' }, { boxShadow: '0 0 0 14px rgba(255,207,0,0)', duration: 0.9, ease: 'power2.out' });
+      rollCode(() => {
+        if (!r) {
+          (st.after || []).forEach((a, i) => { if (a) { a.effect.updateTiming({ delay: i * 80 }); a.play(); } });
+          // aro que se expande alrededor del código (transform + opacity; antes se animaba box-shadow)
+          anims.push(wa(codeEl.querySelector('.rm-ping'), [{ opacity: 0.9, transform: 'scale(1,1)' }, { opacity: 0, transform: `scale(${st.sx.toFixed(3)},${st.sy.toFixed(3)})` }], 0.9, 0, 'power2.out'));
+        }
         SFX.coin();
       });
-      // posición de las muescas del ticket justo encima del código
-      card.style.setProperty('--nt', Math.max(40, codeEl.offsetTop - 12) + 'px');
+    } else {
+      nextText(); if (mt) nextId = setInterval(nextText, 1e3);
     }
     if (r) { gsap.set(card, { clearProps: 'transform,opacity' }); card.classList.add('notched'); if (win) SFX.fanfare(); else SFX.sting(); }
-    else if (win) {
-      const ls = kick.querySelectorAll('.rm-l');
-      FX.size();
-      if (!replay) SFX.fanfare(); else SFX.coin();
-      gsap.set([copyB, staff], { opacity: 0 });
-      tl = gsap.timeline({ onComplete: () => card.classList.add('notched') })
-        .fromTo(rays, { scale: 0.3, opacity: 0 }, { scale: 1, opacity: 1, duration: 1, ease: 'power3.out' }, 0)
-        .fromTo(flash, { opacity: replay ? 0 : 0.85 }, { opacity: 0, duration: 0.7, ease: 'power2.out' }, 0.08)
-        .fromTo(card, { scale: 0.15, y: 160, rotate: -20, opacity: 0 }, { scale: 1, y: 0, rotate: -1.5, opacity: 1, duration: 0.9, ease: 'back.out(1.5)' }, 0.1)
-        .fromTo(prizeEl, { scale: 0, rotate: -220 }, { scale: 1, rotate: 0, duration: 0.85, ease: 'back.out(2.2)' }, 0.42)
-        .fromTo(ls, { y: -36, opacity: 0, scale: 1.8 }, { y: 0, opacity: 1, scale: 1, stagger: 0.045, duration: 0.5, ease: 'back.out(3)' }, 0.5)
-        .fromTo([ttl, txt], { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.08, ease: 'power3.out' }, 0.7);
-      if (!replay) {
-        tl.add(() => { const b = card.getBoundingClientRect(); FX.burst(b.left + b.width / 2, b.top + b.height * 0.35); $e({ x: 0.5, y: 0.42 }, 60); buzz([30, 50, 30]); }, 0.3)
-          .add(() => FX.cannons(), 1.1)
-          .add(() => $e({ x: 0.5, y: 0.6 }, 40), 1.6);
-      }
-    } else {
-      const ls = kick.querySelectorAll('.rm-l');
-      SFX.sting();
-      tl = gsap.timeline()
-        .fromTo(card, { y: -90, opacity: 0, rotate: 4 }, { y: 0, opacity: 1, rotate: 0, duration: 0.9, ease: 'bounce.out' }, 0)
-        .fromTo(ls, { y: -24, opacity: 0, rotate: () => gsap.utils.random(-25, 25) }, { y: 0, opacity: 1, rotate: 0, stagger: 0.06, duration: 0.5, ease: 'back.out(3)' }, 0.35)
-        .fromTo([ttl, txt], { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.08 }, 0.5)
-        .fromTo(next, { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: 'back.out(2.4)' }, 0.8);
+    else {
+      if (!win) SFX.sting();
+      else if (replay) SFX.coin();
+      else if (!st.fan) SFX.fanfare();
+      anims.forEach((a) => a && a.playState === 'paused' && !(st.after || []).includes(a) && a.play());
+      if (tl) tl.play(0);
     }
     setTimeout(() => closeB.focus({ preventScroll: !0 }), 300);
   }
 
   function Lt() {
     const back = MD.contains(document.activeElement);
+    idleQ.length = 0; PR = null; unprep();
     MD.classList.remove('open'); MD.setAttribute('aria-hidden', 'true');
-    cleanup();
+    cleanup(true);
     kt(); idle(true);
     if (back) (!wt.disabled ? wt : mine.hidden ? hub : mine).focus({ preventScroll: !0 });
   }

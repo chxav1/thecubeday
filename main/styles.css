@@ -465,6 +465,11 @@ a,button{color:inherit}
 .rm-card p{font-size:16px;line-height:1.45}
 .rm-code{display:flex;justify-content:center;margin:12px auto 4px;font-weight:800;font-size:clamp(19px,6.6vw,28px);letter-spacing:.02em;background:var(--noche);color:var(--naranja);padding:12px 14px;border-radius:14px;width:max-content;max-width:100%;white-space:nowrap}
 .rm-code[hidden]{display:none}
+.rm-code{position:relative}
+.rm-ping{position:absolute;inset:-2px;z-index:-1;border-radius:inherit;background:#ffcf00;opacity:0;pointer-events:none}
+.rmodal.prep{visibility:visible;opacity:0;transition:none;will-change:opacity}
+.rmodal.prep,.rmodal.prep *{pointer-events:none}
+.rmodal.open{will-change:opacity}
 .rm-fine{font-size:12.5px!important;opacity:.7}
 .rm-card .btn{margin-top:18px}
 .toast{position:fixed;left:50%;bottom:110px;z-index:160;transform:translate(-50%,24px);opacity:0;background:var(--crema);color:var(--noche);padding:13px 22px;border-radius:999px;font-weight:700;font-size:15px;transition:transform .5s var(--ease),opacity .3s;pointer-events:none;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.3)}
@@ -691,6 +696,8 @@ a,button{color:inherit}
 .r-wrap.spinning .r-frame i{animation-duration:.5s;animation-delay:calc(var(--i,0) * -.018s)}
 .r-wrap.won .r-frame i{animation:rWinBulb .32s steps(1) infinite}
 .r-wheel{filter:none}
+.r-wheel>svg{position:absolute;inset:0}
+.r-hl{opacity:0;will-change:opacity;pointer-events:none}
 .r-pointer{top:-11%;left:50%;width:11%;margin-left:-5.5%;height:auto;border:0;transform:none;transform-origin:50% 35%;filter:drop-shadow(0 8px 10px rgba(0,0,0,.55))}
 .drift i svg,.r-pointer svg{width:100%;display:block}
 .r-hub{width:21%;background:radial-gradient(circle at 40% 35%,#2b2c30,var(--noche));box-shadow:0 0 0 6px #ffcf00,0 0 0 10px #8a4f00,0 16px 30px rgba(0,0,0,.6);flex-direction:column;gap:2px;display:flex;align-items:center;justify-content:center}
@@ -1140,14 +1147,16 @@ a,button{color:inherit}
 /* Ventana del resultado: rayos, destello, monedas, ticket con brillo y código que rueda */
 .rmodal.win{background:radial-gradient(circle at 50% 45%,rgba(122,60,0,.78),rgba(10,6,4,.93) 70%)}
 .rm-rays,.rm-flash,.rm-fx{position:fixed;pointer-events:none}
-.rm-rays{left:50%;top:50%;width:150vmax;height:150vmax;translate:-50% -50%;opacity:0}
-.rm-rays::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(rgba(255,207,0,.24) 0 6deg,transparent 6deg 15deg);-webkit-mask:radial-gradient(circle,#000 4%,transparent 38%);mask:radial-gradient(circle,#000 5%,transparent 50%);animation:rays 26s linear infinite}
+.rm-rays{left:50%;top:50%;width:106.07vmax;height:106.07vmax;translate:-50% -50%;opacity:0;will-change:transform,opacity}
+.rm-rays canvas{position:absolute;inset:0;width:100%;height:100%;animation:rays 26s linear infinite}
 .rmodal:not(.win) .rm-rays,.rmodal:not(.win) .rm-fx{display:none}
-.rm-flash{inset:0;opacity:0;background:radial-gradient(circle,#fff 0,#fff6d6 35%,rgba(255,207,0,0) 75%)}
+.rm-flash{inset:0;width:100%;height:100%;opacity:0;visibility:hidden;will-change:opacity}
+.rm-fx{visibility:hidden}
 .rm-fx{inset:0;width:100%;height:100%;z-index:2}
 .rm-shine{display:none;position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
 .rm-card.ticket .rm-shine{display:block}
-.rm-shine::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:38%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:translateX(-150%) skewX(-18deg);animation:rmShine 3.4s 1.4s ease-in-out infinite}
+.rm-shine::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:38%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:translateX(-150%) skewX(-18deg)}
+.rmodal.open .rm-shine::after{animation:rmShine 3.4s 1.4s ease-in-out infinite}
 .rm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .rm-l{display:inline-block}
 #rmKicker{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
