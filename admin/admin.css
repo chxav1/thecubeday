@@ -1209,3 +1209,9 @@ html[data-panel="emp"] #v-inicio:not([hidden]) { display: block; }
 html[data-panel="emp"] #v-codigos { max-width: 720px; }
 html[data-panel="emp"] #v-codigos:not([hidden]) { display: block; }
 .topbar strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Bienvenida del equipo: una línea sencilla bajo el saludo, sin recuadro */
+.emp-welcome { display: flex; align-items: flex-start; gap: 10px; margin: 10px 0 0; max-width: 46ch; font: 600 17px/1.45 var(--body); color: var(--text-2); }
+.emp-welcome svg { width: 22px; height: 22px; flex: none; margin-top: 1px; color: var(--accent); }
+.emp-home .hello { margin-bottom: 26px; }
+.emp-choice.is-last { border-color: var(--line); }

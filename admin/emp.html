@@ -99,7 +99,6 @@
     <img class="login-logo" src="/img/logo-alma-emblema.webp" alt="The Cube del Alma" width="112" height="112">
     <p class="eyebrow">The Cube del Alma</p>
     <h1 id="login-title">Equipo The Cube</h1>
-    <p class="login-soul">Esta también es tu casa. Gracias por venir con el alma.</p>
     <form id="login-form" novalidate>
       <input type="text" name="username" autocomplete="username" value="equipo" hidden>
       <label class="sr-only" for="login-pass">Contraseña</label>
@@ -146,13 +145,9 @@
       <header class="hello">
         <p class="eyebrow" id="emp-fecha"></p>
         <h1 id="h-inicio">Hola, equipo</h1>
+        <p class="emp-welcome"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="emp-frase"></span></p>
       </header>
 
-      <figure class="soul-card">
-        <svg class="i" aria-hidden="true"><use href="#i-spark"/></svg>
-        <blockquote id="emp-frase"></blockquote>
-        <figcaption>La frase de hoy</figcaption>
-      </figure>
 
       <p class="emp-ask">¿Qué necesitas ahora?</p>
       <div class="emp-choices">
@@ -163,7 +158,6 @@
             <span data-home="res-num">…</span>
             <small data-home="res-sub"></small>
           </span>
-          <span class="ec-last">Lo último que abriste</span>
           <svg class="i ec-go" aria-hidden="true"><use href="#i-right"/></svg>
         </a>
         <a class="emp-choice ec-cod" href="#codigos" data-choice="codigos">
@@ -171,9 +165,7 @@
           <span class="ec-main">
             <strong>Canjear códigos</strong>
             <span>Premios de la ruleta</span>
-            <small>Escribe el código del cliente y entrega su premio.</small>
           </span>
-          <span class="ec-last">Lo último que abriste</span>
           <svg class="i ec-go" aria-hidden="true"><use href="#i-right"/></svg>
         </a>
       </div>
@@ -205,7 +197,6 @@
         </form>
         <div id="code-result" class="code-result" aria-live="polite"></div>
       </article>
-      <p class="soul-line" data-phrase="3"></p>
     </section>
   </main>
 

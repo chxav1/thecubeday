@@ -9,23 +9,20 @@
 (function () {
   'use strict';
 
+  // Frase de bienvenida (una al día). Tono familiar y motivador.
   const FRASES = [
-    'Lo que se hace con cariño se nota en el plato.',
-    'Cada mesa es una historia. Gracias por cuidarla.',
-    'Respira hondo: el servicio sale mejor con calma.',
-    'Una sonrisa tuya puede cambiarle la noche a alguien.',
-    'Aquí nadie es un número: ni los clientes ni tú.',
-    'Gracias por poner tu energía en esta casa.',
-    'Alma libre, manos generosas.',
-    'Cuidarte también es parte del trabajo. Bebe agua. 💧',
-    'Lo bonito de hoy lo hacemos entre todos.',
-    'Quien entra con hambre se va con algo más.',
-    'Tu buena energía también se sirve en la mesa.',
-    'Gracias por estar. Se nota cuando estás.',
-    'Un error no define el día; cómo lo cuidamos, sí.',
-    'Escuchar bien es la primera forma de servir.',
-    'Que hoy el trabajo te devuelva un poco de lo que das.',
-    'Sin prisa pero sin pausa, y con el corazón presente.'
+    'Hoy es una nueva oportunidad para crecer.',
+    'Tu actitud transforma tu día. Tu energía transforma el equipo.',
+    'No dejes de aprender. No dejes de evolucionar.',
+    'Las grandes cosas empiezan por las personas.',
+    'Crecer individualmente. Brillar colectivamente.',
+    'Cada día cuenta. Cada persona suma.',
+    'La energía que aportas también construye.',
+    'No compitas con los demás. Supérate a ti mismo.',
+    'El éxito se construye juntos.',
+    'Sé parte del cambio que quieres crear.',
+    'Gracias por formar parte de esta familia.',
+    'Un buen equipo hace un gran día.'
   ];
   const KEY = 'emp-ultimo';
 

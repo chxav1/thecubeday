@@ -479,7 +479,7 @@
     initNav();
     initTyping();
     initCodigos();
-    state.reservas = window.PanelReservas(Object.assign({ root: $('#reservas-root'), homeCard: $('#emp-res'), phrase: state.emp.phrase }, ctx));
+    state.reservas = window.PanelReservas(Object.assign({ root: $('#reservas-root'), homeCard: $('#emp-res') }, ctx));
     route();
     refreshData();
     setInterval(() => { if (state.view === 'inicio') state.emp.render(); }, 60000);
