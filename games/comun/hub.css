@@ -1,0 +1,225 @@
+/* The Cube Games · portada */
+:root {
+  --crema: #fbeee0;
+  --crema-2: #f4e0c9;
+  --cacao: #3e1f1f;
+  --cacao-2: #2a1a14;
+  --rojo: #e21b1b;
+  --naranja: #ff9500;
+  --oro: #ffcf00;
+  --azul: #0b3f94;
+  --suave: #7a5a49;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--crema); }
+body {
+  margin: 0;
+  color: var(--cacao-2);
+  font: 400 16px/1.45 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 3px solid var(--cacao-2); outline-offset: 3px; }
+
+/* cabecera */
+.cab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: calc(14px + env(safe-area-inset-top)) 20px 6px;
+}
+.cab-logo { display: block; flex: none; border-radius: 50%; }
+.cab-logo img { display: block; width: 40px; height: 40px; object-fit: contain; }
+.cab-marca { margin: 0; font: 800 17px/1 'Unbounded', sans-serif; letter-spacing: -0.01em; }
+.cab-marca span { color: var(--rojo); }
+.beta {
+  margin-left: auto;
+  padding: 4px 9px 3px;
+  border: 1.5px solid var(--cacao-2);
+  border-radius: 99px;
+  font: 700 11px/1 'Unbounded', sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hub { max-width: 980px; margin: 0 auto; padding: 8px 20px 24px; }
+
+/* saldo: un ticket de la casa */
+.saldo { margin: 10px 0 28px; }
+.ticket {
+  position: relative;
+  padding: 22px 22px 18px;
+  border-radius: 18px;
+  background: var(--cacao-2);
+  color: var(--crema);
+  /* muescas a los lados, como un ticket */
+  -webkit-mask: radial-gradient(circle 11px at 0 calc(100% - 64px), transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% calc(100% - 64px), transparent 98%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 11px at 0 calc(100% - 64px), transparent 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% calc(100% - 64px), transparent 98%, #000) right / 51% 100% no-repeat;
+}
+.ticket::before {
+  /* tricolor fino arriba */
+  content: '';
+  position: absolute;
+  left: 22px;
+  top: 0;
+  width: 54px;
+  height: 5px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, var(--oro) 0 33.3%, var(--azul) 33.3% 66.6%, var(--rojo) 66.6%);
+}
+.ticket-titulo { margin: 4px 0 0; font: 600 14px/1.2 'Hanken Grotesk', sans-serif; color: rgba(251, 238, 224, 0.7); }
+.ticket-cifra {
+  margin: 6px 0 0;
+  font: 800 clamp(44px, 13vw, 64px)/1 'Unbounded', sans-serif;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.ticket-cifra small { margin-left: 8px; font-size: 0.3em; letter-spacing: 0; color: var(--oro); }
+.ticket-hoy { margin: 8px 0 0; font-weight: 600; font-size: 14px; color: var(--oro); }
+.ticket-corte { height: 0; margin: 18px -4px 14px; border-top: 2px dashed rgba(251, 238, 224, 0.22); }
+.ticket-nota { margin: 0; font-size: 13px; line-height: 1.45; color: rgba(251, 238, 224, 0.72); }
+
+/* secciones */
+.seccion { margin: 0 0 12px; font: 700 15px/1.2 'Unbounded', sans-serif; letter-spacing: 0; }
+
+.juegos { display: grid; gap: 16px; }
+.juegos .seccion { margin-bottom: -2px; }
+
+.juego {
+  display: grid;
+  overflow: hidden;
+  border: 2px solid var(--cacao-2);
+  border-radius: 18px;
+  background: #fffaf4;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 5px 0 var(--cacao-2);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+.juego:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--cacao-2); }
+.juego:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--cacao-2); }
+.juego:focus-visible { outline-offset: 4px; }
+
+.juego-escena { position: relative; height: 150px; overflow: hidden; border-bottom: 2px solid var(--cacao-2); }
+
+/* ajedrez */
+.escena-ajedrez { background: #769656; display: grid; place-items: center; }
+.mini-tablero {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  width: 230px;
+  transform: rotate(-5deg);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 10px 0 rgba(0, 0, 0, 0.18);
+}
+.mini-tablero span { position: relative; aspect-ratio: 1; }
+.mc-clara { background: #eeeed2; }
+.mc-oscura { background: #5f7c44; }
+.mini-tablero i { position: absolute; inset: 0; background-size: 100%; }
+
+/* carrera */
+.escena-carrera { background: var(--naranja); }
+.sol { position: absolute; right: 26px; top: 18px; width: 46px; height: 46px; }
+.sol circle { fill: var(--oro); }
+.suelo { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: var(--cacao); }
+.suelo::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12px;
+  border-top: 3px dashed rgba(251, 238, 224, 0.35);
+}
+.arepa { position: absolute; left: 50%; bottom: 25px; width: 170px; transform: translateX(-50%); }
+.a-sombra { fill: rgba(0, 0, 0, 0.18); }
+.a-masa { fill: #f2cd80; stroke: var(--cacao-2); stroke-width: 2.5; stroke-linejoin: round; }
+.a-lado { fill: #d9a24f; }
+.a-tostado ellipse { fill: #a9651f; }
+.juego:hover .arepa { animation: brinco 600ms cubic-bezier(0.3, 0.7, 0.4, 1); }
+@keyframes brinco { 40% { transform: translate(-50%, -26px) rotate(-6deg); } 70% { transform: translate(-50%, 0) scale(1.04, 0.94); } }
+
+.juego-cuerpo { position: relative; padding: 16px 18px 18px; }
+.juego h3 { margin: 0; font: 800 21px/1.15 'Unbounded', sans-serif; letter-spacing: -0.01em; }
+.juego-desc { margin: 6px 0 0; color: var(--suave); font-size: 15px; }
+.juego-reglas { list-style: none; margin: 14px 0 0; padding: 0; font-size: 14px; }
+.juego-reglas li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(42, 26, 20, 0.1); }
+.juego-reglas b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.progreso { margin-top: 12px; }
+.progreso-barra { height: 8px; border-radius: 99px; background: rgba(42, 26, 20, 0.1); overflow: hidden; }
+.progreso-barra i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--naranja); transition: width 500ms ease; }
+.progreso.lleno .progreso-barra i { background: var(--rojo); }
+.progreso-texto { margin: 6px 0 0; font-size: 13px; color: var(--suave); font-variant-numeric: tabular-nums; }
+
+.juego-ir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+  border-radius: 12px;
+  background: var(--cacao-2);
+  color: var(--crema);
+  font: 700 15px/1 'Unbounded', sans-serif;
+}
+.juego-ajedrez .juego-ir { background: var(--rojo); color: #fff; }
+
+/* premios, en formato de carta */
+.premios { margin-top: 34px; padding: 20px 20px 16px; border-radius: 18px; background: var(--crema-2); }
+.premios-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pronto {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: var(--cacao-2);
+  color: var(--oro);
+  font: 700 10px/1 'Unbounded', sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.carta { list-style: none; margin: 4px 0 0; padding: 0; }
+.carta li { display: flex; align-items: baseline; gap: 8px; padding: 9px 0; font-size: 16px; }
+.carta li::after { content: ''; order: 1; flex: 1; border-bottom: 2px dotted rgba(42, 26, 20, 0.3); transform: translateY(-4px); }
+.carta-plato { order: 0; font-weight: 600; }
+.carta-puntos { order: 2; font: 700 14px/1 'Unbounded', sans-serif; white-space: nowrap; }
+.premios-nota { margin: 8px 0 0; font-size: 13px; color: var(--suave); }
+
+/* historial */
+.historial { margin-top: 30px; }
+.historial ol { list-style: none; margin: 0; padding: 0; }
+.historial li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(42, 26, 20, 0.12); }
+.h-juego { display: flex; flex-direction: column; font-weight: 600; }
+.h-juego small { font-weight: 400; font-size: 13px; color: var(--suave); }
+.historial b { font-variant-numeric: tabular-nums; color: var(--cacao); }
+
+.pie { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 20px calc(26px + env(safe-area-inset-bottom)); color: var(--suave); font-size: 13px; }
+.pie img { width: 34px; height: 34px; object-fit: contain; opacity: 0.85; }
+.pie p { margin: 0; }
+
+@media (min-width: 760px) {
+  .cab { padding-top: 22px; }
+  .saldo { margin-top: 18px; }
+  .ticket { display: grid; grid-template-columns: 1fr minmax(240px, 34%); column-gap: 32px; padding: 26px 30px; -webkit-mask: none; mask: none; }
+  .ticket-titulo, .ticket-cifra, .ticket-hoy { grid-column: 1; }
+  .ticket-corte { display: none; }
+  .ticket-nota { grid-column: 2; grid-row: 1 / span 3; align-self: stretch; display: flex; align-items: center; padding-left: 28px; border-left: 2px dashed rgba(251, 238, 224, 0.22); }
+  .juegos { grid-template-columns: 1fr 1fr; gap: 20px; }
+  .juegos .seccion { grid-column: 1 / -1; }
+  .juego { grid-template-rows: auto 1fr; }
+  .juego-cuerpo { display: flex; flex-direction: column; }
+  .juego-ir { margin-top: auto; }
+  .progreso { margin-bottom: 16px; }
+  .juego-escena { height: 180px; }
+  .premios, .historial { max-width: 560px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .juego, .progreso-barra i { transition: none; }
+  .juego:hover .arepa { animation: none; }
+}

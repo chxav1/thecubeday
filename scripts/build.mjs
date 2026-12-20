@@ -7,6 +7,7 @@
 //   admin/         el panel de Quim (/admin), con Supabase
 //   cartas/        la carta (carta.html, carta.js, carta.css, carta-i18n.js) y sus datos (menu.js)
 //   assets/        fotos (img/), vídeos (vid/) y QR imprimibles (qr/) compartidos
+//   games/         The Cube Games (/games/...), se copia tal cual con sus carpetas
 //
 // Si dos carpetas traen un archivo con el mismo nombre, el montaje falla en vez de pisarlo.
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -42,6 +43,8 @@ if (existsSync(join(root, 'reservas', 'index.html'))) {
   cpSync(join(root, 'reservas', 'index.html'), join(out, 'reservas.html'));
   seen.set('reservas.html', 'reservas');
 }
+// The Cube Games (beta, aún sin enlazar en la web): se copia entera en /games/ manteniendo sus subcarpetas
+if (existsSync(join(root, 'games'))) cpSync(join(root, 'games'), join(out, 'games'), { recursive: true });
 for (const dir of ['img', 'vid', 'qr']) {
   const from = join(root, 'assets', dir);
   if (existsSync(from)) cpSync(from, join(out, dir), { recursive: true });
