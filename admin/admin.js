@@ -458,6 +458,7 @@
     initCodigos();
     state.ruleta = window.PanelRuleta(Object.assign({ root: $('#ruleta-root') }, ctx));
     state.reservas = window.PanelReservas(Object.assign({ root: $('#reservas-root'), homeCard: $('#home-res') }, ctx));
+    state.juegos = window.PanelJuegos(Object.assign({ root: $('#juegos-root') }, ctx));
     state.blog = window.PanelBlog(Object.assign({ root: $('#blog-root'), setNavDot: (on) => setNavDot('blog', on) }, ctx));
     route();
     refreshData();
@@ -525,7 +526,7 @@
   /* ------------------------------------------------------------------ */
   const TITLES = EMP
     ? { inicio: 'Equipo', reservas: 'Reservas', codigos: 'Canjear códigos' }
-    : { inicio: 'Inicio', reservas: 'Reservas', ruleta: 'Ruleta', codigos: 'Códigos', blog: 'Blog' };
+    : { inicio: 'Inicio', reservas: 'Reservas', ruleta: 'Ruleta', juegos: 'Juegos', codigos: 'Códigos', blog: 'Blog' };
   let currentHash = '';
   let ignoreHash = false;
 
@@ -572,6 +573,7 @@
     if (v === 'inicio') renderInicio();
     if (v === 'codigos') renderWins();
     if (v === 'ruleta' && state.ruleta) state.ruleta.route();
+    if (v === 'juegos' && state.juegos) state.juegos.route();
     if (v === 'reservas' && state.reservas) state.reservas.route(rest.join('/'));
     if (v === 'blog' && state.blog) state.blog.route(rest.join('/'));
     paintSavebarSpace();
@@ -955,7 +957,7 @@
       if (seq !== codeSeq) return;
       codeShown = row;
       if (!row) {
-        out.innerHTML = `<div class="code-msg bad">${icon('x')}<div><strong>No existe ${esc(codigo)}</strong><p>Revisa que esté bien escrito. Los códigos solo existen cuando la ruleta da premio.</p></div></div>`;
+        out.innerHTML = `<div class="code-msg bad">${icon('x')}<div><strong>No existe ${esc(codigo)}</strong><p>Revisa que esté bien escrito. Los códigos salen de la ruleta y del puesto de los juegos.</p></div></div>`;
         return;
       }
       renderCodeResult(row);
@@ -970,19 +972,22 @@
     const out = $('#code-result');
     const p = prizeStyle(row.premio, row.gana);
     const done = !!row.canjeado_at;
-    out.innerHTML = `<div class="ticket ${done ? 'is-done' : 'is-valid'}${justNow ? ' just' : ''}" style="--c:${esc(p.c)};--f:${esc(p.f)}">
+    const cad = !done && !!row.caducado;
+    out.innerHTML = `<div class="ticket ${done || cad ? 'is-done' : 'is-valid'}${justNow ? ' just' : ''}" style="--c:${esc(p.c)};--f:${esc(p.f)}">
       <div class="ticket-prize">
         <span class="ticket-emoji" aria-hidden="true">${p.emoji ? esc(p.emoji) : icon('gift')}</span>
         <div>
           <p class="ticket-code">${esc(row.codigo)}</p>
           <h3>${esc(row.premio)}</h3>
-          <p class="ticket-when">${row.manual ? 'Creado' : 'Ganado'} el ${esc(fullDate(row.created_at))}</p>
+          <p class="ticket-when">${row.origen === 'juegos' ? 'Canjeado con puntos de los juegos' : row.manual ? 'Creado' : 'Ganado'} el ${esc(fullDate(row.created_at))}</p>
         </div>
       </div>
       <div class="ticket-state">
         ${done
           ? `<p class="pill pill-done big">${icon('check')}Ya canjeado</p><p class="ticket-note">Se canjeó el ${esc(fullDate(row.canjeado_at))}. No lo entregues otra vez.</p>
              <div class="ticket-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="descanjear">Deshacer canje</button><button type="button" class="btn btn-soft" data-act="otro">Comprobar otro</button></div>`
+          : cad ? `<p class="pill pill-done big">${icon('clock')}Caducado</p><p class="ticket-note">Se podía recoger hasta el ${esc(fullDate(row.caduca))}.</p>
+             <div class="ticket-actions"><button type="button" class="btn btn-soft" data-act="otro">Comprobar otro</button></div>`
           : `<p class="pill pill-ok big">${icon('spark')}Válido · sin canjear</p>
              <button type="button" class="btn btn-primary btn-xl btn-block${EMP ? ' btn-canjear' : ''}" data-act="canjear">${icon('check')}${EMP ? 'Canjear' : 'Entregar el premio'}</button>`}
       </div>
@@ -995,7 +1000,7 @@
       const r = await state.db.canjear(codigo);
       if (r.estado === 'no') { toast(`No existe ${codigo}.`, { type: 'error' }); return; }
       if (!EMP && r.row && !r.row.manual) { upsertRow(state.tiradas, r.row, false); upsertRow(state.ganadoras, r.row, true); }
-      if (r.estado === 'ya') toast('Ese código ya estaba canjeado.', { type: 'error' });
+      if (r.estado === 'ya') toast(r.row && r.row.caducado ? 'Ese código ha caducado.' : 'Ese código ya estaba canjeado.', { type: 'error' });
       else toast(`${EMP ? 'Canjeado' : 'Entregado'}: ${r.row.premio}.`, { action: 'Deshacer', onAction: () => descanjear(codigo) });
       if (codeShown && codeShown.codigo === codigo) { codeShown = r.row; renderCodeResult(r.row, r.estado === 'ok'); }
       renderWins();

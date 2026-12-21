@@ -1215,3 +1215,30 @@ html[data-panel="emp"] #v-codigos:not([hidden]) { display: block; }
 .emp-welcome svg { width: 22px; height: 22px; flex: none; margin-top: 1px; color: var(--accent); }
 .emp-home .hello { margin-bottom: 26px; }
 .emp-choice.is-last { border-color: var(--line); }
+
+/* ---------- juegos ---------- */
+.jg-abrir { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.jg-abrir h2 { font-size: 20px; font-weight: 800; }
+.jg-abrir .switch { flex: none; }
+.jg-premios { list-style: none; margin: 0; padding: 0; display: grid; }
+.jg-premios button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.jg-premios li:first-child button { border-top: 0; }
+.jg-premios .off { opacity: .5; }
+.jg-premios canvas { flex: none; width: 80px; height: 80px; margin-top: -10px; }
+.jg-premios canvas, .jg-dibujos canvas { image-rendering: pixelated; }
+.jg-txt { flex: 1; display: grid; gap: 1px; min-width: 0; }
+.jg-txt strong { font-size: 16.5px; }
+.jg-txt small { font-size: 14px; color: var(--text-2); }
+.jg-premios .i { width: 20px; height: 20px; color: var(--text-3); }
+.jg-regla { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 0; }
+.jg-regla label { font-weight: 700; }
+.jg-regla .stepper, .jg-regla .switch { flex: none; }
+.jg-form { display: grid; gap: 16px; }
+.jg-dibujos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.jg-dibujos button { display: grid; place-items: center; height: 92px; padding: 0; border: 2px solid transparent; border-radius: 16px; background: var(--surface-2); cursor: pointer; }
+.jg-dibujos canvas { width: 96px; height: 96px; margin-top: -14px; }
+.jg-dibujos [aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.tabbar-6 { grid-template-columns: repeat(6, 1fr); }
+.tabbar-6 a { font-size: 11.5px; }
+.jg-canjes .win-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-left: 0; padding-right: 0; background: none; }
+.jg-canjes .win-main { flex: 1 1 55%; }

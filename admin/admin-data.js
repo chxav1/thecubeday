@@ -62,7 +62,9 @@
     const code = e && (e.code || e.status || e.statusCode);
     const out = new Error(raw);
     out.cause = e;
-    if (/no está en la ruleta/i.test(raw)) {
+    if ((code === '42P01' || code === 'PGRST205' || code === 'PGRST202') && /juegos_/i.test(raw)) {
+      out.friendly = 'Falta preparar la base de datos de los juegos (supabase/juegos.sql). Avisa a quien lleva la web.';
+    } else if (/no está en la ruleta/i.test(raw)) {
       out.friendly = 'Ese premio no está guardado en la ruleta. Guarda los cambios y vuelve a probar.';
     } else if (/sin permiso/i.test(raw)) {
       out.friendly = 'Esta cuenta no tiene permiso para esto. Sal y vuelve a entrar.';
@@ -155,7 +157,7 @@
     }
     // Lo que devuelve buscar_codigo, con la forma de una tirada
     const asRow = (codigo, j) => (j && j.existe
-      ? { id: codigo, codigo, premio: j.premio, gana: true, manual: false, created_at: j.creado, canjeado_at: j.canjeado_at || null }
+      ? { id: codigo, codigo, premio: j.premio, gana: true, manual: j.origen === 'juegos', origen: j.origen, caduca: j.caduca || null, caducado: !!j.caducado, created_at: j.creado, canjeado_at: j.canjeado_at || null }
       : null);
     const rpcBuscar = async (codigo) => asRow(codigo, unwrap(await sb.rpc('buscar_codigo', { p_codigo: codigo })));
 
@@ -216,7 +218,7 @@
       listGanadoras: ({ limit = 200 } = {}) => guard(async () =>
         unwrap(await sb.from('tiradas').select('*').eq('gana', true).order('created_at', { ascending: false }).limit(limit))),
       buscarCodigo: (codigo) => guard(async () => (EMP ? rpcBuscar(codigo)
-        : unwrap(await sb.from('tiradas').select('*').eq('codigo', codigo).maybeSingle()))),
+        : unwrap(await sb.from('tiradas').select('*').eq('codigo', codigo).maybeSingle()) || rpcBuscar(codigo))),
       canjear: (codigo) => guard(async () => {
         if (EMP) {
           const r = unwrap(await sb.rpc('canjear_codigo', { p_codigo: codigo }));
@@ -227,14 +229,20 @@
           .eq('codigo', codigo).is('canjeado_at', null).select().maybeSingle());
         if (row) return { estado: 'ok', row };
         const actual = unwrap(await sb.from('tiradas').select('*').eq('codigo', codigo).maybeSingle());
-        return actual ? { estado: 'ya', row: actual } : { estado: 'no', row: null };
+        if (actual) return { estado: 'ya', row: actual };
+        const r = unwrap(await sb.rpc('canjear_codigo', { p_codigo: codigo })); // códigos de los juegos
+        const juego = await rpcBuscar(codigo);
+        return !juego ? { estado: 'no', row: null } : { estado: r && r.ok ? 'ok' : 'ya', row: juego };
       }),
       descanjear: (codigo) => guard(async () => {
         if (EMP) {
           unwrap(await sb.rpc('canjear_codigo', { p_codigo: codigo, p_deshacer: true }));
           return rpcBuscar(codigo);
         }
-        return unwrap(await sb.from('tiradas').update({ canjeado_at: null }).eq('codigo', codigo).select().maybeSingle());
+        const row = unwrap(await sb.from('tiradas').update({ canjeado_at: null }).eq('codigo', codigo).select().maybeSingle());
+        if (row) return row;
+        unwrap(await sb.rpc('canjear_codigo', { p_codigo: codigo, p_deshacer: true }));
+        return rpcBuscar(codigo);
       }),
       deleteTirada: (id) => guard(async () => { unwrap(await sb.from('tiradas').delete().eq('id', id)); }),
       deleteTiradas: (ids) => guard(async () => {
@@ -297,6 +305,23 @@
       },
 
       generarCodigo: (premio) => guard(async () => unwrap(await sb.rpc('generar_codigo', { p_premio: premio }))),
+
+      /* ---------- juegos ---------- */
+      getJuegos: () => guard(async () => {
+        const [a, p, c, r] = await Promise.all([
+          sb.from('juegos_ajustes').select('*').eq('id', 1).single(),
+          sb.from('juegos_premios').select('*').order('orden').order('coste'),
+          sb.from('juegos_canjes').select('premio,codigo,creado,caduca,canjeado_at').order('creado', { ascending: false }).limit(20),
+          sb.rpc('juegos_resumen')
+        ]);
+        return { ajustes: unwrap(a), premios: unwrap(p), canjes: unwrap(c), resumen: unwrap(r) };
+      }),
+      saveJuegosAjustes: (cambio) => guard(async () => unwrap(await sb.from('juegos_ajustes').update(cambio).eq('id', 1).select().single())),
+      savePremioJuego: (p) => guard(async () => {
+        const { id, ...fila } = p;
+        return unwrap(await (id ? sb.from('juegos_premios').update(fila).eq('id', id) : sb.from('juegos_premios').insert(fila)).select().single());
+      }),
+      deletePremioJuego: (id) => guard(async () => { unwrap(await sb.from('juegos_premios').delete().eq('id', id)); }),
 
       /* ---------- reservas ---------- */
       listReservas: ({ fecha, desde, hasta, local } = {}) => guard(async () => {
@@ -411,6 +436,19 @@
     ];
 
     tiradas.forEach((t) => { t.manual = false; });
+
+    const juegos = {
+      ajustes: { abierto: false, canjes_semana: 1, caduca_dias: 30 },
+      premios: [
+        { id: 1, nombre: 'Ración de tequeños', detalle: 'Seis tequeños con su salsa', dibujo: 'tequenos', coste: 1500, por_semana: 5, activo: true, orden: 1 },
+        { id: 2, nombre: 'Arepa a elegir', detalle: 'La que quieras de la carta', dibujo: 'arepa', coste: 3000, por_semana: 5, activo: true, orden: 2 },
+        { id: 3, nombre: 'Menú para dos', detalle: 'Dos platos y dos bebidas', dibujo: 'menu', coste: 6000, por_semana: 1, activo: true, orden: 3 }
+      ],
+      canjes: [
+        { premio: 'Ración de tequeños', codigo: 'CUBE-H4XQ9', creado: iso(DAY / 4), caduca: iso(-29 * DAY), canjeado_at: null },
+        { premio: 'Arepa a elegir', codigo: 'CUBE-T8WMK', creado: iso(3 * DAY), caduca: iso(-27 * DAY), canjeado_at: iso(DAY) }
+      ]
+    };
 
     /* ---------- reservas de ejemplo (hoy, mañana y los próximos días) ---------- */
     const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -576,6 +614,19 @@
         emit({ type: 'INSERT', row: clone(row) });
         return row.codigo;
       },
+
+      /* ---------- juegos ---------- */
+      async getJuegos() {
+        await wait();
+        return clone({ ajustes: juegos.ajustes, premios: juegos.premios, canjes: juegos.canjes, resumen: { jugadores: 48, partidas_semana: 213, pendientes: 1, canjeados: 1, quedan: { 1: 3, 2: 5, 3: 1 } } });
+      },
+      async saveJuegosAjustes(c) { await wait(250); Object.assign(juegos.ajustes, c); return clone(juegos.ajustes); },
+      async savePremioJuego(p) {
+        await wait(300);
+        const v = juegos.premios.find((x) => x.id === p.id);
+        if (v) Object.assign(v, p); else juegos.premios.push(Object.assign({}, p, { id: Date.now() }));
+      },
+      async deletePremioJuego(id) { await wait(250); juegos.premios = juegos.premios.filter((x) => x.id !== id); },
 
       /* ---------- reservas ---------- */
       async listReservas({ fecha, desde, hasta, local } = {}) {

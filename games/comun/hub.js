@@ -40,9 +40,10 @@ let paso = 0;
 function dibuja(cv, n) {
   const a = hoja && (hoja.j[cv.dataset.gira] || hoja.j.regalo);
   if (!a) return;
+  if (a.b == null) a.b = Math.max(...a.f.map((q) => q[5] + q[3])); // lo más bajo del dibujo se apoya en el borde de abajo
   const [x, y, w, h, dx, dy] = a.f[(n + (cv._n || 0)) % a.f.length], g = cv.getContext('2d');
   g.clearRect(0, 0, cv.width, cv.height);
-  g.drawImage(hoja.i, x, y, w, h, cv.width / 2 + dx, cv.height - (cv.width > 60 ? 12 : -1) + dy, w, h);
+  g.drawImage(hoja.i, x, y, w, h, cv.width / 2 + dx, cv.height - (cv.width > 60 ? 3 : 7) - a.b + dy, w, h);
 }
 function gira(cv, dibujo, desfase = 0) {
   if (dibujo) cv.dataset.gira = dibujo;
