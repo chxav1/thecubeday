@@ -1,0 +1,34 @@
+spritekiln: 1
+name: premio_empanada
+kind: prop
+view: side
+directions: [s]
+size: 120
+palette: "props"
+camera: {scale: 0.0118, center: [0, 0.25, 0], pitch: 24}
+shadow: null
+brief: {summary: premio_empanada}
+
+ramps:
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+  frit: ["#3a1508", "#a34a10", "#d2741a", "#efa030", "#fcc763", "#ffe6a0"]
+  tost: ["#3a1d10", "#6e3514", "#8f4a1c", "#b5672a", "#cf8238"]
+  verde: ["#0f2a18", "#1e5e2a", "#2f8a36", "#55b545", "#92d95c", "#cdf28a"]
+materials:
+  blan: {ramp: blan}
+  rojo: {ramp: rojo}
+  frit: {ramp: frit}
+  tost: {ramp: tost}
+  verde: {ramp: verde}
+channels: {root: [0,0,0], g: 0}
+bones: {b: {parent: root, pos: [0, 0, 0], rot: "[0, g, 0]"}}
+parts:
+  plato: {material: blan, space: b, prims: [{cylinder: {a: [0,0.0,0], b: [0,0.05,0], r: 0.46, round: 0.02}}], cut: [{cylinder: {a: [0,0.035,0], b: [0,0.2,0], r: 0.390}}], paint: [{material: rojo, rings: {axis: y, at: [0.425], width: 0.03}}]}
+  e1: {material: frit, space: b, blend: 0.03, prims: [{ellipsoid: {c: [0,0.05,0.2], r: [0.25,0.27,0.10], rot: [0,0,0]}}], cut: [{plane: {n: [0,-1,0], c: [0,0.05,0]}}], paint: [{material: tost, spots: {scale: 0.08, density: 0.16, seed: 1}}]}
+  e2: {material: frit, space: b, blend: 0.03, prims: [{ellipsoid: {c: [0.02,0.05,0], r: [0.25,0.27,0.10], rot: [0,0.12,0]}}], cut: [{plane: {n: [0,-1,0], c: [0,0.05,0]}}], paint: [{material: tost, spots: {scale: 0.08, density: 0.16, seed: 2}}]}
+  e3: {material: frit, space: b, blend: 0.03, prims: [{ellipsoid: {c: [-0.01,0.05,-0.2], r: [0.25,0.27,0.10], rot: [0,-0.1,0]}}], cut: [{plane: {n: [0,-1,0], c: [0,0.05,0]}}], paint: [{material: tost, spots: {scale: 0.08, density: 0.16, seed: 3}}]}
+  lima: {material: verde, space: b, prims: [{sphere: {c: [0.31,0.09,0.12], r: 0.07}}]}
+
+animations:
+  gira: {frames: 16, ms: 90, channels: {g: "p"}}

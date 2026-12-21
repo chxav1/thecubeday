@@ -99,6 +99,7 @@
     tx = 0; tiempo = 0; calor = 1; carga = 0; vidas = 3; entregas = propina = racha = mejor = monedas = fase = 0; premiado = false; fin = ''; puntero = null;
     sigCasa = J.D + 17; sigFila = J.D + 24; sigBrasa = J.D + 52; sigRayo = 9;
     estado = 'juego'; el.app.classList.add('is-playing'); esconde(el.pStart); esconde(el.pOver); el.btnPause.hidden = false;
+    if (window.CubePuntos) window.CubePuntos.empieza('catatumbo');
     hud(true); Audio.play('start'); Audio.music(true); letrero('¡A repartir!', 'Pasa por los aros de luz');
   }
   function golpea(k) {
@@ -119,7 +120,7 @@
     el.overRec.textContent = record; el.overNew.hidden = !nuevo;
     const pl = (n) => `${n} ${n === 1 ? 'punto' : 'puntos'}`;
     el.overPts.textContent = res && res.sumados > 0 ? '+' + pl(res.sumados) : '';
-    el.overNote.textContent = !res ? '' : res.tope && res.sumados === 0 ? 'Hoy ya tienes el máximo de este juego. Mañana más.' : res.tope ? `Con esto llegas al máximo de hoy. Total: ${pl(res.total)}.` : res.sumados > 0 ? `Total en The Cube Games: ${pl(res.total)}.` : 'Entrega al menos una arepa para sumar puntos.';
+    el.overNote.textContent = !res ? '' : res.aviso ? res.aviso : res.tope && res.sumados === 0 ? 'Hoy ya tienes el máximo de este juego. Mañana más.' : res.tope ? `Con esto llegas al máximo de hoy. Total: ${pl(res.total)}.` : res.sumados > 0 ? `Total en The Cube Games: ${pl(res.total)}.` : 'Entrega al menos una arepa para sumar puntos.';
     muestra(el.pOver); el.live.textContent = `Fin del reparto. ${entregas} entregas.`; setTimeout(() => { if (estado === 'fin') el.btnAgain.focus({ preventScroll: true }); }, 60);
   }
   let D0 = 0;

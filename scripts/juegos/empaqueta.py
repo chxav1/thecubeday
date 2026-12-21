@@ -6,7 +6,8 @@ from PIL import Image
 from pathlib import Path
 B=Path(__file__).resolve().parent; G=B.parents[1]/'games'
 LISTAS={'carrera':'chiguire iguana guacamaya zamuro coco moneda arepa arepaoro empanadas2 empanadas4 tequenos tequenos2 sacos2 sacos3 budare iman escudo turbo doble papagayo palma palma2 moriche frailejon farola perrero buseta carro1 carro2 carro3 penero cebu corocoro'.split(),
-        'catatumbo':'lancha lancha2 palafito palafito2 cliente clienta tronco caiman manglar boya bidon brasa garza arepa moneda turbo'.split()}
+        'catatumbo':'lancha lancha2 palafito palafito2 cliente clienta tronco caiman manglar boya bidon brasa garza arepa moneda turbo'.split(),
+        'premios':'premio_tequenos premio_arepa premio_empanada premio_bebida premio_menu premio_regalo moneda'.split()}
 GORDO={'chiguire'}  # contorno un píxel más grueso, como a la resolución original
 def lee(n):
     d=B/'salida'/n; a=np.array(Image.open(d/f'{n}.png').convert('RGBA')); q=np.array(Image.open(d/f'{n}_normal.png').convert('RGBA')); p=d/f'{n}_emissive.png'
@@ -36,6 +37,8 @@ def main(j):
     H=y+rh+1; A=np.zeros((H,W,4),np.uint8); N=np.zeros((H,W,4),np.uint8); N[...]=(128,128,0,255); out={}
     for t in trozos:
         x,y=pos[t['k']]; h,w=t['c'].shape[:2]; A[y:y+h,x:x+w]=t['c']; N[y:y+h,x:x+w]=t['n']; o=out.setdefault(t['nom'],{'ms':t['ms'],'f':[]}); o['f'].append([x,y,w,h,t['dx'],t['dy']])
+    if j=='premios': # la vitrina de la portada: solo color y nombres cortos
+        D=G/'comun'/'premios'; D.mkdir(parents=True,exist_ok=True); Image.fromarray(A).save(D/'premios.webp',lossless=True); json.dump({k.replace('premio_','').replace('_gira',''):v for k,v in out.items()},open(D/'premios.json','w'),separators=(',',':')); print(A.shape,(D/'premios.webp').stat().st_size//1024,'KB'); return out
     D=G/j/'sprites'; D.mkdir(parents=True,exist_ok=True)
     Image.fromarray(A).save(D/f'{j}.png',optimize=True); Image.fromarray(N[...,:3]).quantize(255,dither=0).save(D/f'{j}_n.png',optimize=True); json.dump(out,open(D/f'{j}.json','w'),separators=(',',':'))
     print(j,A.shape,len(pos),'trozos',(D/f'{j}.png').stat().st_size//1024,'KB',(D/f'{j}_n.png').stat().st_size//1024,'KB'); return out

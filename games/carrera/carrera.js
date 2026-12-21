@@ -201,6 +201,7 @@
     power.iman = 0; power.escudo = 0; power.doble = 0; power.turbo = 0;
     invulnT = 0; lastPowerT = -99; quietUntil = 0;
     speed = SPEED.START; cycle = CYCLE_START; awarded = false; grisA = 0;
+    if (window.CubePuntos) window.CubePuntos.empieza('carrera');
     if (viaje.i !== 0) ponPaisaje(0, true);
     viaje.n = 0; ESC.cargaBioma(1).catch(() => {});
     player.py = 0; player.prevPy = 0; player.vy = 0; player.onGround = true; player.hit = false; player.ducking = false;
@@ -256,7 +257,8 @@
     el.overNew.hidden = !isNew || final === 0;
     if (res) {
       el.overPts.textContent = res.sumados > 0 ? `+${res.sumados} ${res.sumados === 1 ? 'punto' : 'puntos'}` : '';
-      if (res.tope) el.overNote.textContent = res.sumados > 0
+      if (res.aviso) el.overNote.textContent = res.aviso;
+      else if (res.tope) el.overNote.textContent = res.sumados > 0
         ? `Con esto llegas al máximo de hoy (300). Total: ${res.total} ${res.total === 1 ? 'punto' : 'puntos'}.`
         : 'Hoy ya tienes los 300 puntos de este juego. Mañana más.';
       else if (res.sumados > 0) el.overNote.textContent = `Total en The Cube Games: ${res.total} ${res.total === 1 ? 'punto' : 'puntos'}.`;

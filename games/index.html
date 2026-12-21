@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fbeee0">
+  <meta name="theme-color" content="#2a1a14">
   <meta name="robots" content="noindex">
   <title>The Cube Games</title>
   <meta name="description" content="Juega, suma puntos y canjéalos en The Cube.">
@@ -11,94 +11,82 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/games/comun/hub.css?v=5">
+  <link rel="stylesheet" href="/games/comun/hub.css?v=6">
 </head>
 <body>
   <header class="cab">
-    <a class="cab-logo" href="/" aria-label="The Cube Day, ir a la web">
-      <img src="/img/logo-day.webp" alt="" width="40" height="40">
-    </a>
+    <a class="cab-logo" href="/" aria-label="The Cube Day, ir a la web"><img src="/img/logo-day.webp" alt="" width="40" height="40"></a>
     <p class="cab-marca">The Cube <span>Games</span></p>
-    <span class="beta">Beta</span>
+    <a class="cab-saldo" href="#puesto" aria-label="Tus puntos, ver premios"><canvas data-gira="moneda" width="48" height="48"></canvas><b id="total">0</b></a>
   </header>
 
   <main class="hub">
-    <section class="saldo" aria-labelledby="saldoTitulo">
-      <div class="ticket">
-        <h1 class="ticket-titulo" id="saldoTitulo">Tus puntos</h1>
-        <p class="ticket-cifra"><span id="total">0</span><small>pts</small></p>
-        <p class="ticket-hoy" id="hoyTotal">Hoy todavía no has jugado</p>
-        <div class="ticket-corte" aria-hidden="true"></div>
-        <p class="ticket-nota">Versión beta: los puntos se guardan en este móvil y pronto podrás canjearlos por comida y descuentos en The Cube.</p>
-      </div>
-    </section>
+    <a class="meta" id="meta" href="#puesto" hidden>
+      <canvas id="metaDibujo" width="120" height="120" aria-hidden="true"></canvas>
+      <span class="meta-texto"><b id="metaTitulo"></b><span id="metaFalta"></span><span class="meta-barra"><i id="metaBarra"></i></span></span>
+    </a>
 
-    <section class="juegos" aria-labelledby="juegosTitulo">
-      <h2 class="seccion" id="juegosTitulo">Elige juego</h2>
-
+    <h1 class="oculto">Juegos</h1>
+    <section class="juegos" aria-label="Juegos">
+      <a class="juego juego-catatumbo" href="/games/catatumbo/">
+        <div class="juego-escena" aria-hidden="true"><video data-src="/games/comun/portada/catatumbo.mp4" poster="/games/comun/portada/catatumbo.webp" muted loop playsinline preload="none" width="640" height="362"></video></div>
+        <div class="juego-cuerpo">
+          <h2>Catatumbo</h2>
+          <p class="juego-desc">Reparte arepas en peñero por el lago de Maracaibo, con el cielo soltando rayos.</p>
+          <p class="juego-regla" data-juego="catatumbo"></p>
+          <div class="progreso" data-juego="catatumbo"><div class="progreso-barra"><i></i></div><p class="progreso-texto"></p></div>
+          <span class="juego-ir">Jugar</span>
+        </div>
+      </a>
+      <a class="juego juego-carrera" href="/games/carrera/">
+        <div class="juego-escena" aria-hidden="true"><video data-src="/games/comun/portada/carrera.mp4" poster="/games/comun/portada/carrera.webp" muted loop playsinline preload="none" width="640" height="362"></video></div>
+        <div class="juego-cuerpo">
+          <h2>Carrera de arepas</h2>
+          <p class="juego-desc">Corre con Chigüi de Caracas a los Andes. Salta, agáchate y no pares.</p>
+          <p class="juego-regla" data-juego="carrera"></p>
+          <div class="progreso" data-juego="carrera"><div class="progreso-barra"><i></i></div><p class="progreso-texto"></p></div>
+          <span class="juego-ir">Jugar</span>
+        </div>
+      </a>
       <a class="juego juego-ajedrez" href="/games/ajedrez.html">
         <div class="juego-escena escena-ajedrez" aria-hidden="true">
           <div class="mini-tablero" id="miniTablero"></div>
           <div class="hub-quim" id="hubQuim" data-cara="neutral"></div>
         </div>
         <div class="juego-cuerpo">
-          <h3>Ajedrez contra Quim</h3>
-          <p class="juego-desc">Quim juega fuerte y te va comentando cada jugada. Solo los muy buenos le ganan… y se llevan 5.000 puntos.</p>
-          <ul class="juego-reglas" data-juego="ajedrez"></ul>
-          <div class="progreso" data-juego="ajedrez">
-            <div class="progreso-barra"><i></i></div>
-            <p class="progreso-texto"></p>
-          </div>
-          <span class="juego-ir">Jugar</span>
-        </div>
-      </a>
-
-      <a class="juego juego-carrera" href="/games/carrera/">
-        <div class="juego-escena escena-carrera" aria-hidden="true">
-          <svg class="sol" viewBox="0 0 40 40"><circle cx="20" cy="20" r="11"/></svg>
-          <svg class="arepa" viewBox="0 0 140 80">
-            <ellipse cx="70" cy="71" rx="58" ry="6" class="a-sombra"/>
-            <g transform="translate(70 12) rotate(-8)">
-              <path class="a-masa a-lado" d="M-30 14v9c0 6 13 10 30 10s30-4 30-10v-9z"/>
-              <ellipse class="a-masa" cx="0" cy="14" rx="30" ry="10"/>
-              <g class="a-tostado"><ellipse cx="-12" cy="12" rx="3.4" ry="1.3"/><ellipse cx="6" cy="10" rx="2.6" ry="1.1"/><ellipse cx="14" cy="16" rx="3.2" ry="1.3"/><ellipse cx="-3" cy="18" rx="2.2" ry="1"/></g>
-            </g>
-            <path class="a-masa a-lado" d="M22 44v12c0 8 22 13 48 13s48-5 48-13V44z"/>
-            <ellipse class="a-masa" cx="70" cy="44" rx="48" ry="15"/>
-            <g class="a-tostado"><ellipse cx="48" cy="40" rx="5" ry="1.8"/><ellipse cx="70" cy="36" rx="3.6" ry="1.4"/><ellipse cx="90" cy="42" rx="5.4" ry="2"/><ellipse cx="62" cy="49" rx="3.2" ry="1.3"/><ellipse cx="38" cy="47" rx="2.4" ry="1"/><ellipse cx="102" cy="47" rx="2.6" ry="1.1"/><ellipse cx="80" cy="52" rx="2.2" ry="1"/></g>
-          </svg>
-          <canvas class="chigui" width="64" height="64"></canvas>
-          <div class="suelo"></div>
-        </div>
-        <div class="juego-cuerpo">
-          <h3>Carrera de arepas</h3>
-          <p class="juego-desc">Corre con Chigüi por Caracas: salta, agáchate, pisa iguanas y recoge monedas y arepas. Cada vez más rápido.</p>
-          <ul class="juego-reglas" data-juego="carrera"></ul>
-          <div class="progreso" data-juego="carrera">
-            <div class="progreso-barra"><i></i></div>
-            <p class="progreso-texto"></p>
-          </div>
+          <h2>Ajedrez contra Quim</h2>
+          <p class="juego-desc">Juega fuerte y te comenta cada jugada. Casi nadie le gana.</p>
+          <p class="juego-regla" data-juego="ajedrez"></p>
+          <div class="progreso" data-juego="ajedrez"><div class="progreso-barra"><i></i></div><p class="progreso-texto"></p></div>
           <span class="juego-ir">Jugar</span>
         </div>
       </a>
     </section>
 
-    <section class="premios" aria-labelledby="premiosTitulo">
-      <div class="premios-cab">
-        <h2 class="seccion" id="premiosTitulo">Premios que llegarán</h2>
-        <span class="pronto">Próximamente</span>
+    <section class="puesto" id="puesto" aria-labelledby="puestoTitulo">
+      <div class="toldo" aria-hidden="true"></div>
+      <div class="puesto-frente">
+        <div class="hub-quim puesto-quim" id="puestoQuim" data-cara="neutral" aria-hidden="true"></div>
+        <div class="puesto-rotulo"><h2 id="puestoTitulo">El puesto de Quim</h2><p id="puestoDice">Trae puntos, llévate comida.</p></div>
       </div>
-      <ul class="carta">
-        <li><span class="carta-plato">Ración de tequeños</span><span class="carta-puntos">1.500 pts</span></li>
-        <li><span class="carta-plato">Arepa a elegir</span><span class="carta-puntos">3.000 pts</span></li>
-        <li><span class="carta-plato">Menú para dos</span><span class="carta-puntos">6.000 pts</span></li>
-      </ul>
-      <p class="premios-nota">Todavía no se pueden canjear. Lista orientativa: puede cambiar antes de abrir los canjes.</p>
+      <ul class="estante" id="estante"></ul>
+      <p class="puesto-nota" id="puestoNota"></p>
+    </section>
+
+    <section class="tickets" id="tickets" aria-labelledby="ticketsTitulo" hidden>
+      <h2 class="seccion" id="ticketsTitulo">Tus tickets</h2>
+      <ul id="listaTickets"></ul>
     </section>
 
     <section class="historial" id="historial" aria-labelledby="historialTitulo" hidden>
       <h2 class="seccion" id="historialTitulo">Últimos puntos</h2>
       <ol id="listaHistorial"></ol>
+    </section>
+
+    <section class="guardar" id="guardar" hidden>
+      <p>Tus puntos viven en este móvil. Si lo cambias o borras los datos del navegador, se pierden.</p>
+      <button type="button" class="boton-linea" id="btnGuardar">Guardar mi enlace</button>
+      <p class="guardar-aviso" id="guardarAviso" role="status"></p>
     </section>
   </main>
 
@@ -107,7 +95,32 @@
     <p>The Cube · Tarragona</p>
   </footer>
 
-  <script src="/games/comun/puntos.js"></script>
-  <script type="module" src="/games/comun/hub.js?v=5"></script>
+  <dialog class="hoja" id="hoja" aria-labelledby="hojaNombre">
+    <button type="button" class="hoja-cerrar" id="hojaCerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="hoja-premio" id="hojaPremio">
+      <div class="foco"><canvas id="hojaDibujo" width="120" height="120" aria-hidden="true"></canvas></div>
+      <h2 id="hojaNombre"></h2>
+      <p class="hoja-detalle" id="hojaDetalle"></p>
+      <p class="hoja-coste"><canvas data-gira="moneda" width="48" height="48" aria-hidden="true"></canvas><b id="hojaCoste"></b></p>
+      <div class="hoja-barra"><i id="hojaBarra"></i></div>
+      <p class="hoja-estado" id="hojaEstado"></p>
+      <button type="button" class="boton" id="btnCanjear"></button>
+    </div>
+    <div class="hoja-ticket" id="hojaTicket" hidden>
+      <div class="ranura" aria-hidden="true"></div>
+      <div class="papel">
+        <canvas id="papelDibujo" width="120" height="120" aria-hidden="true"></canvas>
+        <p class="papel-premio" id="papelPremio"></p>
+        <p class="papel-codigo" id="papelCodigo"></p>
+        <p class="papel-pie" id="papelPie"></p>
+      </div>
+      <button type="button" class="boton" id="btnCopiar">Copiar código</button>
+    </div>
+    <canvas class="confeti" id="confeti" aria-hidden="true"></canvas>
+  </dialog>
+
+  <script src="/cube-config.js?v=2"></script>
+<script src="/games/comun/puntos.js?v=3"></script>
+  <script type="module" src="/games/comun/hub.js?v=6"></script>
 </body>
 </html>

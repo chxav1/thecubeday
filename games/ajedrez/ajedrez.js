@@ -1332,6 +1332,7 @@ function mostrarFin(resultado, motivo, r) {
   puntos.classList.remove('negativo');
   if (r && r.motivo === 'prueba') nota.textContent = 'Partida de prueba: no suma ni resta puntos.';
   else if (r && r.motivo === 'tablas') nota.textContent = 'Las tablas no suman ni restan puntos.';
+  else if (r && r.aviso) nota.textContent = r.aviso;
   else if (r && typeof r.sumados === 'number') {
     if (r.sumados > 0) {
       puntos.hidden = false;
@@ -1435,6 +1436,7 @@ function nuevaPartida(lado, fen = null) {
   pintarAvatarYo();
   pintar({ animar: true });
   pintarPuntos();
+  if (!S.prueba && !fen && window.CubePuntos) window.CubePuntos.empieza('ajedrez');
   sonido.play('inicio');
   guardar();
   decir('saludo', {}, { ms: 2600 });

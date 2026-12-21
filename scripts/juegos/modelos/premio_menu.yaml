@@ -1,0 +1,46 @@
+spritekiln: 1
+name: premio_menu
+kind: prop
+view: side
+directions: [s]
+size: 120
+palette: "props"
+camera: {scale: 0.0118, center: [0, 0.24, 0], pitch: 26}
+shadow: null
+brief: {summary: premio_menu}
+
+ramps:
+  wood: ["#2e160c", "#6b3a1c", "#94562a", "#bc7a3f", "#dba262"]
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  masa: ["#3a1d10", "#b06a2a", "#dd9c4c", "#f4c87c", "#fde6b0", "#fff6dc"]
+  tost: ["#3a1d10", "#6e3514", "#8f4a1c", "#b5672a", "#cf8238"]
+  verde: ["#0f2a18", "#1e5e2a", "#2f8a36", "#55b545", "#92d95c", "#cdf28a"]
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+  frit: ["#3a1508", "#a34a10", "#d2741a", "#efa030", "#fcc763", "#ffe6a0"]
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+  vidr: ["#152436", "#3c7394", "#62a8c4", "#9bd8e6", "#d8f6fa"]
+materials:
+  wood: {ramp: wood}
+  blan: {ramp: blan}
+  masa: {ramp: masa}
+  tost: {ramp: tost}
+  verde: {ramp: verde}
+  rojo: {ramp: rojo}
+  frit: {ramp: frit}
+  amar: {ramp: amar}
+  vidr: {ramp: vidr}
+channels: {root: [0,0,0], g: 0}
+bones: {b: {parent: root, pos: [0, 0, 0], rot: "[0, g, 0]"}}
+parts:
+  bandeja: {material: wood, space: b, prims: [{box: {c: [0,0.03,0], half: [0.50,0.03,0.33], round: 0.03}}], cut: [{box: {c: [0,0.08,0], half: [0.46,0.04,0.29]}}]}
+  p1: {material: blan, space: b, prims: [{cylinder: {a: [-0.24,0.05,0.03], b: [-0.24,0.08,0.03], r: 0.22, round: 0.01}}]}
+  a1: {material: masa, space: b, prims: [{ellipsoid: {c: [-0.24,0.14,0.03], r: [0.17,0.07,0.17]}}, {ellipsoid: {c: [-0.24,0.27,0.03], r: [0.17,0.075,0.17]}}], paint: [{material: tost, spots: {scale: 0.07, density: 0.22, seed: 4}}]}
+  r1: {material: verde, space: b, prims: [{cylinder: {a: [-0.24,0.18,0.03], b: [-0.24,0.21,0.03], r: 0.185, round: 0.01}}]}
+  r2: {material: rojo, space: b, prims: [{cylinder: {a: [-0.24,0.205,0.03], b: [-0.24,0.23,0.03], r: 0.165}}]}
+  j1: {material: amar, space: b, prims: [{cone: {a: [0.12,0.05,-0.15], b: [0.12,0.40,-0.15], r: [0.085,0.115]}}]}
+  j2: {material: rojo, space: b, prims: [{cone: {a: [0.36,0.05,-0.13], b: [0.36,0.40,-0.13], r: [0.085,0.115]}}]}
+  v: {material: vidr, space: b, prims: [{torus: {c: [0.12,0.43,-0.15], R: 0.115, r: 0.016, axis: y}}, {torus: {c: [0.36,0.43,-0.13], R: 0.115, r: 0.016, axis: y}}]}
+  t1: {material: frit, space: b, prims: [{cone: {a: [0.10,0.10,0.10], b: [0.40,0.10,0.07], r: [0.05,0.05]}}, {cone: {a: [0.12,0.10,0.21], b: [0.41,0.10,0.18], r: [0.05,0.05]}}, {cone: {a: [0.12,0.185,0.13], b: [0.40,0.185,0.16], r: [0.05,0.05]}}], paint: [{material: tost, stripes: {axis: x, period: 0.08, width: 0.02}}]}
+
+animations:
+  gira: {frames: 16, ms: 90, channels: {g: "p"}}

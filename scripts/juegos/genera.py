@@ -455,3 +455,53 @@ parts:
 animations:
   vuela: {frames: 8, ms: 90, channels: {up: "0.1 + 0.75*sin(p)"}}
 ''',size=80,center=(0,.55,0),pitch=6,dirs='[w]',render=SEL)
+
+# ---------------------------------------------------------------- premios de la vitrina (120 px, giran despacio)
+import math
+def premio(n,mats,partes,center=(0,.5,0),pitch=16):
+    modelo('premio_'+n,mats,"""
+channels: {root: [0,0,0], g: 0}
+bones: {b: {parent: root, pos: [0, 0, 0], rot: "[0, g, 0]"}}
+parts:
+"""+partes+giro(16,90),size=120,center=center,pitch=pitch,scale=.0118)
+def plato(r=.46,col='azul'): return f"""  plato: {{material: blan, space: b, prims: [{{cylinder: {{a: [0,0.0,0], b: [0,0.05,0], r: {r}, round: 0.02}}}}], cut: [{{cylinder: {{a: [0,0.035,0], b: [0,0.2,0], r: {r-.07:.3f}}}}}], paint: [{{material: {col}, rings: {{axis: y, at: [{r-.035:.3f}], width: 0.03}}}}]}}
+"""
+def dedo(k,x,y,z,a,l=.2):
+    dx,dz=math.cos(a)*l,math.sin(a)*l
+    return f"  t{k}: {{material: frit, space: b, prims: [{{cone: {{a: [{x-dx:.3f},{y},{z-dz:.3f}], b: [{x+dx:.3f},{y},{z+dz:.3f}], r: [0.062,0.062]}}}}], paint: [{{material: tost, stripes: {{axis: x, period: 0.085, width: 0.022}}}}]}}\n"
+teq=''.join(dedo(i,*p) for i,p in enumerate([(-.13,.10,-.14,.25),(-.13,.10,.02,.2),(-.12,.10,.18,.25),(-.13,.21,-.06,.3),(-.12,.21,.10,.15),(-.12,.32,.02,.95)]))
+premio('tequenos',['blan','azul','frit','tost','verde','amar'],plato()+teq+"""  bol: {material: amar, space: b, prims: [{cone: {a: [0.27,0.04,0.0], b: [0.27,0.19,0.0], r: [0.09,0.135]}}], cut: [{cylinder: {a: [0.27,0.15,0], b: [0.27,0.4,0], r: 0.105}}]}
+  salsa: {material: verde, space: b, prims: [{cylinder: {a: [0.27,0.1,0], b: [0.27,0.165,0], r: 0.108}}]}
+""",center=(0,.26,0),pitch=26)
+premio('arepa',['blan','azul','masa','tost','quesо','verde','rojo'],plato(.44)+"""  abajo: {material: masa, space: b, blend: 0.03, prims: [{ellipsoid: {c: [0,0.13,0], r: [0.34,0.10,0.34]}}], paint: [{material: tost, spots: {scale: 0.08, density: 0.2, seed: 3}}]}
+  hoja: {material: verde, space: b, prims: [{torus: {c: [0,0.2,0], R: 0.29, r: 0.045, axis: y}}]}
+  queso: {material: quesо, space: b, prims: [{cylinder: {a: [0,0.2,0], b: [0,0.27,0], r: 0.315, round: 0.02}}, {box: {c: [0.22,0.2,0.2], half: [0.05,0.09,0.05], round: 0.02}}, {box: {c: [-0.24,0.19,0.16], half: [0.04,0.09,0.05], round: 0.02}}]}
+  tomate: {material: rojo, space: b, prims: [{cylinder: {a: [0,0.27,0], b: [0,0.31,0], r: 0.30, round: 0.015}}]}
+  arriba: {material: masa, space: b, prims: [{ellipsoid: {c: [0,0.38,0], r: [0.34,0.11,0.34]}}], paint: [{material: tost, prims: [{box: {c: [0.0,0.45,0.10], half: [0.2,0.1,0.022], rot: [0,0.5,0]}}, {box: {c: [0,0.45,-0.05], half: [0.24,0.1,0.022], rot: [0,0.5,0]}}, {box: {c: [0,0.45,-0.19], half: [0.16,0.1,0.022], rot: [0,0.5,0]}}]}]}
+""",center=(0,.28,0),pitch=22)
+def empan(k,x,z,a,y=.05):
+    return f"  e{k}: {{material: frit, space: b, blend: 0.03, prims: [{{ellipsoid: {{c: [{x},{y},{z}], r: [0.25,0.27,0.10], rot: [0,{a},0]}}}}], cut: [{{plane: {{n: [0,-1,0], c: [0,{y},0]}}}}], paint: [{{material: tost, spots: {{scale: 0.08, density: 0.16, seed: {k}}}}}]}}\n"
+premio('empanada',['blan','rojo','frit','tost','verde'],plato(.46,'rojo')+empan(1,0,.20,0)+empan(2,.02,0,.12)+empan(3,-.01,-.2,-.1)+"""  lima: {material: verde, space: b, prims: [{sphere: {c: [0.31,0.09,0.12], r: 0.07}}]}
+""",center=(0,.25,0),pitch=24)
+premio('bebida',['vidr','amar','verde','rojo','blan','masa'],"""  posa: {material: masa, space: b, prims: [{cylinder: {a: [0,0,0], b: [0,0.03,0], r: 0.26, round: 0.01}}]}
+  jugo: {material: amar, space: b, prims: [{cone: {a: [0,0.05,0], b: [0,0.40,0], r: [0.165,0.215]}}]}
+  borde: {material: vidr, space: b, prims: [{torus: {c: [0,0.66,0], R: 0.232, r: 0.022, axis: y}}, {torus: {c: [0,0.05,0], R: 0.165, r: 0.03, axis: y}}]}
+  hielo: {material: vidr, space: b, prims: [{box: {c: [-0.07,0.63,0.06], half: [0.07,0.06,0.07], round: 0.02, rot: [0.3,0.5,0.2]}}, {box: {c: [0.08,0.62,-0.07], half: [0.07,0.06,0.07], round: 0.02, rot: [0.2,0.1,0.4]}}]}
+  pajita: {material: rojo, space: b, prims: [{cone: {a: [0.03,0.5,0.0], b: [-0.16,0.96,0.02], r: [0.026,0.026]}}], paint: [{material: blan, stripes: {axis: y, period: 0.11, width: 0.05}}]}
+  limon: {material: verde, space: b, prims: [{cylinder: {a: [0.22,0.70,-0.02], b: [0.22,0.70,0.02], r: 0.13, round: 0.01}}]}
+  pulpa: {material: amar, space: b, prims: [{cylinder: {a: [0.22,0.70,-0.03], b: [0.22,0.70,0.03], r: 0.095}}]}
+""",center=(0,.5,0),pitch=14)
+premio('menu',['wood','blan','masa','tost','verde','rojo','frit','amar','vidr'],"""  bandeja: {material: wood, space: b, prims: [{box: {c: [0,0.03,0], half: [0.50,0.03,0.33], round: 0.03}}], cut: [{box: {c: [0,0.08,0], half: [0.46,0.04,0.29]}}]}
+  p1: {material: blan, space: b, prims: [{cylinder: {a: [-0.24,0.05,0.03], b: [-0.24,0.08,0.03], r: 0.22, round: 0.01}}]}
+  a1: {material: masa, space: b, prims: [{ellipsoid: {c: [-0.24,0.14,0.03], r: [0.17,0.07,0.17]}}, {ellipsoid: {c: [-0.24,0.27,0.03], r: [0.17,0.075,0.17]}}], paint: [{material: tost, spots: {scale: 0.07, density: 0.22, seed: 4}}]}
+  r1: {material: verde, space: b, prims: [{cylinder: {a: [-0.24,0.18,0.03], b: [-0.24,0.21,0.03], r: 0.185, round: 0.01}}]}
+  r2: {material: rojo, space: b, prims: [{cylinder: {a: [-0.24,0.205,0.03], b: [-0.24,0.23,0.03], r: 0.165}}]}
+  j1: {material: amar, space: b, prims: [{cone: {a: [0.12,0.05,-0.15], b: [0.12,0.40,-0.15], r: [0.085,0.115]}}]}
+  j2: {material: rojo, space: b, prims: [{cone: {a: [0.36,0.05,-0.13], b: [0.36,0.40,-0.13], r: [0.085,0.115]}}]}
+  v: {material: vidr, space: b, prims: [{torus: {c: [0.12,0.43,-0.15], R: 0.115, r: 0.016, axis: y}}, {torus: {c: [0.36,0.43,-0.13], R: 0.115, r: 0.016, axis: y}}]}
+  t1: {material: frit, space: b, prims: [{cone: {a: [0.10,0.10,0.10], b: [0.40,0.10,0.07], r: [0.05,0.05]}}, {cone: {a: [0.12,0.10,0.21], b: [0.41,0.10,0.18], r: [0.05,0.05]}}, {cone: {a: [0.12,0.185,0.13], b: [0.40,0.185,0.16], r: [0.05,0.05]}}], paint: [{material: tost, stripes: {axis: x, period: 0.08, width: 0.02}}]}
+""",center=(0,.24,0),pitch=26)
+premio('regalo',['rojo','amar','azul'],"""  caja: {material: rojo, space: b, prims: [{box: {c: [0,0.23,0], half: [0.30,0.21,0.30], round: 0.02}}], paint: [{material: amar, prims: [{box: {c: [0,0.2,0], half: [0.06,0.5,0.5]}}, {box: {c: [0,0.2,0], half: [0.5,0.5,0.06]}}]}]}
+  tapa: {material: rojo, space: b, prims: [{box: {c: [0,0.50,0], half: [0.34,0.07,0.34], round: 0.02}}], paint: [{material: amar, prims: [{box: {c: [0,0.5,0], half: [0.06,0.5,0.5]}}, {box: {c: [0,0.5,0], half: [0.5,0.5,0.06]}}]}]}
+  lazo: {material: amar, space: b, blend: 0.02, prims: [{ellipsoid: {c: [-0.13,0.67,0], r: [0.14,0.09,0.07], rot: [0,0,0.4]}}, {ellipsoid: {c: [0.13,0.67,0], r: [0.14,0.09,0.07], rot: [0,0,-0.4]}}, {sphere: {c: [0,0.62,0], r: 0.07}}]}
+""",center=(0,.38,0),pitch=18)
