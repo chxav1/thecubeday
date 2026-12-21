@@ -281,3 +281,177 @@ parts:
 animations:
   vuela: {frames: 8, ms: 110, channels: {v: "p"}}
 """,size=96,center=(0,.9,0),pitch=2,render=SEL)
+
+# ================================================================ Catatumbo: peñero de Quim, palafitos y bichos del lago
+R.update({'piel':["#2a1a14","#9a5e46","#c98d6c","#e6b08c","#f5cca8"],'pelo':["#120b09","#1d1310","#2b1d17","#3d2a20","#52392a"],
+ 'gorro':["#2a1a14","#7d6540","#a88d5c","#c6ab76","#dcc595","#ecdcb3"],'nylon':["#08080a","#17171c","#25252c","#35353e","#4a4a56"],
+ 'zinc':["#1c222c","#55626e","#7c8a94","#a6b3ba","#d0dade"],'turq':["#0c2a30","#13757c","#1fa3a4","#49cfc4","#a2f0df"],
+ 'mora':["#1e1030","#4e2a86","#7446b8","#a274de","#d0b0f4"],'nara':["#3a1408","#b8480c","#e8701a","#ff9a3c","#ffc68a"],
+ 'caim':["#10190e","#2c4420","#466a2c","#6a9238","#a0c058"],'musg':["#16200e","#3a5a22","#5a8230","#86ac44","#b8d46c"],'palm':["#2a1a0c","#7a5c2c","#a5823e","#caa95a","#e8cf88"]})
+CASCO="profile: {polygon: [[-0.40,-1.0],[0.40,-1.0],[0.50,-0.2],[0.42,0.55],[0.20,1.05],[0,1.32],[-0.20,1.05],[-0.42,0.55],[-0.50,-0.2]], round: 0.03}"
+HUECO="profile: {polygon: [[-0.32,-0.92],[0.32,-0.92],[0.41,-0.2],[0.34,0.5],[0.15,0.95],[0,1.12],[-0.15,0.95],[-0.34,0.5],[-0.41,-0.2]], round: 0.02}"
+def casco(c1,c2,c3,sp='b'): return f'''
+  casco: {{material: blan, space: {sp}, prims: [{{extrude: {{c: [0,0.20,0], rot: [1.5708,0,0], {CASCO}, depth: 0.44}}}}], cut: [{{extrude: {{c: [0,0.36,0], rot: [1.5708,0,0], {HUECO}, depth: 0.44}}}}], paint: [{{material: {c1}, prims: [{{box: {{c: [0,0.03,0], half: [2,0.09,2]}}}}]}}, {{material: {c2}, prims: [{{box: {{c: [0,0.20,0], half: [2,0.05,2]}}}}]}}, {{material: {c3}, prims: [{{box: {{c: [0,0.30,0], half: [2,0.045,2]}}}}]}}]}}
+  piso: {{material: wood, space: {sp}, prims: [{{extrude: {{c: [0,0.13,0], rot: [1.5708,0,0], {HUECO}, depth: 0.05}}}}], paint: [{{material: coco, stripes: {{axis: x, period: 0.12, width: 0.02}}}}]}}
+  bancos: {{material: wood, space: {sp}, prims: [{{box: {{c: [0,0.32,0.62], half: [0.36,0.025,0.10]}}}}, {{box: {{c: [0,0.32,-0.30], half: [0.44,0.025,0.10]}}}}]}}'''
+modelo('lancha',['blan','rojo','azul','amar','wood','coco','iron','piel','pelo','gorro','nylon','masa','tost','luz','saco'],f'''
+channels: {{root: [0,0,0], v: 0, tira: 0}}
+bones:
+  b: {{parent: root, pos: [0,0,0], rot: "[0, 0.34*v, 0.17*v]"}}
+  q: {{parent: b, pos: [0,0.34,-0.42], rot: "[0.06, -0.2*v, -0.30*v]"}}
+  cab: {{parent: q, pos: [0,0.72,0.02], rot: "[0.05,-0.35*v,-0.12*v]"}}
+  br_L: {{parent: q, pos: [0.19,0.56,0], rot: "[0, 0, 0.5]"}}
+parts:{casco('rojo','azul','amar')}
+  motor: {{material: iron, space: b, prims: [{{box: {{c: [0,0.44,-1.08], half: [0.12,0.15,0.11], round: 0.04}}}}, {{box: {{c: [0,0.14,-1.10], half: [0.04,0.22,0.05]}}}}], paint: [{{material: rojo, prims: [{{box: {{c: [0,0.56,-1.08], half: [1,0.06,1]}}}}]}}]}}
+  timon: {{material: iron, space: b, prims: [{{cone: {{a: [0,0.48,-1.0], b: [0.17,0.58,-0.72], r: 0.028}}}}]}}
+  cesta: {{material: saco, space: b, prims: [{{cylinder: {{a: [0,0.16,0.24], b: [0,0.42,0.24], r: 0.26, round: 0.03}}}}], paint: [{{material: coco, stripes: {{axis: y, period: 0.09, width: 0.03}}}}]}}
+  are: {{material: masa, space: b, prims: [{{ellipsoid: {{c: [-0.11,0.46,0.18], r: [0.12,0.055,0.11]}}}}, {{ellipsoid: {{c: [0.11,0.46,0.20], r: [0.12,0.055,0.11]}}}}, {{ellipsoid: {{c: [0,0.46,0.36], r: [0.12,0.055,0.11]}}}}, {{ellipsoid: {{c: [0,0.53,0.25], r: [0.12,0.055,0.11]}}}}], paint: [{{material: tost, prims: [{{ellipsoid: {{c: [0,0.60,0.25], r: [0.07,0.03,0.06]}}}}]}}]}}
+  palo: {{material: wood, space: b, prims: [{{cone: {{a: [0,0.3,0.98], b: [0,0.94,1.02], r: 0.025}}}}]}}
+  farol: {{material: luz, space: b, prims: [{{ellipsoid: {{c: [0,1.0,1.02], r: [0.075,0.10,0.075]}}}}]}}
+  piernas: {{material: azul, space: q, prims: [{{cone: {{a: [0.09,0.26,0], b: [0.11,-0.18,0.02], r: [0.10,0.075]}}}}, {{cone: {{a: [-0.09,0.26,0], b: [-0.11,-0.18,0.02], r: [0.10,0.075]}}}}]}}
+  torso: {{material: nylon, space: q, blend: 0.05, prims: [{{ellipsoid: {{c: [0,0.42,0], r: [0.20,0.22,0.14]}}}}, {{ellipsoid: {{c: [0,0.55,0], r: [0.22,0.09,0.12]}}}}]}}
+  manga_L: {{material: nylon, space: q, prims: [{{cone: {{a: [0.18,0.56,0], b: [0.29,0.42,0.0], r: [0.085,0.075]}}}}]}}
+  brazo_L: {{material: piel, space: q, prims: [{{cone: {{a: [0.29,0.42,0.0], b: [0.23,0.24,-0.16], r: [0.055,0.05]}}}}]}}
+  cuello: {{material: piel, space: q, prims: [{{cone: {{a: [0,0.58,0], b: [0,0.72,0.02], r: 0.07}}}}]}}
+  cara: {{material: piel, space: cab, prims: [{{ellipsoid: {{c: [0,0.12,0.03], r: [0.17,0.18,0.17]}}}}, {{ellipsoid: {{c: [0.17,0.10,0.02], r: [0.035,0.05,0.03]}}}}, {{ellipsoid: {{c: [-0.17,0.10,0.02], r: [0.035,0.05,0.03]}}}}]}}
+  pelo: {{material: pelo, space: cab, blend: 0.03, prims: [{{ellipsoid: {{c: [0,0.14,-0.05], r: [0.185,0.17,0.15]}}}}, {{sphere: {{c: [0.10,0.02,-0.10], r: 0.06}}}}, {{sphere: {{c: [-0.10,0.02,-0.10], r: 0.06}}}}, {{sphere: {{c: [0,0.0,-0.12], r: 0.06}}}}]}}
+  gorro: {{material: gorro, space: cab, prims: [{{revolve: {{c: [0,0.20,0], profile: {{polygon: [[0,0.20],[0.13,0.19],[0.18,0.05],[0.29,-0.06],[0.27,-0.09],[0.17,-0.01],[0,0.0]], round: 0.01}}}}}}], paint: [{{material: saco, prims: [{{box: {{c: [0,0.235,0], half: [1,0.018,1]}}}}]}}]}}
+animations:
+  gira: {{frames: 5, ms: 90, channels: {{v: "p*0.39789-1"}}}}
+'''.replace('saco, prims: [{box: {c: [0,0.235','coco, prims: [{box: {c: [0,0.235'),size=192,center=(0,.48,0),pitch=26,dirs='[n]',render=SEL,scale=.0125)
+modelo('lancha2',['blan','turq','nara','wood','coco','amar','iron','piel','pelo','palm','rojo','luz'],f'''
+channels: {{root: [0,0,0], r: 0}}
+bones: {{b: {{parent: root, pos: [0,0,0], rot: "[0,0,r]"}}}}
+parts:{casco('turq','nara','amar')}
+  torso: {{material: rojo, space: b, blend: 0.05, prims: [{{ellipsoid: {{c: [0,0.62,-0.40], r: [0.19,0.26,0.14]}}}}]}}
+  brazo_L: {{material: piel, space: b, prims: [{{cone: {{a: [0.18,0.72,-0.38], b: [0.24,0.44,-0.18], r: [0.06,0.05]}}}}]}}
+  cara: {{material: piel, space: b, prims: [{{ellipsoid: {{c: [0,1.0,-0.38], r: [0.15,0.16,0.15]}}}}]}}
+  barba: {{material: pelo, space: b, prims: [{{ellipsoid: {{c: [0,0.93,-0.27], r: [0.10,0.05,0.05]}}}}]}}
+  som: {{material: palm, space: b, prims: [{{revolve: {{c: [0,1.10,-0.38], profile: {{polygon: [[0,0.20],[0.11,0.16],[0.15,0.03],[0.36,-0.02],[0.36,-0.05],[0,0.0]]}}}}}}]}}
+  farol: {{material: luz, space: b, prims: [{{ellipsoid: {{c: [0,0.60,1.12], r: [0.09,0.11,0.09]}}}}]}}
+animations:
+  va: {{frames: 4, ms: 140, channels: {{r: "0.06*sin(p)"}}}}
+''',size=144,center=(0,.52,0),pitch=16,render=SEL,scale=.0156)
+def palafito(n,pared,puerta,techo,antena):
+    pil=', '.join(f'{{cone: {{a: [{x},-0.1,{z}], b: [{x},0.9,{z}], r: 0.055}}}}' for x in(-1.35,-.45,.4,1.1) for z in(-.6,.62))
+    extra=("  antena: {material: zinc, space: root, prims: [{cone: {a: [-0.9,2.2,0], b: [-0.9,2.62,0], r: 0.02}}, {ellipsoid: {c: [-0.86,2.66,0.06], r: [0.17,0.15,0.04], rot: [-0.3,0.5,0]}}]}\n" if antena else
+           "  hamaca: {material: rojo, space: root, prims: [{tube: {pts: [[0.44,1.52,0.55],[0.62,1.22,0.58],[0.88,1.22,0.58],[1.06,1.52,0.55]], r: 0.055}}], paint: [{material: amar, stripes: {axis: x, period: 0.14, width: 0.05}}]}\n")
+    modelo(n,['wood','coco',pared,puerta,techo,'luz','iron','zinc','rojo','amar','blan','verde']if techo!='zinc' else ['wood','coco',pared,puerta,'zinc','luz','iron','rojo','amar','blan','verde'],f'''
+parts:
+  pilotes: {{material: coco, space: root, prims: [{pil}, {{cone: {{a: [-1.35,0.15,0.62], b: [-0.45,0.8,0.62], r: 0.035}}}}, {{cone: {{a: [1.75,-0.1,0.3], b: [1.75,0.5,0.3], r: 0.05}}}}, {{cone: {{a: [1.75,-0.1,-0.2], b: [1.75,0.5,-0.2], r: 0.05}}}}]}}
+  piso: {{material: wood, space: root, prims: [{{box: {{c: [-0.12,0.93,0], half: [1.35,0.05,0.75]}}}}], paint: [{{material: coco, stripes: {{axis: x, period: 0.16, width: 0.025}}}}]}}
+  muelle: {{material: wood, space: root, prims: [{{box: {{c: [1.55,0.50,0.05], half: [0.42,0.04,0.36]}}}}, {{box: {{c: [1.22,0.70,0.05], half: [0.10,0.03,0.26]}}}}], paint: [{{material: coco, stripes: {{axis: x, period: 0.13, width: 0.025}}}}]}}
+  casa: {{material: {pared}, space: root, prims: [{{box: {{c: [-0.55,1.45,-0.05], half: [0.82,0.50,0.55]}}}}], paint: [{{material: blan, prims: [{{box: {{c: [-0.55,1.03,0], half: [2,0.05,2]}}}}]}}]}}
+  puerta: {{material: {puerta}, space: root, prims: [{{box: {{c: [-0.05,1.36,0.51], half: [0.16,0.36,0.03]}}}}]}}
+  marco: {{material: blan, space: root, prims: [{{box: {{c: [-0.78,1.48,0.51], half: [0.25,0.22,0.03]}}}}]}}
+  vent: {{material: luz, space: root, prims: [{{box: {{c: [-0.89,1.48,0.535], half: [0.09,0.16,0.025]}}}}, {{box: {{c: [-0.67,1.48,0.535], half: [0.09,0.16,0.025]}}}}]}}
+  techo: {{material: {techo}, space: root, prims: [{{box: {{c: [-0.35,2.02,0.36], half: [1.22,0.035,0.52], rot: [0.42,0,0]}}}}, {{box: {{c: [-0.35,2.02,-0.44], half: [1.22,0.035,0.52], rot: [-0.42,0,0]}}}}], paint: [{{material: coco, stripes: {{axis: x, period: 0.17, width: 0.03}}}}]}}
+  postes: {{material: wood, space: root, prims: [{{cone: {{a: [0.80,0.95,0.62], b: [0.80,1.86,0.62], r: 0.035}}}}, {{cone: {{a: [1.18,0.95,0.68], b: [1.18,1.30,0.68], r: 0.03}}}}, {{cone: {{a: [0.40,1.28,0.68], b: [0.80,1.28,0.66], r: 0.022}}}}]}}
+  farol: {{material: luz, space: root, prims: [{{ellipsoid: {{c: [0.80,1.66,0.72], r: [0.06,0.08,0.06]}}}}]}}
+  mata: {{material: verde, space: root, prims: [{{sphere: {{c: [-1.32,1.12,0.6], r: 0.13}}}}, {{sphere: {{c: [-1.20,1.20,0.64], r: 0.09}}}}]}}
+  lata: {{material: rojo, space: root, prims: [{{cylinder: {{a: [-1.30,0.98,0.6], b: [-1.30,1.08,0.6], r: 0.09}}}}]}}
+{extra}''',size=192,center=(0.1,1.2,0),pitch=14,render=SEL)
+palafito('palafito','turq','nara','zinc',True); palafito('palafito2','flor','azul','palm',False)
+def cliente(n,cam,pant,cabeza):
+    modelo(n,['piel','pelo',cam,pant,'palm','luz','iron','ink','flor','blan','rojo'] if cam not in('flor','rojo') else ['piel','pelo',cam,pant,'palm','luz','iron','ink','blan'],f'''
+channels: {{root: [0,0,0], s: 0, w: 0, y: 0}}
+bones:
+  c: {{parent: root, pos: "[0,y,0]", rot: "[0,0,0.05*sin(w)]"}}
+  bd: {{parent: c, pos: [0.19,0.60,0], rot: "[0,0,0.1+0.8*s+0.3*sin(w)]"}}
+parts:
+  piernas: {{material: {pant}, space: c, prims: [{{cone: {{a: [0.08,0.36,0], b: [0.09,0.04,0], r: [0.09,0.06]}}}}, {{cone: {{a: [-0.08,0.36,0], b: [-0.09,0.04,0], r: [0.09,0.06]}}}}]}}
+  torso: {{material: {cam}, space: c, blend: 0.05, prims: [{{ellipsoid: {{c: [0,0.50,0], r: [0.18,0.21,0.13]}}}}]}}
+  bi: {{material: piel, space: c, prims: [{{cone: {{a: [-0.16,0.60,0], b: [-0.27,0.40,0.06], r: [0.06,0.045]}}}}]}}
+  bd: {{material: piel, space: bd, prims: [{{cone: {{a: [0,0,0], b: [0.30,0.02,0.04], r: [0.06,0.045]}}}}]}}
+  asa: {{material: iron, space: c, prims: [{{cone: {{a: [-0.27,0.40,0.06], b: [-0.27,0.28,0.06], r: 0.012}}}}]}}
+  farol: {{material: luz, space: c, prims: [{{ellipsoid: {{c: [-0.27,0.22,0.06], r: [0.06,0.08,0.06]}}}}]}}
+  cara: {{material: piel, space: c, prims: [{{ellipsoid: {{c: [0,0.86,0], r: [0.16,0.17,0.15]}}}}]}}
+  ojo_L: {{material: ink, space: c, min_cover: 2, prims: [{{ellipsoid: {{c: [0.06,0.87,0.14], r: [0.018,0.03,0.02]}}}}]}}
+  boca: {{material: ink, space: c, min_cover: 2, prims: [{{tube: {{pts: [[-0.055,0.815,0.145],[0,0.785,0.155],[0.055,0.815,0.145]], r: 0.013}}}}]}}
+{cabeza}
+animations:
+  saluda: {{frames: 6, ms: 110, channels: {{s: 1, w: "p", y: 0}}}}
+  feliz: {{frames: 6, ms: 80, channels: {{s: 1.3, w: "2*p", y: "0.22*abs(sin(p))"}}}}
+''',size=80,center=(0,.6,0),pitch=10,render=SEL)
+cliente('cliente','amar','azul','  som: {material: palm, space: c, prims: [{revolve: {c: [0,0.95,0], profile: {polygon: [[0,0.19],[0.11,0.16],[0.15,0.03],[0.34,-0.02],[0.34,-0.05],[0,0.0]]}}}]}')
+cliente('clienta','flor','blan','  pelo: {material: pelo, space: c, blend: 0.04, prims: [{ellipsoid: {c: [0,0.93,-0.05], r: [0.19,0.16,0.16]}}, {ellipsoid: {c: [0,0.74,-0.12], r: [0.18,0.20,0.08]}}, {sphere: {c: [0,1.10,-0.05], r: 0.09}}]}')
+modelo('tronco',['tron','coco','musg','verde'],'''
+channels: {root: [0,0,0], g: 0}
+bones: {b: {parent: root, pos: [0,0.10,0], rot: "[0.12*sin(g), 0.12, 0.05*sin(g)]"}}
+parts:
+  t: {material: tron, space: b, blend: 0.04, prims: [{cone: {a: [-0.72,0,0], b: [0.74,0.02,0], r: [0.22,0.17]}}, {cone: {a: [0.20,0.10,0], b: [0.36,0.46,0.05], r: [0.07,0.045]}}, {cone: {a: [-0.35,0.10,0.05], b: [-0.50,0.36,0.12], r: [0.06,0.035]}}], paint: [{material: coco, stripes: {axis: x, period: 0.26, width: 0.05}}, {material: musg, prims: [{ellipsoid: {c: [-0.1,0.22,0], r: [0.34,0.10,0.3]}}]}]}
+  corte: {material: wood2, space: b, prims: [{cylinder: {a: [-0.74,0,0], b: [-0.71,0,0], r: 0.18}}]}
+  hojas: {material: verde, space: b, prims: [{ellipsoid: {c: [0.42,0.52,0.05], r: [0.13,0.07,0.09], rot: [0,0,0.4]}}, {ellipsoid: {c: [0.28,0.54,0.05], r: [0.11,0.06,0.08], rot: [0,0,-0.5]}}]}
+animations:
+  flota: {frames: 4, ms: 200, channels: {g: "p"}}
+'''.replace('wood2','coco'),size=96,center=(0,.25,0),pitch=14,render=SEL)
+modelo('caiman',['caim','musg','blan','ink','luz','flor'],'''
+channels: {root: [0,0,0], j: 0, r: 0}
+bones: {b: {parent: root, pos: [0,0.06,0], rot: "[0,r,0]"}, mx: {parent: b, pos: [0,0.10,0.30], rot: "[-j,0,0]"}, md: {parent: b, pos: [0,0.03,0.30], rot: "[0.15*j,0,0]"}}
+parts:
+  lomo: {material: caim, space: b, blend: 0.06, prims: [{ellipsoid: {c: [0,0.04,-0.35], r: [0.30,0.16,0.62]}}, {ellipsoid: {c: [0,0.07,0.20], r: [0.20,0.13,0.20]}}, {tube: {pts: [[0,0.05,-0.85],[0.12,0.04,-1.15],[-0.05,0.03,-1.45]], r: [0.13,0.03]}}]}
+  patas_L: {material: caim, space: b, prims: [{ellipsoid: {c: [0.34,0.0,-0.02], r: [0.12,0.05,0.07]}}, {ellipsoid: {c: [0.36,0.0,-0.62], r: [0.12,0.05,0.07]}}]}
+  puas_L: {material: musg, space: b, prims: [{cone: {a: [0.10,0.16,-0.10], b: [0.11,0.28,-0.12], r: [0.05,0.012]}}, {cone: {a: [0.11,0.17,-0.32], b: [0.12,0.31,-0.34], r: [0.055,0.012]}}, {cone: {a: [0.10,0.16,-0.55], b: [0.11,0.30,-0.57], r: [0.05,0.012]}}]}
+  mx: {material: caim, space: mx, blend: 0.04, prims: [{ellipsoid: {c: [0,0.03,0.32], r: [0.13,0.07,0.44]}}, {ellipsoid: {c: [0,0.05,0.68], r: [0.11,0.06,0.09]}}]}
+  nar_L: {material: ink, space: mx, prims: [{sphere: {c: [0.045,0.11,0.70], r: 0.022}}]}
+  cej_L: {material: caim, space: mx, prims: [{sphere: {c: [0.12,0.11,0.0], r: 0.075}}]}
+  ojo_L: {material: luz, space: mx, min_cover: 2, prims: [{sphere: {c: [0.13,0.14,0.045], r: 0.045}}]}
+  pup_L: {material: ink, space: mx, min_cover: 2, prims: [{ellipsoid: {c: [0.135,0.15,0.085], r: [0.013,0.035,0.02]}}]}
+  die_L: {material: blan, space: mx, prims: [{cone: {a: [0.10,-0.01,0.58], b: [0.11,-0.09,0.60], r: [0.03,0.008]}}, {cone: {a: [0.12,-0.01,0.40], b: [0.13,-0.09,0.41], r: [0.028,0.008]}}, {cone: {a: [0.04,-0.01,0.75], b: [0.04,-0.09,0.77], r: [0.028,0.008]}}]}
+  boca: {material: flor, space: md, prims: [{ellipsoid: {c: [0,0.03,0.32], r: [0.09,0.03,0.36]}}]}
+  md: {material: caim, space: md, prims: [{ellipsoid: {c: [0,-0.01,0.33], r: [0.12,0.045,0.42]}}]}
+animations:
+  nada: {frames: 6, ms: 120, channels: {j: 0.08, r: "0.12*sin(p)"}}
+  muerde: {frames: 6, ms: 70, channels: {j: "0.42+0.38*sin(p)", r: 0}}
+''',size=112,center=(0,.22,0),pitch=36,render=SEL)
+modelo('manglar',['tron','coco','verde','musg'],'''
+channels: {root: [0,0,0], v: 0}
+bones: {c: {parent: root, pos: [0,1.25,0], rot: "[0,0,0.03*sin(v)]"}}
+parts:
+  raices: {material: tron, space: root, prims: [{tube: {pts: [[0,1.0,0],[-0.35,0.6,0.1],[-0.62,-0.1,0.15]], r: [0.06,0.035]}}, {tube: {pts: [[0,0.9,0],[0.32,0.55,0.12],[0.60,-0.1,0.2]], r: [0.06,0.035]}}, {tube: {pts: [[0,0.8,0],[-0.12,0.5,0.25],[-0.22,-0.1,0.36]], r: [0.05,0.03]}}, {tube: {pts: [[0,0.8,0],[0.12,0.4,0.2],[0.20,-0.1,0.3]], r: [0.05,0.03]}}, {tube: {pts: [[0,1.0,0],[-0.6,0.7,-0.1],[-0.95,-0.1,-0.1]], r: [0.05,0.03]}}, {tube: {pts: [[0,1.0,0],[0.6,0.7,-0.1],[0.95,-0.1,-0.1]], r: [0.05,0.03]}}, {cone: {a: [0,0.7,0], b: [0,1.5,0], r: [0.10,0.07]}}]}
+  copa: {material: verde, space: c, lump: 1, prims: [{sphere: {c: [0,0.35,0], r: 0.48}}, {sphere: {c: [-0.55,0.15,0.05], r: 0.36}}, {sphere: {c: [0.56,0.18,0.05], r: 0.38}}, {sphere: {c: [-0.25,0.05,0.35], r: 0.30}}, {sphere: {c: [0.25,0.08,0.36], r: 0.32}}, {sphere: {c: [-0.90,0.02,0], r: 0.24}}, {sphere: {c: [0.92,0.04,0], r: 0.24}}], paint: [{material: musg, prims: [{sphere: {c: [0.30,0.30,0.55], r: 0.20}}, {sphere: {c: [-0.55,0.38,0.35], r: 0.18}}, {sphere: {c: [0,0.72,0.35], r: 0.2}}]}]}
+animations:
+  viento: {frames: 4, ms: 260, channels: {v: "p"}}
+'''.replace(' lump: 1,',''),size=144,center=(0,.85,0),pitch=10,render=SEL)
+modelo('boya',['rojo','blan','iron','luzr'],'''
+channels: {root: [0,0,0], v: 0}
+bones: {b: {parent: root, pos: [0,0,0], rot: "[0.05*cos(v),0,0.16*sin(v)]"}}
+parts:
+  c: {material: rojo, space: b, prims: [{cone: {a: [0,-0.02,0], b: [0,0.62,0], r: [0.30,0.13]}}, {cylinder: {a: [0,-0.06,0], b: [0,0.12,0], r: 0.38, round: 0.05}}], paint: [{material: blan, prims: [{box: {c: [0,0.34,0], half: [1,0.09,1]}}]}]}
+  m: {material: iron, space: b, prims: [{cone: {a: [0,0.6,0], b: [0,0.84,0], r: 0.04}}]}
+  l: {material: luzr, space: b, prims: [{sphere: {c: [0,0.92,0], r: 0.09}}]}
+animations:
+  flota: {frames: 6, ms: 140, channels: {v: "p"}}
+''',size=80,center=(0,.45,0),pitch=14,render=SEL)
+modelo('bidon',['azul','iron','amar'],'''
+channels: {root: [0,0,0], v: 0}
+bones: {b: {parent: root, pos: [0,0.12,0], rot: "[0.3+0.1*cos(v),0,0.35+0.18*sin(v)]"}}
+parts:
+  c: {material: azul, space: b, prims: [{cylinder: {a: [0,-0.36,0], b: [0,0.38,0], r: 0.27, round: 0.04}}, {torus: {c: [0,0.12,0], R: 0.27, r: 0.03}}, {torus: {c: [0,-0.12,0], R: 0.27, r: 0.03}}], paint: [{material: amar, prims: [{box: {c: [0,0.0,0.3], half: [0.12,0.09,0.2]}}]}]}
+  t: {material: iron, space: b, prims: [{cylinder: {a: [0.12,0.37,0], b: [0.12,0.42,0], r: 0.05}}]}
+animations:
+  flota: {frames: 6, ms: 140, channels: {v: "p"}}
+''',size=64,center=(0,.25,0),pitch=14,render=SEL)
+modelo('brasa',['wood','coco','iron','fue1','fue2','fue3'],'''
+channels: {root: [0,0,0], v: 0}
+bones: {b: {parent: root, pos: [0,0.06,0], rot: "[0,0.3,0.05*sin(v)]"}}
+parts:
+  balsa: {material: wood, space: b, prims: [{box: {c: [0,0,0], half: [0.36,0.06,0.30], round: 0.02}}], paint: [{material: coco, stripes: {axis: x, period: 0.15, width: 0.03}}]}
+  olla: {material: iron, space: b, prims: [{revolve: {c: [0,0.06,0], profile: {polygon: [[0.12,0],[0.24,0.10],[0.27,0.22],[0.22,0.22],[0,0.12]], round: 0.01}}}]}
+  f1: {material: fue1, space: b, prims: [{cone: {a: [-0.10,0.22,0], b: [-0.13,"0.48+0.10*sin(v)",0], r: [0.10,0.02]}}, {cone: {a: [0.10,0.22,0], b: [0.14,"0.46+0.10*sin(v+2)",0], r: [0.10,0.02]}}, {cone: {a: [0,0.22,0], b: [0.01,"0.60+0.10*sin(v+4)",0], r: [0.13,0.02]}}]}
+  f2: {material: fue2, space: b, prims: [{cone: {a: [0,0.22,0.10], b: [0,"0.48+0.08*sin(v+4)",0.12], r: [0.09,0.02]}}, {cone: {a: [-0.09,0.22,0.08], b: [-0.10,"0.38+0.08*sin(v)",0.1], r: [0.06,0.02]}}, {cone: {a: [0.09,0.22,0.08], b: [0.11,"0.36+0.08*sin(v+2)",0.1], r: [0.06,0.02]}}]}
+  f3: {material: fue3, space: b, prims: [{cone: {a: [0,0.22,0.18], b: [0,"0.36+0.05*sin(v+4)",0.2], r: [0.05,0.015]}}]}
+animations:
+  arde: {frames: 6, ms: 80, channels: {v: "p"}}
+''',size=64,center=(0,.3,0),pitch=16,render=SEL)
+modelo('garza',['blan','nara','ink'],'''
+channels: {root: [0,0,0], up: 0}
+bones: {b: {parent: root, pos: [0,0.5,0]}, sh_L: {parent: b, pos: [0.05,0.04,0], rot: "[0,0,up]"}}
+parts:
+  cuerpo: {material: blan, space: b, blend: 0.05, prims: [{ellipsoid: {c: [0,0,0], r: [0.08,0.09,0.24]}}, {tube: {pts: [[0,0.03,0.18],[0,0.13,0.26],[0,0.10,0.36]], r: [0.05,0.04]}}, {sphere: {c: [0,0.11,0.38], r: 0.06}}]}
+  pico: {material: nara, space: b, prims: [{cone: {a: [0,0.10,0.42], b: [0,0.06,0.62], r: [0.026,0.008]}}]}
+  pata: {material: ink, space: b, min_cover: 2, prims: [{cone: {a: [0,-0.02,-0.18], b: [0,-0.05,-0.52], r: 0.016}}]}
+  ala_L: {material: blan, space: sh_L, prims: [{extrude: {c: [0.26,0,-0.02], rot: [1.5708,0,0], profile: {polygon: [[-0.28,0.13],[0.14,0.14],[0.40,0.0],[0.16,-0.13],[-0.28,-0.15]], round: 0.02}, depth: 0.03}}]}
+animations:
+  vuela: {frames: 8, ms: 90, channels: {up: "0.1 + 0.75*sin(p)"}}
+''',size=80,center=(0,.55,0),pitch=6,dirs='[w]',render=SEL)

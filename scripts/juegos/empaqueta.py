@@ -6,7 +6,7 @@ from PIL import Image
 from pathlib import Path
 B=Path(__file__).resolve().parent; G=B.parents[1]/'games'
 LISTAS={'carrera':'chiguire iguana guacamaya zamuro coco moneda arepa arepaoro empanadas2 empanadas4 tequenos tequenos2 sacos2 sacos3 budare iman escudo turbo doble papagayo palma palma2 moriche frailejon farola perrero buseta carro1 carro2 carro3 penero cebu corocoro'.split(),
-        'catatumbo':'lancha palafito palafito2 cliente tronco caiman manglar boya brasa arepa moneda remolino garza lancha2 bidon'.split()}
+        'catatumbo':'lancha lancha2 palafito palafito2 cliente clienta tronco caiman manglar boya bidon brasa garza arepa moneda turbo'.split()}
 GORDO={'chiguire'}  # contorno un píxel más grueso, como a la resolución original
 def lee(n):
     d=B/'salida'/n; a=np.array(Image.open(d/f'{n}.png').convert('RGBA')); q=np.array(Image.open(d/f'{n}_normal.png').convert('RGBA')); p=d/f'{n}_emissive.png'

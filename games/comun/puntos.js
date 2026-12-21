@@ -38,6 +38,13 @@
       },
       topeDiario: 300,
     },
+    catatumbo: {
+      nombre: 'Catatumbo',
+      tipos: {
+        partida: { puntos: (entregas) => Math.max(0, Math.floor(Number(entregas) || 0)), texto: '1 punto por cada arepa entregada' },
+      },
+      topeDiario: 300,
+    },
   };
 
   const hoyISO = () => {

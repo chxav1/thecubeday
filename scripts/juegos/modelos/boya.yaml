@@ -1,0 +1,29 @@
+spritekiln: 1
+name: boya
+kind: prop
+view: side
+directions: [s]
+size: 80
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.45, 0], pitch: 14}
+shadow: null
+brief: {summary: boya}
+render: {outline: selective, shading: soft}
+ramps:
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  iron: ["#0d0b10", "#1d1a22", "#2f2b36", "#474250", "#6d6678"]
+  luzr: ["#ff4030", "#ff4030"]
+materials:
+  rojo: {ramp: rojo}
+  blan: {ramp: blan}
+  iron: {ramp: iron}
+  luzr: {ramp: luzr, emissive: true, band: 0, outline: false}
+channels: {root: [0,0,0], v: 0}
+bones: {b: {parent: root, pos: [0,0,0], rot: "[0.05*cos(v),0,0.16*sin(v)]"}}
+parts:
+  c: {material: rojo, space: b, prims: [{cone: {a: [0,-0.02,0], b: [0,0.62,0], r: [0.30,0.13]}}, {cylinder: {a: [0,-0.06,0], b: [0,0.12,0], r: 0.38, round: 0.05}}], paint: [{material: blan, prims: [{box: {c: [0,0.34,0], half: [1,0.09,1]}}]}]}
+  m: {material: iron, space: b, prims: [{cone: {a: [0,0.6,0], b: [0,0.84,0], r: 0.04}}]}
+  l: {material: luzr, space: b, prims: [{sphere: {c: [0,0.92,0], r: 0.09}}]}
+animations:
+  flota: {frames: 6, ms: 140, channels: {v: "p"}}

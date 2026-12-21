@@ -1,0 +1,53 @@
+spritekiln: 1
+name: cliente
+kind: prop
+view: side
+directions: [s]
+size: 80
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.6, 0], pitch: 10}
+shadow: null
+brief: {summary: cliente}
+render: {outline: selective, shading: soft}
+ramps:
+  piel: ["#2a1a14", "#9a5e46", "#c98d6c", "#e6b08c", "#f5cca8"]
+  pelo: ["#120b09", "#1d1310", "#2b1d17", "#3d2a20", "#52392a"]
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+  azul: ["#0d1636", "#1a3a94", "#2a5ed0", "#4d8cf2", "#93c0ff"]
+  palm: ["#2a1a0c", "#7a5c2c", "#a5823e", "#caa95a", "#e8cf88"]
+  luz: ["#fff0b0", "#fff0b0"]
+  iron: ["#0d0b10", "#1d1a22", "#2f2b36", "#474250", "#6d6678"]
+  ink: ["#1c0f0c", "#1c0f0c"]
+  flor: ["#3a0a22", "#b01c5a", "#e63a7e", "#ff74a4", "#ffb4cc"]
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+materials:
+  piel: {ramp: piel}
+  pelo: {ramp: pelo}
+  amar: {ramp: amar}
+  azul: {ramp: azul}
+  palm: {ramp: palm}
+  luz: {ramp: luz, emissive: true, band: 0, outline: false}
+  iron: {ramp: iron}
+  ink: {ramp: ink, emissive: true, band: 0, outline: false}
+  flor: {ramp: flor}
+  blan: {ramp: blan}
+  rojo: {ramp: rojo}
+channels: {root: [0,0,0], s: 0, w: 0, y: 0}
+bones:
+  c: {parent: root, pos: "[0,y,0]", rot: "[0,0,0.05*sin(w)]"}
+  bd: {parent: c, pos: [0.19,0.60,0], rot: "[0,0,0.1+0.8*s+0.3*sin(w)]"}
+parts:
+  piernas: {material: azul, space: c, prims: [{cone: {a: [0.08,0.36,0], b: [0.09,0.04,0], r: [0.09,0.06]}}, {cone: {a: [-0.08,0.36,0], b: [-0.09,0.04,0], r: [0.09,0.06]}}]}
+  torso: {material: amar, space: c, blend: 0.05, prims: [{ellipsoid: {c: [0,0.50,0], r: [0.18,0.21,0.13]}}]}
+  bi: {material: piel, space: c, prims: [{cone: {a: [-0.16,0.60,0], b: [-0.27,0.40,0.06], r: [0.06,0.045]}}]}
+  bd: {material: piel, space: bd, prims: [{cone: {a: [0,0,0], b: [0.30,0.02,0.04], r: [0.06,0.045]}}]}
+  asa: {material: iron, space: c, prims: [{cone: {a: [-0.27,0.40,0.06], b: [-0.27,0.28,0.06], r: 0.012}}]}
+  farol: {material: luz, space: c, prims: [{ellipsoid: {c: [-0.27,0.22,0.06], r: [0.06,0.08,0.06]}}]}
+  cara: {material: piel, space: c, prims: [{ellipsoid: {c: [0,0.86,0], r: [0.16,0.17,0.15]}}]}
+  ojo_L: {material: ink, space: c, min_cover: 2, prims: [{ellipsoid: {c: [0.06,0.87,0.14], r: [0.018,0.03,0.02]}}]}
+  boca: {material: ink, space: c, min_cover: 2, prims: [{tube: {pts: [[-0.055,0.815,0.145],[0,0.785,0.155],[0.055,0.815,0.145]], r: 0.013}}]}
+  som: {material: palm, space: c, prims: [{revolve: {c: [0,0.95,0], profile: {polygon: [[0,0.19],[0.11,0.16],[0.15,0.03],[0.34,-0.02],[0.34,-0.05],[0,0.0]]}}}]}
+animations:
+  saluda: {frames: 6, ms: 110, channels: {s: 1, w: "p", y: 0}}
+  feliz: {frames: 6, ms: 80, channels: {s: 1.3, w: "2*p", y: "0.22*abs(sin(p))"}}
