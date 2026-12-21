@@ -1,9 +1,8 @@
 /*
  * Carrera de arepas · The Cube Games (beta)
  * -----------------------------------------
- * Pantalla completa, un canvas, física a paso fijo (120 Hz) y dibujo con requestAnimationFrame interpolando la cámara.
- * Todo se pinta en "píxeles lógicos" escalados por un entero, así el pixel art sale nítido en cualquier pantalla.
- * Sin reservas de memoria por fotograma: obstáculos, monedas, partículas y decorado salen de pools fijos.
+ * Reglas y física del juego, a paso fijo (120 Hz). Lo que se ve lo pinta escena.js con el motor de luz (comun/motor.js).
+ * Obstáculos, premios y partículas salen de listas fijas para no crear basura en cada fotograma.
  */
 (function () {
   'use strict';
@@ -34,12 +33,13 @@
   const MILESTONE = 1000;
   const DIE_DELAY = 0.95;
   const RESTART_LOCK = 0.45;
-  const TARGET_H = 165; // encuadre cerrado, como el dinosaurio de Chrome
-  const MIN_W = 250; // ancho lógico mínimo en horizontal (en vertical 200)
-  const GROUND_VIS = 16; // franja de tierra visible bajo la hierba
+  const ALTO = 174; // alto del mundo que se ve en apaisado
+  const ANCHO_V = 208; // ancho del mundo que se ve en vertical
+  const GROUND_VIS = 26; // franja mínima de tierra bajo la hierba
+  const TRAMO = 500; // metros que dura cada paisaje
   const TAP_DECIDE = 0.05; // s que se espera para distinguir un toque de un deslizamiento hacia abajo
   const RECORD_KEY = 'carrera_record_v1';
-  const PAR = { far: 0.06, hills: 0.2, street: 0.33, near: 0.5, kites: 0.04 };
+
 
   const OBST = {
     empanadas2: { box: [2, 2, 14, 8] },
@@ -67,7 +67,7 @@
     picada: 'Ese zamuro bajó en picada.',
     guacamaya: 'La guacamaya iba con prisa.',
     coco: 'Un coco rodando, quién lo iba a decir.',
-    iguana: 'La iguana se dejó pisar... por arriba, chamo.',
+    iguana: 'La iguana se deja pisar... pero por arriba, papi.',
   };
   const PATTERNS = [
     { id: 'suelo', minD: 0, w: 5 },
@@ -84,7 +84,7 @@
   ];
   const BIRD_Y = { bajo: -12, medio: -21, alto: -44, cielo: -64 };
   const BIRD_BOX_BOTTOM = 10;
-  const FW_COLS = ['#ffcf00', '#2b5bd1', '#e21b1b', '#fff6e8', '#ff9500', '#6cc27a'];
+  const FW_COLS = [[1, 0.81, 0.1], [0.25, 0.5, 1], [1, 0.25, 0.2], [1, 0.97, 0.9], [1, 0.6, 0.1]];
 
   // ---------------------------------------------------------------- estado
   const el = {
@@ -101,7 +101,6 @@
   };
   const chips = {};
   document.querySelectorAll('.chip[data-power]').forEach((c) => { chips[c.dataset.power] = { el: c, bar: c.querySelector('i'), shown: -1 }; });
-  const ctx = el.canvas.getContext('2d', { alpha: false });
   const Audio = window.CarreraAudio;
   const DEBUG = /[?&]debug\b/.test(location.search);
 
@@ -109,8 +108,10 @@
   const mqCoarse = matchMedia('(pointer: coarse)');
   let reduced = mqReduce.matches;
 
-  let S = 3, W = 320, H = 200, GROUND = H - GROUND_H, devW = 960, devH = 600, PLAYER_X = 26;
-  let SPR = null, LAYERS = null, GLOW = null, GLOW_S = null, RING = null;
+  let W = 320, H = 200, GROUND = 170, PLAYER_X = 26;
+  let SPR = null, ESC = null;
+  // viaje por Venezuela: paisaje actual, el anterior mientras cambia y por dónde entra el suelo nuevo
+  const viaje = { i: 0, ant: -1, cambio: 1, costura: -1e9, n: 0 };
 
   let state = 'loading'; // loading | intro | playing | dying | over | paused
   let pausedFrom = 'playing';
@@ -120,7 +121,7 @@
   let cycle = CYCLE_START, time = 0, dieT = 0, overT = 0, deathBy = 'empanadas2';
   let record = 0, awarded = false;
   let nextObstX = 0, lastPattern = '', samePatternCount = 0, lastPowerT = -99, quietUntil = 0;
-  let shakeT = 0, shakeMag = 0, flashA = 0, invulnT = 0, bannerT = 0;
+  let shakeT = 0, shakeMag = 0, flashA = 0, invulnT = 0, bannerT = 0, golpeA = 0, grisA = 0;
   const power = { iman: 0, escudo: 0, doble: 0, turbo: 0 };
 
   const player = {
@@ -135,14 +136,7 @@
   // goods: 0 moneda, 1 arepa, 2 arepa dorada, 3 potenciador (kind)
   const goods = pool(90, () => ({ on: false, type: 0, kind: '', x: 0, y: 0, ph: 0 }));
   const parts = pool(220, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, g: 0, life: 0, max: 1, kind: 0, col: 0 }));
-  const pops = pool(16, () => ({ on: false, x: 0, y: 0, life: 0, spr: null }));
-  const traffic = pool(6, () => ({ kind: 0, col: 0, x: 0, vx: 0, lane: 0 }));
-  const walkers = pool(7, () => ({ col: 0, x: 0, vx: 0, ph: 0 }));
-  const clouds = pool(9, () => ({ x: 0, y: 0, big: false, v: 0, par: 0.1 }));
-  const stars = pool(80, () => ({ x: 0, y: 0, big: false, ph: 0 }));
-  const kites = pool(3, () => ({ x: 0, y: 0, k: 0, ph: 0 }));
-  const flies = pool(28, () => ({ x: 0, y: 0, ph: 0 }));
-  const flock = { on: false, x: 0, y: 0, vx: 0, n: 5 };
+  const pops = pool(16, () => ({ on: false, x: 0, y: 0, life: 0, str: '', c: null, g: 1 }));
   const MIX = { a: 0, b: 0, t: 0, night: 0, dusk: 0 };
 
   function take(list) { for (let i = 0; i < list.length; i++) if (!list[i].on) return list[i]; return null; }
@@ -152,293 +146,9 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-  // textos pixelados ("+25", "x3") cacheados: solo se crean la primera vez
-  const textCache = new Map();
-  function textSpr(str, color) {
-    const k = str + color;
-    let c = textCache.get(k);
-    if (!c) { c = window.CarreraSprites.textSprite(str, color); textCache.set(k, c); }
-    return c;
-  }
-
-  // ---------------------------------------------------------------- decorado procedural
-  function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-  function seeded(s) { let a = s >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const TAU = Math.PI * 2;
-  const tint = (c, k) => window.CarreraSprites.tint(c, k[0], k[1], k[2], k[3]);
-  const TINT = {
-    dusk: [1.0, 0.7, 0.78, [34, 6, 30]],
-    duskLow: [0.86, 0.68, 0.74, [22, 6, 28]],
-    duskFar: [0.92, 0.62, 0.8, [40, 10, 40]],
-    night: [0.3, 0.32, 0.52, [8, 8, 26]],
-    nightFar: [0.17, 0.19, 0.32, [8, 10, 30]],
-  };
 
-  function buildFar() {
-    const L = 720, HH = 104, c = mkCanvas(L, HH), x = c.getContext('2d'), r = seeded(11);
-    const p1 = r() * TAU, p2 = r() * TAU, p3 = r() * TAU;
-    const hs = new Float32Array(L);
-    for (let i = 0; i < L; i++) {
-      const u = (i / L) * TAU;
-      hs[i] = 46 + 16 * Math.sin(u + p1) + 9 * Math.sin(3 * u + p2) + 4 * Math.sin(7 * u + p3) + 1.4 * Math.sin(23 * u);
-    }
-    const t0 = 430, tw = 120; // un tepuy
-    for (let i = t0; i < t0 + tw; i++) {
-      const e = Math.min(i - t0, t0 + tw - 1 - i);
-      hs[i] = Math.max(hs[i], e < 7 ? 50 + e * 5 : 86 + (i % 23 === 0 ? -1 : 0));
-    }
-    for (let i = 0; i < L; i++) {
-      const h = Math.round(hs[i]), top = HH - h, slope = hs[(i + 1) % L] - hs[i];
-      x.fillStyle = slope < -0.35 ? '#7398c0' : '#86aed4';
-      x.fillRect(i, top, 1, h);
-      x.fillStyle = '#a9c8e3';
-      x.fillRect(i, top, 1, 1);
-      x.fillStyle = '#9dbfdf';
-      for (let y = HH - 14; y < HH; y++) if ((y + i) % 2 === 0 || y > HH - 7) x.fillRect(i, y, 1, 1);
-    }
-    // salto de agua del tepuy
-    x.fillStyle = '#e8f4ff';
-    for (let y = HH - 82; y < HH - 16; y++) if (y % 3) x.fillRect(t0 + 80, y, 1, 1);
-    return { L, h: HH, par: PAR.far, v: [c, tint(c, TINT.duskFar), tint(c, TINT.nightFar)] };
-  }
-
-  const WALLS = ['#e98a5b', '#f3c454', '#ea6f86', '#72c7c0', '#f6e6c8', '#a6d272', '#cf7b45', '#6aa6e8', '#f0a3c0', '#ffb36b'];
-  function shade(hexc, k) {
-    const n = parseInt(hexc.slice(1), 16);
-    const f = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
-    return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
-  }
-  function buildHills() {
-    const L = 640, HH = 92, c = mkCanvas(L, HH), x = c.getContext('2d'), r = seeded(23);
-    const q1 = r() * TAU, q2 = r() * TAU, q3 = r() * TAU;
-    for (let i = 0; i < L; i++) {
-      const u = (i / L) * TAU;
-      const h = Math.round(44 + 12 * Math.sin(u * 2 + q1) + 6 * Math.sin(u * 5 + q2) + 2 * Math.sin(u * 13 + q3));
-      const hn = 44 + 12 * Math.sin(((i + 1) / L) * TAU * 2 + q1) + 6 * Math.sin(((i + 1) / L) * TAU * 5 + q2);
-      x.fillStyle = hn < h - 0.3 ? '#4f8a58' : '#5e9c64';
-      x.fillRect(i, HH - h, 1, h);
-      x.fillStyle = '#78b277';
-      x.fillRect(i, HH - h, 1, 1);
-      if ((i * 7) % 13 === 0) { x.fillStyle = '#4a8053'; x.fillRect(i, HH - h + 3 + (i % 5), 1, 2); }
-    }
-    // antena en lo alto del cerro
-    x.fillStyle = '#8a8f99'; x.fillRect(150, HH - 66, 1, 14); x.fillRect(148, HH - 62, 5, 1);
-    const ground = (i) => 9 + 5 * Math.sin((i / L) * TAU * 2 + q2) + 3 * Math.sin((i / L) * TAU * 5 + q1);
-    const windows = [];
-    const house = (hx, hy, w, h, col, tank, roof) => {
-      for (const off of [0, -L, L]) {
-        const X = hx + off;
-        if (X > L || X + w < 0) continue;
-        x.fillStyle = col; x.fillRect(X, hy, w, h);
-        x.fillStyle = shade(col, 0.78); x.fillRect(X + w - 1, hy, 1, h);
-        x.fillStyle = roof ? '#9aa0a6' : shade(col, 0.7);
-        x.fillRect(X - (roof ? 1 : 0), hy, w + (roof ? 2 : 0), 1);
-        if (tank) { x.fillStyle = '#2f6fd6'; x.fillRect(X + 1, hy - 2, 3, 2); x.fillStyle = '#1d4fa8'; x.fillRect(X + 1, hy - 1, 3, 1); }
-      }
-    };
-    for (const [a, b] of [[8, 236], [330, 600]]) {
-      let hx = a;
-      while (hx < b) {
-        const w = 6 + Math.floor(r() * 7);
-        const rows = 1 + Math.floor(r() * 3);
-        let base = HH - 2 - Math.round(ground(hx + w / 2));
-        for (let k = 0; k < rows; k++) {
-          const h = 6 + Math.floor(r() * 6);
-          const dx = k ? Math.floor(r() * 3) - 1 : 0;
-          const col = WALLS[Math.floor(r() * WALLS.length)];
-          house(hx + dx, base - h, w, h, col, k === rows - 1 && r() < 0.35, r() < 0.3);
-          for (let wy = base - h + 2; wy <= base - 4; wy += 4) {
-            for (let wx = hx + dx + 1 + (w % 2); wx <= hx + dx + w - 3; wx += 3) {
-              if (r() < 0.75) windows.push([wx, wy, 1 + (w > 9 && r() < 0.4 ? 1 : 0), 2, r()]);
-            }
-          }
-          base -= h - 1;
-        }
-        hx += w + (r() < 0.22 ? 2 : 0);
-      }
-    }
-    const paintWindows = (cx, lit, litCol) => {
-      windows.forEach(([wx, wy, ww, wh, k]) => {
-        for (const off of [0, -L, L]) {
-          cx.fillStyle = k < lit ? (k < lit * 0.4 ? '#fff0b8' : litCol) : '#3a2a2e';
-          cx.fillRect(wx + off, wy, ww, wh);
-        }
-      });
-    };
-    paintWindows(x, -1, '');
-    for (let i = 0; i < L; i++) {
-      const h = Math.round(3 + 2 * Math.sin((i / L) * TAU * 9 + q3) + 1.5 * Math.sin((i / L) * TAU * 23));
-      x.fillStyle = '#3f7b48'; x.fillRect(i, HH - h, 1, h);
-      x.fillStyle = '#4f9254'; x.fillRect(i, HH - h, 1, 1);
-    }
-    const dusk = tint(c, TINT.dusk), night = tint(c, TINT.night);
-    paintWindows(dusk.getContext('2d'), 0.3, '#ffcf6b');
-    paintWindows(night.getContext('2d'), 0.62, '#ffcf6b');
-    return { L, h: HH, par: PAR.hills, v: [c, dusk, night] };
-  }
-
-  // calle del fondo: acera, asfalto con rayas y bordillo (los coches y la gente van encima)
-  function buildStreet() {
-    const L = 256, HH = 12, c = mkCanvas(L, HH), x = c.getContext('2d');
-    const px = (col, X, Y, w, h) => { x.fillStyle = col; x.fillRect(X, Y, w || 1, h || 1); };
-    px('#e6dccb', 0, 0, L, 1); px('#cdbfa8', 0, 1, L, 2);
-    for (let i = 0; i < L; i += 9) px('#b8a98f', i, 1, 1, 2);
-    px('#9a8f80', 0, 3, L, 1);
-    px('#5d5a64', 0, 4, L, 6);
-    for (let i = 0; i < L; i += 4) px('#66636e', i + (i % 8 ? 2 : 0), 5 + (i % 3), 1, 1);
-    for (let i = 0; i < L; i += 16) px('#efe6cf', i, 7, 7, 1);
-    px('#cdbfa8', 0, 10, L, 1); px('#8f8170', 0, 11, L, 1);
-    return { L, h: HH, par: PAR.street, v: [c, tint(c, TINT.duskLow), tint(c, TINT.night)] };
-  }
-
-  function buildNear() {
-    const L = 640, HH = 56, c = mkCanvas(L, HH), x = c.getContext('2d'), r = seeded(41);
-    const palm = SPR.palm.frames[0], lamp = SPR.lamp.frames[0], cart = SPR.carrito.frames[0];
-    const lamps = [160, 470];
-    const palms = [36, 300, 322, 566];
-    const poles = [96, 404];
-    for (let i = 0; i < L; i++) {
-      const h = Math.round(5 + 3 * Math.sin((i / L) * TAU * 6) + 2 * Math.sin((i / L) * TAU * 17 + 1));
-      x.fillStyle = '#3d8a4a'; x.fillRect(i, HH - h, 1, h);
-      x.fillStyle = '#56a35a'; x.fillRect(i, HH - h, 1, 1);
-      if (r() < 0.06) { x.fillStyle = r() < 0.5 ? '#ff5d8f' : '#ffcf00'; x.fillRect(i, HH - h + 1, 1, 1); }
-    }
-    const put = (img, px, py) => { for (const off of [0, -L, L]) x.drawImage(img, px + off, py); };
-    palms.forEach((p) => put(palm, p, HH - palm.height));
-    lamps.forEach((p) => put(lamp, p, HH - lamp.height));
-    put(cart, 222, HH - cart.height - 1);
-    poles.forEach((p) => { x.fillStyle = '#4a4a55'; for (const off of [0, -L, L]) { x.fillRect(p + off, HH - 34, 1, 34); x.fillRect(p - 1 + off, HH - 35, 3, 1); } });
-    // banderines tricolor entre el asta y la farola
-    const bunting = (x0, y0, x1, y1, sag) => {
-      const n = Math.floor((x1 - x0) / 4);
-      for (let k = 0; k <= n; k++) {
-        const t = k / n, X = Math.round(lerp(x0, x1, t)), Y = Math.round(lerp(y0, y1, t) + Math.sin(t * Math.PI) * sag);
-        for (const off of [0, -L, L]) {
-          x.fillStyle = '#3b2a24'; x.fillRect(X + off, Y, 1, 1);
-          if (k % 1 === 0 && k < n) {
-            x.fillStyle = ['#ffcf00', '#2b5bd1', '#e21b1b'][k % 3];
-            x.fillRect(X + off, Y + 1, 2, 1); x.fillRect(X + off, Y + 2, 1, 1);
-          }
-        }
-      }
-    };
-    bunting(97, HH - 33, 163, HH - 22, 6);
-    bunting(405, HH - 33, 473, HH - 22, 6);
-    const dusk = tint(c, TINT.duskLow), night = tint(c, TINT.night);
-    const nx = night.getContext('2d'), dx = dusk.getContext('2d');
-    const heads = lamps.map((lx) => [lx + 4.5, HH - lamp.height + 2.5]);
-    lamps.forEach((lx) => {
-      nx.fillStyle = '#ffe58a'; nx.fillRect(lx + 2, HH - lamp.height + 2, 5, 1);
-      dx.fillStyle = '#ffd36b'; dx.fillRect(lx + 2, HH - lamp.height + 2, 5, 1);
-    });
-    const flags = poles.map((p) => [p + 1, HH - 34]);
-    return { L, h: HH, par: PAR.near, v: [c, dusk, night], heads, flags };
-  }
-
-  function buildGround() {
-    const L = 128, HH = GROUND_H + 4, c = mkCanvas(L, HH), x = c.getContext('2d'), r = seeded(5);
-    const px = (col, X, Y, w, h) => { x.fillStyle = col; x.fillRect(X, Y, w || 1, h || 1); };
-    for (let i = 0; i < L; i++) if (r() < 0.3) px('#6cc05f', i, 4 - 1 - Math.floor(r() * 3), 1, 3);
-    px('#7ccf6a', 0, 4, L, 1);
-    px('#5aae52', 0, 5, L, 1);
-    for (let i = 0; i < L; i++) px(i % 2 ? '#4a9548' : '#5aae52', i, 6);
-    px('#f1e3c8', 0, 7, L, 1);
-    px('#dcc59f', 0, 8, L, 2);
-    px('#9c8466', 0, 10, L, 1);
-    for (let i = 0; i < L; i += 16) px('#b49c79', i + (i % 32 ? 2 : 0), 7, 1, 3);
-    const bands = ['#c4733f', '#b4673a', '#a35b34', '#8f4e2e', '#7d432a'];
-    for (let y = 11; y < HH; y++) {
-      const b = Math.min(bands.length - 1, Math.floor((y - 11) / 5));
-      px(bands[b], 0, y, L, 1);
-      if ((y - 11) % 5 === 0 && b > 0) for (let i = y % 2; i < L; i += 2) px(bands[b - 1], i, y);
-    }
-    for (let k = 0; k < 40; k++) px(r() < 0.5 ? '#d88a55' : '#7a3f25', Math.floor(r() * L), 13 + Math.floor(r() * (HH - 14)), r() < 0.3 ? 2 : 1, 1);
-    return { L, h: HH, par: 1, v: [c, tint(c, TINT.duskLow), tint(c, TINT.night)] };
-  }
-  function buildGlow(R, col, rings) {
-    const c = mkCanvas(R * 2, R * 2), x = c.getContext('2d');
-    rings.forEach(([rad, a]) => {
-      x.fillStyle = `rgba(${col}, ${a})`;
-      for (let y = -rad; y <= rad; y++) {
-        const half = Math.floor(Math.sqrt(rad * rad - y * y));
-        x.fillRect(R - half, R + y, half * 2, 1);
-      }
-    });
-    return c;
-  }
-  // burbuja del escudo: elipse de píxeles alrededor de Chigüi
-  function buildRing(w, h) {
-    const c = mkCanvas(w, h), x = c.getContext('2d');
-    const cx = (w - 1) / 2, cy = (h - 1) / 2, rx = w / 2 - 1, ry = h / 2 - 1;
-    for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) {
-      const d = Math.hypot((i - cx) / rx, (y - cy) / ry);
-      if (d > 0.9 && d <= 1.0) { x.fillStyle = (i + y) % 3 ? '#8fd0f0' : '#fff6e8'; x.fillRect(i, y, 1, 1); }
-      else if (d <= 0.9 && d > 0.82 && (i + y) % 2 === 0) { x.fillStyle = 'rgba(143,208,240,0.55)'; x.fillRect(i, y, 1, 1); }
-    }
-    return c;
-  }
-
-  function seedWorld() {
-    const r = seeded(99);
-    clouds.forEach((c, i) => { c.x = i * 110 + r() * 80; c.y = r(); c.big = r() < 0.5; c.v = 3 + r() * 6; c.par = i % 3 === 0 ? 0.16 : 0.09; });
-    stars.forEach((s) => { s.x = r(); s.y = r(); s.big = r() < 0.12; s.ph = r() * TAU; });
-    kites.forEach((k, i) => { k.x = 60 + i * 150 + r() * 40; k.y = 0.25 + r() * 0.5; k.k = i % 4; k.ph = r() * TAU; });
-    flies.forEach((f) => { f.x = r(); f.y = r(); f.ph = r() * TAU; });
-    traffic.forEach((t, i) => { respawnCar(t, true); t.x = i * 90 + r() * 40; });
-    walkers.forEach((w, i) => { w.col = i % 6; w.vx = (r() < 0.5 ? -1 : 1) * (7 + r() * 8); w.x = i * 60 + r() * 50; w.ph = r() * 4; });
-  }
-  function respawnCar(t, init) {
-    t.kind = rnd() < 0.3 ? 1 : 0;
-    t.col = Math.floor(rnd() * (t.kind ? SPR.buses.length : SPR.cars.length));
-    t.lane = rnd() < 0.5 ? 0 : 1;
-    t.vx = t.lane === 0 ? -(30 + rnd() * 30) : 40 + rnd() * 35;
-    if (init) return;
-    const rel = t.vx - speed * PAR.street;
-    const sx = rel < 0 ? W + 20 + rnd() * 160 : -40 - rnd() * 160;
-    t.x = sx + cam * PAR.street;
-  }
-
-  // ---------------------------------------------------------------- cielo
-  const SKY_KEYS = [
-    [[61, 143, 224], [111, 182, 238], [169, 220, 243], [253, 236, 200]],
-    [[58, 47, 107], [154, 74, 122], [240, 122, 74], [255, 195, 90]],
-    [[9, 13, 40], [20, 30, 70], [34, 46, 98], [58, 60, 110]],
-  ];
-  const SKY_STOPS = [0, 0.45, 0.8, 1];
-  const SKY_BANDS = 18;
-  const skyStrip = mkCanvas(2, 8);
-  const skyCtx = skyStrip.getContext('2d');
-  let skyPattern = null, skyKey = -1, skyH = -1, fogStyle = '#fdecc8';
-  function skyColor(u, out) {
-    let i = 0;
-    while (i < SKY_STOPS.length - 2 && u > SKY_STOPS[i + 1]) i++;
-    const t = clamp((u - SKY_STOPS[i]) / (SKY_STOPS[i + 1] - SKY_STOPS[i]), 0, 1);
-    const A = SKY_KEYS[MIX.a], B = SKY_KEYS[MIX.b];
-    for (let k = 0; k < 3; k++) out[k] = Math.round(lerp(lerp(A[i][k], A[i + 1][k], t), lerp(B[i][k], B[i + 1][k], t), MIX.t));
-    return out;
-  }
-  const tmpCol = [0, 0, 0];
-  function rebuildSky() {
-    const key = Math.round(cycle * 240) % 240;
-    if (key === skyKey && skyH === H) return;
-    skyKey = key; skyH = H;
-    if (skyStrip.height !== H) skyStrip.height = H;
-    const top = GROUND - 2;
-    let prev = '';
-    for (let b = 0; b < SKY_BANDS; b++) {
-      const y0 = Math.floor((b / SKY_BANDS) * top), y1 = Math.floor(((b + 1) / SKY_BANDS) * top);
-      const c = skyColor(b / (SKY_BANDS - 1), tmpCol);
-      const col = `rgb(${c[0]},${c[1]},${c[2]})`;
-      skyCtx.fillStyle = col;
-      skyCtx.fillRect(0, y0, 2, y1 - y0);
-      if (prev) { skyCtx.fillStyle = prev; skyCtx.fillRect(0, y0, 1, 1); skyCtx.fillRect(1, y0 + 1, 1, 1); }
-      prev = col;
-    }
-    skyCtx.fillStyle = prev;
-    skyCtx.fillRect(0, top, 2, H - top);
-    fogStyle = prev;
-    skyPattern = ctx.createPattern(skyStrip, 'repeat');
-  }
+  // ---------------------------------------------------------------- hora del día
   function updateMix() {
     const p = ((cycle % 1) + 1) % 1;
     let a, b, t;
@@ -462,22 +172,13 @@
     el.app.classList.toggle('is-touch', touch);
     const r = el.box.getBoundingClientRect();
     const bw = Math.max(200, r.width), bh = Math.max(150, r.height);
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    devW = Math.round(bw * dpr);
-    devH = Math.round(bh * dpr);
-    el.canvas.width = devW;
-    el.canvas.height = devH;
-    let s = Math.max(1, Math.round(devH / TARGET_H));
-    s = Math.max(1, Math.min(s, Math.floor(devW / (portrait ? 200 : MIN_W))));
-    S = s;
-    W = Math.ceil(devW / S);
-    H = Math.ceil(devH / S);
-    // la hierba un poco por encima del borde y debajo solo tierra lisa
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    if (portrait) { W = ANCHO_V; H = Math.round((W * bh) / bw); } else { H = ALTO; W = Math.round((H * bw) / bh); if (W < 250) { W = 250; H = Math.round((W * bh) / bw); } }
+    // la hierba un poco por encima del borde y debajo solo tierra
     GROUND = H - Math.max(GROUND_VIS, Math.min(64, Math.round(H * 0.18)));
-    PLAYER_X = W < 300 ? 18 : 28;
-    ctx.imageSmoothingEnabled = false;
-    skyKey = -1;
-    if (state !== 'loading') { rebuildSky(); render(1); }
+    PLAYER_X = W < 300 ? 14 : 30;
+    if (ESC) ESC.tam(W, H, Math.round(bw * dpr), Math.round(bh * dpr), GROUND);
+    if (state !== 'loading') render(1);
   }
 
   // ---------------------------------------------------------------- partida
@@ -499,7 +200,9 @@
     arepas = 0; coins = 0; stomps = 0; bestCombo = 0; combo = 0; comboT = 0; comboMult = 1;
     power.iman = 0; power.escudo = 0; power.doble = 0; power.turbo = 0;
     invulnT = 0; lastPowerT = -99; quietUntil = 0;
-    speed = SPEED.START; cycle = CYCLE_START; awarded = false;
+    speed = SPEED.START; cycle = CYCLE_START; awarded = false; grisA = 0;
+    if (viaje.i !== 0) ponPaisaje(0, true);
+    viaje.n = 0; ESC.cargaBioma(1).catch(() => {});
     player.py = 0; player.prevPy = 0; player.vy = 0; player.onGround = true; player.hit = false; player.ducking = false;
     input.jumpHeld = false; input.pending = false;
     nextObstX = cam + W + 60;
@@ -525,7 +228,7 @@
     player.ducking = false;
     input.pending = false;
     shake(0.3, 6);
-    if (!reduced) flashA = 0.5;
+    if (!reduced) { flashA = 0.6; golpeA = 1; }
     Audio.play('hit');
     for (let i = 0; i < 12; i++) spawnPart(PLAYER_X + 20, GROUND + player.py - 12, (rnd() - 0.3) * 160, -60 - rnd() * 130, 500, 0.5 + rnd() * 0.3, 2, 0);
   }
@@ -554,9 +257,9 @@
     if (res) {
       el.overPts.textContent = res.sumados > 0 ? `+${res.sumados} ${res.sumados === 1 ? 'punto' : 'puntos'}` : '';
       if (res.tope) el.overNote.textContent = res.sumados > 0
-        ? `Con esto llegas al máximo de hoy (300). Total: ${res.total} puntos.`
+        ? `Con esto llegas al máximo de hoy (300). Total: ${res.total} ${res.total === 1 ? 'punto' : 'puntos'}.`
         : 'Hoy ya tienes los 300 puntos de este juego. Mañana más.';
-      else if (res.sumados > 0) el.overNote.textContent = `Total en The Cube Games: ${res.total} puntos.`;
+      else if (res.sumados > 0) el.overNote.textContent = `Total en The Cube Games: ${res.total} ${res.total === 1 ? 'punto' : 'puntos'}.`;
       else el.overNote.textContent = 'Corre al menos 100 m para sumar puntos.';
     } else {
       el.overPts.textContent = '';
@@ -739,10 +442,24 @@
     nextObstX = x + width + gap;
   }
 
+  // cambio de paisaje: las capas nuevas suben desde el suelo y la tierra nueva entra por la derecha
+  function ponPaisaje(i, ya) {
+    viaje.ant = ya ? -1 : viaje.i; viaje.i = i; viaje.cambio = ya ? 1 : 0; viaje.costura = ya ? -1e9 : cam + W + 20;
+  }
+  function miraPaisaje() {
+    const n = Math.floor(metres / TRAMO);
+    if (n <= viaje.n || viaje.cambio < 1) return;
+    const i = n % ESC.BIOMAS.length;
+    if (!ESC.lista(i)) { ESC.cargaBioma(i).catch(() => {}); return; }
+    viaje.n = n; ponPaisaje(i, false);
+    ESC.cargaBioma((i + 1) % ESC.BIOMAS.length).catch(() => {});
+    if (n % 2) { showBanner(ESC.BIOMAS[i].nombre, ESC.BIOMAS[i].sub); Audio.play('meta'); }
+  }
+
   // evento de cada 1000 m: lluvia de monedas, fuegos artificiales y un respiro
   function milestone(n) {
     Audio.play('meta');
-    showBanner(`¡${n * MILESTONE} m!`, n % 2 ? 'Lluvia de monedas' : 'Sigue así, chamo');
+    showBanner(`¡${n * MILESTONE} m!`, 'Llegas a ' + ESC.BIOMAS[(n * 2) % ESC.BIOMAS.length].nombre);
     quietUntil = cam + W + speed * 2.2;
     const x0 = Math.max(nextObstX, cam + W + 20);
     for (let k = 0; k < 4; k++) {
@@ -783,10 +500,12 @@
   function debris(x, y, col) {
     for (let i = 0; i < 10; i++) spawnPart(x + rnd() * 10, y + rnd() * 8, (rnd() - 0.2) * 160 + speed * 0.2, -80 - rnd() * 120, 600, 0.5 + rnd() * 0.3, 4, col);
   }
+  const hexas = {};
+  function hexa(c) { return hexas[c] || (hexas[c] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255)); }
   function addPop(x, y, str, color) {
     const p = take(pops);
     if (!p) return;
-    p.on = true; p.x = x; p.y = y; p.life = 0.8; p.spr = textSpr(str, color);
+    p.on = true; p.x = x; p.y = y; p.life = 0.8; p.str = str; p.c = hexa(color); p.g = str[0] === 'x' ? 2 : 1;
   }
 
   // ---------------------------------------------------------------- racha y premios
@@ -959,6 +678,7 @@
       const m = Math.floor(dist / PX_PER_M) + bonus;
       if (Math.floor(m / MILESTONE) > lastMilestone) { lastMilestone = Math.floor(m / MILESTONE); milestone(lastMilestone); }
       metres = m;
+      miraPaisaje();
     } else if (state === 'dying') {
       dieT += dt;
       speed *= Math.exp(-dt * SPEED.DIE_DECAY);
@@ -970,7 +690,10 @@
       overT += dt;
       for (let i = 0; i < obstacles.length; i++) obstacles[i].prevX = obstacles[i].x;
     }
-    updateWorld(dt);
+    if (viaje.cambio < 1) { viaje.cambio = Math.min(1, viaje.cambio + dt / 2.6); if (viaje.cambio >= 1 && viaje.costura < cam) viaje.ant = -1; }
+    else if (viaje.ant >= 0 && viaje.costura < cam) viaje.ant = -1;
+    if (golpeA > 0) golpeA = Math.max(0, golpeA - dt * 2.4);
+    grisA += ((state === 'over' ? 0.45 : 0) - grisA) * Math.min(1, dt * 4);
     if (shakeT > 0) { shakeT -= dt; if (shakeT <= 0) shakeMag = 0; }
     if (flashA > 0) flashA = Math.max(0, flashA - dt * 3.5);
     if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) el.banner.hidden = true; }
@@ -991,26 +714,6 @@
       p.y -= 24 * dt;
       if (p.life <= 0) p.on = false;
     }
-  }
-
-  // decorado vivo: tráfico, gente, nubes, papagayos, bandadas
-  function updateWorld(dt) {
-    for (let i = 0; i < clouds.length; i++) clouds[i].x -= clouds[i].v * dt;
-    for (let i = 0; i < traffic.length; i++) {
-      const t = traffic[i];
-      t.x += t.vx * dt;
-      const sx = t.x - cam * PAR.street;
-      if (sx < -220 || sx > W + 220) respawnCar(t, false);
-    }
-    for (let i = 0; i < walkers.length; i++) {
-      const w = walkers[i];
-      w.x += w.vx * dt;
-      const sx = w.x - cam * PAR.street;
-      if (sx < -30) w.x += W + 50 + rnd() * 60; else if (sx > W + 40) w.x -= W + 60;
-    }
-    if (!flock.on) {
-      if (MIX.night < 0.5 && rnd() < dt * 0.06) { flock.on = true; flock.x = W + 10; flock.y = 20 + rnd() * Math.max(20, GROUND - 150); flock.vx = 22 + rnd() * 12; flock.n = 4 + Math.floor(rnd() * 4); }
-    } else { flock.x -= (flock.vx + speed * 0.12) * dt; if (flock.x < -60) flock.on = false; }
   }
 
   function collect(g, sx) {
@@ -1036,292 +739,27 @@
   }
 
   // ---------------------------------------------------------------- dibujo
-  const snap = (v) => Math.round(v * S) / S;
-  function drawStrip(layer, y, camX) {
-    const L = layer.L;
-    const off = snap(((camX * layer.par) % L + L) % L);
-    const A = layer.v[MIX.a], B = layer.v[MIX.b];
-    for (let x = -off; x < W; x += L) ctx.drawImage(A, x, y);
-    if (MIX.t > 0.01 && MIX.a !== MIX.b) {
-      ctx.globalAlpha = MIX.t;
-      for (let x = -off; x < W; x += L) ctx.drawImage(B, x, y);
-      ctx.globalAlpha = 1;
-    }
-  }
-  function drawSet(set, f, x, y, nightW, dim) {
-    const fr = set.frames[f % set.frames.length];
-    const X = snap(x), Y = snap(y);
-    ctx.drawImage(fr, X, Y);
-    const alt = dim ? set.dim : set.night;
-    if (alt && nightW > 0.02) {
-      const base = ctx.globalAlpha;
-      ctx.globalAlpha = base * nightW;
-      ctx.drawImage(alt[f % alt.length], X, Y);
-      ctx.globalAlpha = base;
-    }
-  }
-
-  function drawSky(camX) {
-    ctx.fillStyle = skyPattern;
-    ctx.fillRect(-2, -2, W + 4, H + 4);
-    const night = MIX.night;
-    if (night > 0.02) {
-      ctx.fillStyle = '#fff6e8';
-      const sh = GROUND - 70;
-      for (let i = 0; i < stars.length; i++) {
-        const s = stars[i];
-        ctx.globalAlpha = night * (0.55 + 0.45 * Math.sin(time * 1.7 + s.ph));
-        const x = Math.floor(((s.x * W * 1.3 - camX * 0.01) % W + W) % W), y = Math.floor(s.y * sh);
-        ctx.fillRect(x, y, 1, 1);
-        if (s.big) { ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
-      }
-      ctx.globalAlpha = 1;
-    }
-    const p = ((cycle % 1) + 1) % 1;
-    const horizon = GROUND - 36;
-    const arcH = Math.min(horizon - 20, Math.max(120, horizon * 0.75));
-    const sunU = p / 0.56;
-    if (sunU < 1) drawSet(SPR.sun, 0, W * 0.08 + sunU * W * 0.84 - 6, horizon - Math.sin(Math.PI * sunU) * arcH - 6, 0, false);
-    const moonU = ((p - 0.5 + 1) % 1) / 0.56;
-    if (moonU < 1) drawSet(SPR.moon, 0, W * 0.08 + moonU * W * 0.84 - 6, horizon - Math.sin(Math.PI * moonU) * arcH - 6, 0, false);
-
-    // nubes
-    ctx.globalAlpha = 1 - night * 0.6;
-    const cloudTop = Math.max(8, Math.min(GROUND - 190, Math.round(H * 0.1)));
-    for (let i = 0; i < clouds.length; i++) {
-      const c = clouds[i];
-      const set = c.big ? SPR.cloudA : SPR.cloudB;
-      const span = W + 120;
-      const x = (((c.x - camX * c.par) % span) + span) % span - 60;
-      drawSet(set, 0, x, cloudTop + c.y * Math.max(10, GROUND - 110 - cloudTop), night, false);
-    }
-    ctx.globalAlpha = 1;
-
-    // papagayos con su cola y su hilo
-    const kTop = Math.max(10, Math.min(GROUND - 200, Math.round(H * 0.14))), kRange = Math.max(20, GROUND - 120 - kTop);
-    for (let i = 0; i < kites.length; i++) {
-      const k = kites[i];
-      const span = W + 80;
-      const kx = Math.round((((k.x - camX * PAR.kites + Math.sin(time * 0.3 + k.ph) * 10) % span) + span) % span - 40);
-      const ky = Math.round(kTop + k.y * kRange + Math.sin(time * 1.3 + k.ph) * 3);
-      ctx.globalAlpha = 0.45;
-      ctx.fillStyle = night > 0.5 ? '#8a90b0' : '#fff6e8';
-      for (let s = 1; s < 18; s++) ctx.fillRect(kx + 4 - s * 2, ky + 5 + s * 4, 1, 1);
-      ctx.globalAlpha = 1;
-      for (let s = 1; s <= 8; s++) {
-        ctx.fillStyle = s % 3 === 0 ? (s % 2 ? '#e21b1b' : '#ffcf00') : '#3b2a24';
-        ctx.fillRect(kx + 4 + Math.round(Math.sin(time * 5 + s * 0.8 + k.ph) * 1.5), ky + 10 + s * 2, s % 3 === 0 ? 2 : 1, 1);
-      }
-      drawSet(SPR.kites[k.k], 0, kx, ky, night * 0.8, false);
-    }
-    // bandada
-    if (flock.on) {
-      ctx.fillStyle = '#2a1a14';
-      ctx.globalAlpha = 0.7;
-      const up = Math.floor(time * 6) % 2;
-      for (let b = 0; b < flock.n; b++) {
-        const bx = Math.round(flock.x + b * 7), by = Math.round(flock.y + Math.abs(b - flock.n / 2) * 3);
-        ctx.fillRect(bx, by, 1, 1); ctx.fillRect(bx - 1, by - up, 1, 1); ctx.fillRect(bx + 1, by - up, 1, 1);
-      }
-      ctx.globalAlpha = 1;
-    }
-  }
-
+  const pj = { n: 'chiguire_run', f: 0, y: 0, parpadea: false };
+  const foto = {
+    obstaculos: obstacles, premios: goods, parts, pops, pj, power, OBST, setOf, MIX, FW: FW_COLS,
+    alpha: 0, camX: 0, time: 0, hora: 0, bioma: 0, biomaAnt: -1, cambio: 1, costura: 0, PLAYER_X: 0, rapido: 0, corre: false, ox: 0, oy: 0, flash: 0, golpe: 0, gris: 0,
+  };
   function render(alpha) {
-    if (!SPR) return;
-    const camX = prevCam + (cam - prevCam) * alpha;
+    if (!ESC) return;
     updateMix();
-    rebuildSky();
-    let ox = 0, oy = 0;
-    if (shakeT > 0 && !reduced) { const m = shakeMag * Math.min(1, shakeT * 6); ox = Math.round((rnd() - 0.5) * m); oy = Math.round((rnd() - 0.5) * m); }
-    ctx.setTransform(S, 0, 0, S, ox * S, devH - H * S + oy * S);
-    const night = MIX.night;
-
-    drawSky(camX);
-    drawStrip(LAYERS.far, GROUND - 26 - LAYERS.far.h, camX);
-    drawStrip(LAYERS.hills, GROUND - 6 - LAYERS.hills.h, camX);
-
-    // calle con coches, autobuses y gente
-    const streetY = GROUND - 22;
-    drawStrip(LAYERS.street, streetY, camX);
-    for (let i = 0; i < walkers.length; i++) {
-      const w = walkers[i];
-      const x = w.x - camX * PAR.street;
-      if (x < -6 || x > W + 6) continue;
-      drawSet(SPR.people[w.col], Math.floor(time * 5 + w.ph), x, streetY - 6, night * 0.9, false);
-    }
-    for (let i = 0; i < traffic.length; i++) {
-      const t = traffic[i];
-      const set = t.kind ? SPR.buses[t.col] : SPR.cars[t.col];
-      const x = t.x - camX * PAR.street;
-      if (x < -set.w || x > W + 2) continue;
-      const y = streetY + (t.lane ? 11 : 9) - set.h;
-      drawSet(set, t.vx > 0 ? 0 : 1, x, y, night * 0.9, false);
-      if (night > 0.3) {
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = night * 0.8;
-        ctx.drawImage(GLOW_S, snap(t.vx > 0 ? x + set.w - 6 : x - 6), snap(y + set.h - 10));
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'source-over';
-      }
-    }
-
-    const nearY = GROUND + 1 - LAYERS.near.h;
-    drawStrip(LAYERS.near, nearY, camX);
-    {
-      const L = LAYERS.near.L, off = ((camX * LAYERS.near.par) % L + L) % L;
-      const ff = Math.floor(time * 7);
-      for (let k = 0; k < LAYERS.near.flags.length; k++) {
-        const f = LAYERS.near.flags[k];
-        for (let x = f[0] - off; x < W + 12; x += L) if (x > -12) drawSet(SPR.flag, ff + k, x, nearY + f[1], night * 0.85, false);
-      }
-      const glowA = night * 0.85 + MIX.dusk * 0.3;
-      if (glowA > 0.02) {
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = glowA;
-        for (let k = 0; k < LAYERS.near.heads.length; k++) {
-          const h = LAYERS.near.heads[k];
-          for (let x = h[0] - off; x < W + 30; x += L) if (x > -30) ctx.drawImage(GLOW, snap(x - 22), snap(nearY + h[1] - 22));
-        }
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'source-over';
-      }
-    }
-    // luciérnagas
-    if (night > 0.2) {
-      ctx.fillStyle = '#d9ff7a';
-      for (let i = 0; i < flies.length; i++) {
-        const f = flies[i];
-        const a = night * (0.5 + 0.5 * Math.sin(time * 3 + f.ph));
-        if (a < 0.1) continue;
-        ctx.globalAlpha = a;
-        const x = Math.floor((((f.x * W * 1.4 - camX * 0.7 + Math.sin(time * 0.7 + f.ph) * 8) % W) + W) % W);
-        ctx.fillRect(x, Math.floor(GROUND - 6 - f.y * 44 + Math.sin(time * 1.1 + f.ph) * 4), 1, 1);
-      }
-      ctx.globalAlpha = 1;
-    }
-    // bruma del color del horizonte sobre el decorado: el fondo se suaviza y el juego destaca
-    ctx.globalAlpha = 0.26 - night * 0.12;
-    ctx.fillStyle = fogStyle;
-    ctx.fillRect(-2, -2, W + 4, GROUND + 2);
-    ctx.globalAlpha = 1;
-    drawStrip(LAYERS.ground, GROUND - 4, camX);
-    { // tierra lisa hasta abajo: se estira la última fila de la franja de suelo
-      const g = LAYERS.ground, y0 = GROUND - 4 + g.h - 1;
-      if (y0 < H) {
-        ctx.drawImage(g.v[MIX.a], 0, g.h - 1, 1, 1, 0, y0, W, H - y0);
-        if (MIX.t > 0.01 && MIX.a !== MIX.b) { ctx.globalAlpha = MIX.t; ctx.drawImage(g.v[MIX.b], 0, g.h - 1, 1, 1, 0, y0, W, H - y0); ctx.globalAlpha = 1; }
-      }
-    }
-
-    const entNight = night * 0.85 + MIX.dusk * 0.3;
-
-    // monedas, arepas y potenciadores
-    for (let i = 0; i < goods.length; i++) {
-      const g = goods[i];
-      if (!g.on) continue;
-      const x = g.x - camX;
-      if (x > W + 4) continue;
-      const bob = reduced ? 0 : Math.round(Math.sin(time * 4 + g.ph) * 1.5);
-      if (g.type === 3) {
-        const set = g.kind === 'iman' ? SPR.powerIman : g.kind === 'escudo' ? SPR.powerEscudo : g.kind === 'doble' ? SPR.powerDoble : SPR.powerTurbo;
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.35 + 0.15 * Math.sin(time * 6);
-        ctx.drawImage(GLOW_S, snap(x + 1), snap(GROUND + g.y + 1 + bob));
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'source-over';
-        drawSet(set, 0, x, GROUND + g.y + bob, 0, false);
-        continue;
-      }
-      const set = g.type === 0 ? SPR.coin : g.type === 1 ? SPR.arepa : SPR.arepaGold;
-      const f = Math.floor(time * 10 + g.ph) % set.frames.length;
-      if (g.type === 2 && !reduced && ((time * 6 + g.ph) % 3) < 0.25) drawSet(SPR.sparkGold, 0, x + 7, GROUND + g.y - 3 + bob, 0, false);
-      drawSet(set, f, x, GROUND + g.y + bob, 0, false);
-    }
-
-    // obstáculos y enemigos (con sombra en el suelo si vuelan)
-    for (let i = 0; i < obstacles.length; i++) {
-      const o = obstacles[i];
-      if (!o.on) continue;
-      const x = o.prevX + (o.x - o.prevX) * alpha - camX;
-      if (x > W + 4) continue;
-      const def = OBST[o.type];
-      if (def.fly) {
-        ctx.globalAlpha = 0.25;
-        ctx.fillStyle = '#2a1a14';
-        ctx.fillRect(snap(x + 5), GROUND - 1, 10, 1);
-        ctx.globalAlpha = 1;
-        if (def.swoop && o.dive < 0 && Math.floor(time * 8) % 2) ctx.drawImage(textSpr('!', '#e21b1b'), snap(x + 8), snap(GROUND + o.y - 9));
-      }
-      if (o.dead > 0) {
-        ctx.globalAlpha = Math.min(1, o.dead * 3);
-        drawSet(SPR.iguanaAplastada, 0, x, GROUND - (SPR.iguanaAplastada.h - (SPR.iguanaAplastada.pad || 0)), entNight, false);
-        ctx.globalAlpha = 1;
-        continue;
-      }
-      const f = def.anim ? Math.floor(time * def.anim + o.ph) : 0;
-      drawSet(setOf(o.type), f, x, GROUND + o.y, entNight, false);
-    }
-
-    // Chigüi
-    const pyI = player.prevPy + (player.py - player.prevPy) * alpha;
-    let set, f = 0;
-    if (player.hit || state === 'over') { set = SPR.chiguireHit; f = player.onGround ? 1 : 0; }
-    else if (player.ducking) { set = SPR.chiguireDuck; f = Math.floor(player.anim * 1.4); }
-    else if (!player.onGround) { set = SPR.chiguireJump; f = player.vy < 40 ? 0 : 1; }
-    else if (state === 'intro' && player.blinkT < 0.12) { set = SPR.chiguireBlink; }
-    else { set = SPR.chiguireRun; f = Math.floor(player.anim); }
-    const py = GROUND + pyI - (set.h - (set.pad || 0));
-    if (power.turbo > 0) {
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.55 + 0.25 * Math.sin(time * 20);
-      ctx.drawImage(GLOW, snap(PLAYER_X + set.w / 2 - 22), snap(py + set.h / 2 - 22));
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
-    }
-    const blink = invulnT > 0 && Math.floor(time * 16) % 2 === 0;
-    if (!blink) drawSet(set, f, PLAYER_X, py, night * 0.75 + MIX.dusk * 0.25, true);
-    if (power.escudo > 0) {
-      ctx.globalAlpha = 0.85 + 0.15 * Math.sin(time * 5);
-      ctx.drawImage(RING, snap(PLAYER_X + set.w / 2 - RING.width / 2), snap(py + set.h - set.pad - RING.height + 2));
-      ctx.globalAlpha = 1;
-    }
-
-    // partículas
-    for (let i = 0; i < parts.length; i++) {
-      const q = parts[i];
-      if (!q.on) continue;
-      const k = q.life / q.max;
-      if (q.kind === 0) {
-        ctx.globalAlpha = k * 0.7;
-        ctx.fillStyle = night > 0.5 ? '#8b7f9a' : '#e6cfa8';
-        ctx.fillRect(snap(q.x), snap(q.y), k > 0.5 ? 2 : 1, k > 0.5 ? 2 : 1);
-      } else if (q.kind === 3 || q.kind === 4) {
-        ctx.globalAlpha = Math.min(1, k * 1.8);
-        ctx.fillStyle = q.kind === 3 ? FW_COLS[q.col] : '#c88f4c';
-        ctx.fillRect(snap(q.x), snap(q.y), q.kind === 4 || k > 0.6 ? 2 : 1, q.kind === 4 || k > 0.6 ? 2 : 1);
-      } else {
-        ctx.globalAlpha = Math.min(1, k * 1.6);
-        const s = q.kind === 2 ? SPR.sparkGold : SPR.spark;
-        ctx.drawImage(s.frames[k > 0.5 ? 0 : 1], snap(q.x - 2), snap(q.y - 2));
-      }
-    }
-    ctx.globalAlpha = 1;
-    for (let i = 0; i < pops.length; i++) {
-      const q = pops[i];
-      if (!q.on) continue;
-      ctx.globalAlpha = Math.min(1, q.life / 0.3);
-      ctx.drawImage(q.spr, snap(q.x), snap(q.y));
-    }
-    ctx.globalAlpha = 1;
-
-    if (flashA > 0) {
-      ctx.globalAlpha = flashA;
-      ctx.fillStyle = '#fff6e8';
-      ctx.fillRect(-2, -2, W + 4, H + 4);
-      ctx.globalAlpha = 1;
-    }
-
+    const F = foto;
+    F.ox = 0; F.oy = 0;
+    if (shakeT > 0 && !reduced) { const m = shakeMag * Math.min(1, shakeT * 6); F.ox = (rnd() - 0.5) * m; F.oy = (rnd() - 0.5) * m; }
+    F.alpha = alpha; F.camX = prevCam + (cam - prevCam) * alpha; F.time = time; F.hora = ((cycle % 1) + 1) % 1;
+    F.bioma = viaje.i; F.biomaAnt = viaje.ant; F.cambio = viaje.cambio; F.costura = viaje.costura;
+    F.PLAYER_X = PLAYER_X; F.rapido = difficulty(); F.corre = state === 'playing'; F.flash = flashA; F.golpe = reduced ? 0 : golpeA; F.gris = grisA;
+    if (player.hit || state === 'over') { pj.n = 'chiguire_hit'; pj.f = player.onGround ? 1 : 0; }
+    else if (player.ducking) { pj.n = 'chiguire_duck'; pj.f = Math.floor(player.anim * 1.4); }
+    else if (!player.onGround) { pj.n = 'chiguire_jump'; pj.f = player.vy < 40 ? 0 : 1; }
+    else { pj.n = 'chiguire_run'; pj.f = Math.floor(player.anim); }
+    pj.y = player.prevPy + (player.py - player.prevPy) * alpha;
+    pj.parpadea = invulnT > 0 && Math.floor(time * 16) % 2 === 0;
+    ESC.pinta(F);
     syncHud(false);
     if (DEBUG) fpsTick();
   }
@@ -1496,17 +934,16 @@
     dbg.frames++;
     const now = performance.now();
     if (now - dbg.t0 > 500) {
-      dbg.fpsEl.textContent = `${Math.round((dbg.frames * 1000) / (now - dbg.t0))} fps · ${W}x${H} @${S}`;
+      dbg.fpsEl.textContent = `${Math.round((dbg.frames * 1000) / (now - dbg.t0))} fps · ${W}x${H}`;
       dbg.frames = 0; dbg.t0 = now;
     }
   }
   if (DEBUG) {
     window.__carrera = {
       get state() { return state; }, get metres() { return metres; }, get arepas() { return arepas; }, get coins() { return coins; },
-      get combo() { return combo; }, get cycle() { return cycle; }, get speed() { return speed; }, get size() { return { W, H, S, GROUND }; },
-      get birds() { return Object.assign({}, BIRD_Y); }, get chiSource() { return SPR && SPR.chiguireRun.source || 'codigo'; },
-      get iguanaSource() { return SPR && SPR.iguana.source || 'codigo'; }, get power() { return Object.assign({}, power); },
-      set god(v) { dbg.god = !!v; }, setCycle(v) { cycle = v; }, addDist(px) { dist += px; },
+      get combo() { return combo; }, get cycle() { return cycle; }, get speed() { return speed; }, get size() { return { W, H, GROUND }; },
+      get birds() { return Object.assign({}, BIRD_Y); },       get power() { return Object.assign({}, power); },
+      set god(v) { dbg.god = !!v; }, setCycle(v) { cycle = v; }, paisaje(i, ya) { return ESC.cargaBioma(i).then(() => ponPaisaje(i, ya)); }, pintar() { render(1); }, addDist(px) { dist += px; },
       givePower(k) { if (k === 'escudo') power.escudo = 1; else power[k] = POWER_T[k]; },
     };
   }
@@ -1520,14 +957,8 @@
     BIRD_Y.alto = Math.min(-44, -(standTop + 6 + BIRD_BOX_BOTTOM));
   }
   function drawIcons() {
-    document.querySelectorAll('canvas[data-icon]').forEach((cv) => {
-      const map = { coin: SPR.coin, arepa: SPR.arepa, dorada: SPR.arepaGold, iguana: SPR.iguana, iman: SPR.iconIman, escudo: SPR.iconEscudo, doble: SPR.iconDoble, turbo: SPR.iconTurbo };
-      const set = map[cv.dataset.icon];
-      if (!set) return;
-      const img = set.frames[0];
-      cv.width = img.width; cv.height = img.height;
-      cv.getContext('2d').drawImage(img, 0, 0);
-    });
+    const map = { coin: 'moneda_gira', arepa: 'arepa_gira', dorada: 'arepaoro_gira', iguana: 'iguana_walk', iman: 'iman_gira', escudo: 'escudo_gira', doble: 'doble_gira', turbo: 'turbo_gira' };
+    document.querySelectorAll('canvas[data-icon]').forEach((cv) => { if (map[cv.dataset.icon]) ESC.icono(map[cv.dataset.icon], cv); });
   }
   function init() {
     try { record = parseInt(localStorage.getItem(RECORD_KEY) || '0', 10) || 0; } catch (e) { record = 0; }
@@ -1538,19 +969,19 @@
     }
     syncToggles();
     layout();
-    window.CarreraSprites.build().then((sprites) => {
-      SPR = sprites;
+    window.CarreraEscena.crear(el.canvas, { quieto: () => reduced, captura: DEBUG }).then((esc) => {
+      ESC = esc; SPR = esc.SPR;
       ajustaAlturas();
-      LAYERS = { far: buildFar(), hills: buildHills(), street: buildStreet(), near: buildNear(), ground: buildGround() };
-      GLOW = buildGlow(22, '255, 200, 90', [[21, 0.07], [17, 0.1], [13, 0.14], [9, 0.2], [5, 0.32], [2, 0.6]]);
-      GLOW_S = buildGlow(7, '255, 225, 140', [[7, 0.12], [5, 0.2], [3, 0.35]]);
-      RING = buildRing(42, 34);
       drawIcons();
-      seedWorld();
       state = 'intro';
       Audio.music(true);
       layout();
+      el.app.classList.add('lista');
       kick();
+    }).catch((e) => {
+      console.error(e);
+      el.btnStart.disabled = true;
+      el.btnStart.textContent = 'Este navegador no puede con el juego';
     });
   }
   init();

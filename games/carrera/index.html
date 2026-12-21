@@ -9,16 +9,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="/img/logo-day.webp">
 <title>Carrera de arepas · The Cube Games</title>
-<meta name="description" content="Corre con Chigüi por Caracas, coge monedas y arepas, pisa iguanas y esquiva lo que venga. Un juego de The Cube Day.">
+<meta name="description" content="Cruza Venezuela con Chigüi: coge monedas y arepas, pisa iguanas y esquiva lo que venga. Un juego de The Cube Day.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/games/carrera/carrera.css">
+<link rel="stylesheet" href="/games/carrera/carrera.css?v=3">
 </head>
 <body>
 <div class="app" id="app">
   <main class="box" id="box">
-    <canvas id="game" role="img" aria-label="Chigüi corre por Caracas. Toca para saltar y desliza hacia abajo para agacharte."></canvas>
+    <canvas id="game" role="img" aria-label="Chigüi corre por Venezuela. Toca para saltar y desliza hacia abajo para agacharte."></canvas>
 
     <div class="hud" id="hud">
       <div class="hud-top">
@@ -64,7 +64,7 @@
         <div class="start-head">
           <p class="kicker">The Cube Games · beta</p>
           <h1 id="startTitle">Carrera de arepas</h1>
-          <p class="lead">Corre con Chigüi por Caracas. Esquiva, pisa iguanas y no sueltes la racha.</p>
+          <p class="lead">De Caracas a los Andes con Chigüi. Esquiva, pisa iguanas y no sueltes la racha.</p>
         </div>
         <div class="controls">
           <div class="ctl">
@@ -131,8 +131,9 @@
 </div>
 
 <script src="/games/comun/puntos.js"></script>
-<script src="/games/carrera/sprites.js"></script>
+<script src="/games/comun/motor.js"></script>
+<script src="/games/carrera/escena.js"></script>
 <script src="/games/carrera/audio.js"></script>
-<script src="/games/carrera/carrera.js"></script>
+<script src="/games/carrera/carrera.js?v=3"></script>
 </body>
 </html>

@@ -1,0 +1,43 @@
+# SpriteKiln project settings (https://github.com/LucasJRamos/spritekiln).
+# Commands run anywhere inside this folder find this file.
+
+[project]
+specs = "."        # where `spritekiln new` creates specs
+engine = "generic"       # godot | unity | monogame | generic
+ai = []
+
+[export]
+# `spritekiln export <spec>` (or `render --export`) copies the atlas, JSON and maps here;
+# for Godot it also writes SpriteFrames, a CanvasTexture and a ready scene.
+dir = "sprites"
+
+[defaults]                # given to specs created by `spritekiln new`
+view = "side"
+size = 128
+palette = "props"
+camera = { pitch = 0, scale = 0.0208 }
+mirror = true
+
+[style]                   # the art style every asset follows (`spritekiln style`); change it only when asked
+recorded = 2026-12-20
+view = "side"
+height = 96               # px on screen of a human-sized character
+scale = 0.0208
+size = 128
+directions = 2
+mirror = true
+palette = "props"
+colors = "warm, vivid Venezuelan: cacao browns, tricolour yellow-blue-red accents"
+outline = "dark"
+outline_color = "#2a1a14" # with outline "dark"; empty: the darkest tone of the ramps
+shading = "soft"
+lines = "depth"
+highlights = false
+dither = "none"
+light = "classic"
+proportions = "chibi"
+face = "minimal"          # minimal: eyes only, no nose; simple: + a hint of brow or nose on big heads; detailed
+animation = "snappy"
+snap = true               # root and torso move in whole pixels
+references = ["own code-drawn sprites of Carrera de arepas"]
+notes = "endless runner for a Venezuelan restaurant; must stay readable on a phone; original, no Chrome dino look"

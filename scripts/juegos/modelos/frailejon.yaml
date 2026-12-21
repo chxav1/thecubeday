@@ -1,0 +1,48 @@
+spritekiln: 1
+name: frailejon
+kind: prop
+view: side
+directions: [s]
+size: 96
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.8, 0], pitch: 6}
+shadow: null
+brief: {summary: frailejon}
+render: {outline: selective, shading: soft}
+ramps:
+  hoja: ["#1a2a24", "#5a7a5a", "#86a67c", "#b4cda0", "#e0edc8"]
+  tron: ["#2a1710", "#6a4a32", "#8e6746", "#b38a5e", "#d4ae7e"]
+  coco: ["#24120a", "#4e2b17", "#6f4124", "#925c34", "#b57d4c"]
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+materials:
+  hoja: {ramp: hoja}
+  tron: {ramp: tron}
+  coco: {ramp: coco}
+  amar: {ramp: amar}
+bones: {c: {parent: root, pos: [0,0.72,0]}}
+parts:
+  tronco: {material: tron, space: root, prims: [{cone: {a: [0,0,0], b: [0,0.70,0], r: [0.11,0.15]}}], paint: [{material: coco, stripes: {axis: y, period: 0.09, width: 0.03}}]}
+  h0: {material: hoja, space: c, prims: [{ellipsoid: {c: [0.233,0.059,0.000], r: [0.05,0.03,0.24], align: [[0,0,0],[0.969,0.247,0.000]]}}]}
+  h1: {material: hoja, space: c, prims: [{ellipsoid: {c: [0.187,0.125,0.083], r: [0.05,0.03,0.24], align: [[0,0,0],[0.779,0.523,0.347]]}}]}
+  h2: {material: hoja, space: c, prims: [{ellipsoid: {c: [0.106,0.180,0.118], r: [0.05,0.03,0.24], align: [[0,0,0],[0.442,0.751,0.490]]}}]}
+  h3: {material: hoja, space: c, prims: [{ellipsoid: {c: [0.072,0.059,0.221], r: [0.05,0.03,0.24], align: [[0,0,0],[0.299,0.247,0.921]]}}]}
+  h4: {material: hoja, space: c, prims: [{ellipsoid: {c: [-0.021,0.125,0.203], r: [0.05,0.03,0.24], align: [[0,0,0],[-0.089,0.523,0.848]]}}]}
+  h5: {material: hoja, space: c, prims: [{ellipsoid: {c: [-0.079,0.180,0.137], r: [0.05,0.03,0.24], align: [[0,0,0],[-0.330,0.751,0.572]]}}]}
+  h6: {material: hoja, space: c, prims: [{ellipsoid: {c: [-0.188,0.059,0.137], r: [0.05,0.03,0.24], align: [[0,0,0],[-0.784,0.247,0.570]]}}]}
+  h7: {material: hoja, space: c, prims: [{ellipsoid: {c: [-0.200,0.125,0.043], r: [0.05,0.03,0.24], align: [[0,0,0],[-0.834,0.523,0.177]]}}]}
+  h8: {material: hoja, space: c, prims: [{ellipsoid: {c: [-0.155,0.180,-0.033], r: [0.05,0.03,0.24], align: [[0,0,0],[-0.646,0.751,-0.137]]}}]}
+  h9: {material: hoja, space: c, prims: [{ellipsoid: {c: [-0.188,0.059,-0.137], r: [0.05,0.03,0.24], align: [[0,0,0],[-0.784,0.247,-0.570]]}}]}
+  h10: {material: hoja, space: c, prims: [{ellipsoid: {c: [-0.102,0.125,-0.177], r: [0.05,0.03,0.24], align: [[0,0,0],[-0.426,0.523,-0.738]]}}]}
+  h11: {material: hoja, space: c, prims: [{ellipsoid: {c: [-0.017,0.180,-0.158], r: [0.05,0.03,0.24], align: [[0,0,0],[-0.069,0.751,-0.656]]}}]}
+  h12: {material: hoja, space: c, prims: [{ellipsoid: {c: [0.072,0.059,-0.221], r: [0.05,0.03,0.24], align: [[0,0,0],[0.299,0.247,-0.921]]}}]}
+  h13: {material: hoja, space: c, prims: [{ellipsoid: {c: [0.137,0.125,-0.152], r: [0.05,0.03,0.24], align: [[0,0,0],[0.570,0.523,-0.634]]}}]}
+  h14: {material: hoja, space: c, prims: [{ellipsoid: {c: [0.145,0.180,-0.064], r: [0.05,0.03,0.24], align: [[0,0,0],[0.603,0.751,-0.268]]}}]}
+  f0: {material: amar, space: c, prims: [{sphere: {c: [-0.16,0.52,0.1], r: 0.055}}]}
+  t0: {material: hoja, space: c, prims: [{cone: {a: [0,0.1,0], b: [-0.16,0.52,0.1], r: 0.018}}]}
+  f1: {material: amar, space: c, prims: [{sphere: {c: [0.12,0.58,0.08], r: 0.055}}]}
+  t1: {material: hoja, space: c, prims: [{cone: {a: [0,0.1,0], b: [0.12,0.58,0.08], r: 0.018}}]}
+  f2: {material: amar, space: c, prims: [{sphere: {c: [0.24,0.46,0.0], r: 0.055}}]}
+  t2: {material: hoja, space: c, prims: [{cone: {a: [0,0.1,0], b: [0.24,0.46,0.0], r: 0.018}}]}
+channels: {root: [0,0,0]}
+animations:
+  fijo: {loop: false, keys: [{ms: 200, set: {root: [0,0,0]}}]}

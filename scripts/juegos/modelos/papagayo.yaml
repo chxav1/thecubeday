@@ -1,0 +1,33 @@
+spritekiln: 1
+name: papagayo
+kind: prop
+view: side
+directions: [s]
+size: 96
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.9, 0], pitch: 2}
+shadow: null
+brief: {summary: papagayo}
+render: {outline: selective, shading: soft}
+ramps:
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+  azul: ["#0d1636", "#1a3a94", "#2a5ed0", "#4d8cf2", "#93c0ff"]
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  wood: ["#2e160c", "#6b3a1c", "#94562a", "#bc7a3f", "#dba262"]
+materials:
+  amar: {ramp: amar}
+  azul: {ramp: azul}
+  rojo: {ramp: rojo}
+  blan: {ramp: blan}
+  wood: {ramp: wood}
+channels: {root: [0,0,0], v: 0}
+bones: {b: {parent: root, pos: [0,1.1,0], rot: "[0.0, 0.25*sin(v), 0.2+0.12*sin(v)]"}}
+parts:
+  t: {material: amar, space: b, prims: [{extrude: {c: [0,0,0], profile: {polygon: [[0,0.34],[0.25,0.06],[0,-0.38],[-0.25,0.06]]}, depth: 0.04}}], paint: [{material: azul, prims: [{box: {c: [0.3,0.3,0], half: [0.3,0.24,0.3]}}, {box: {c: [-0.3,-0.3,0], half: [0.3,0.36,0.3]}}]}, {material: rojo, prims: [{box: {c: [0.3,-0.3,0], half: [0.3,0.36,0.3]}}]}]}
+  c: {material: blan, space: b, min_cover: 2, prims: [{tube: {pts: ["[0,-0.38,0]","[0.14*sin(v+1),-0.55,0]","[-0.14*sin(v+2),-0.72,0]","[0.16*sin(v+3),-0.98,0]"], r: 0.018}}]}
+  l1: {material: rojo, space: b, prims: [{sphere: {c: "[0.09*sin(v+1),-0.56,0]", r: 0.05}}]}
+  l2: {material: amar, space: b, prims: [{sphere: {c: "[-0.09*sin(v+2),-0.72,0]", r: 0.05}}]}
+  l3: {material: azul, space: b, prims: [{sphere: {c: "[0.10*sin(v+3),-0.92,0]", r: 0.05}}]}
+animations:
+  vuela: {frames: 8, ms: 110, channels: {v: "p"}}

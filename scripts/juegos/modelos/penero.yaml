@@ -1,0 +1,36 @@
+spritekiln: 1
+name: penero
+kind: prop
+view: side
+directions: [s]
+size: 160
+palette: "props"
+camera: {scale: 0.0208, center: [0.05, 0.6, 0], pitch: 12}
+shadow: null
+brief: {summary: penero}
+render: {outline: selective, shading: soft}
+ramps:
+  azul: ["#0d1636", "#1a3a94", "#2a5ed0", "#4d8cf2", "#93c0ff"]
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  wood: ["#2e160c", "#6b3a1c", "#94562a", "#bc7a3f", "#dba262"]
+  iron: ["#0d0b10", "#1d1a22", "#2f2b36", "#474250", "#6d6678"]
+  tron: ["#2a1710", "#6a4a32", "#8e6746", "#b38a5e", "#d4ae7e"]
+materials:
+  azul: {ramp: azul}
+  amar: {ramp: amar}
+  rojo: {ramp: rojo}
+  blan: {ramp: blan}
+  wood: {ramp: wood}
+  iron: {ramp: iron}
+  tron: {ramp: tron}
+channels: {root: [0,0,0], r: 0, bob: 0}
+bones: {b: {parent: root, pos: "[0, bob, 0]", rot: "[0, 0, r]"}}
+parts:
+  casco: {material: blan, space: b, blend: 0.05, prims: [{extrude: {c: [0,0,0], profile: {polygon: [[-1.05,0.36],[-0.98,0.02],[0.70,0.0],[1.02,0.24],[1.28,0.58],[0.7,0.40]], round: 0.02}, depth: 0.42}}], cut: [{box: {c: [-0.15,0.48,0], half: [0.86,0.16,0.17]}}], paint: [{material: rojo, prims: [{box: {c: [0,0.03,0], half: [2,0.07,1]}}]}, {material: azul, prims: [{box: {c: [0,0.18,0], half: [2,0.045,1]}}]}, {material: amar, prims: [{box: {c: [0,0.28,0], half: [2,0.035,1]}}]}]}
+  banco: {material: wood, space: b, prims: [{box: {c: [-0.35,0.34,0], half: [0.09,0.02,0.2]}}, {box: {c: [0.25,0.35,0], half: [0.09,0.02,0.2]}}]}
+  motor: {material: iron, space: b, prims: [{box: {c: [-1.10,0.42,0], half: [0.09,0.13,0.09], round: 0.03}}, {box: {c: [-1.13,0.12,0], half: [0.03,0.2,0.04]}}]}
+snap: [root]
+animations:
+  flota: {frames: 8, ms: 160, channels: {r: "0.05*sin(p)", bob: "0.03*cos(p)"}}

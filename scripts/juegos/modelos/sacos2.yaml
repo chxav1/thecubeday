@@ -1,0 +1,31 @@
+spritekiln: 1
+name: sacos2
+kind: prop
+view: side
+directions: [s]
+size: 64
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.45, 0], pitch: 10}
+shadow: null
+brief: {summary: sacos2}
+
+ramps:
+  saco: ["#2e1d10", "#8a683c", "#b48f58", "#d5b57c", "#ecd5a3", "#f8eac6"]
+  wood: ["#2e160c", "#6b3a1c", "#94562a", "#bc7a3f", "#dba262"]
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+  verde: ["#0f2a18", "#1e5e2a", "#2f8a36", "#55b545", "#92d95c", "#cdf28a"]
+materials:
+  saco: {ramp: saco}
+  wood: {ramp: wood}
+  amar: {ramp: amar}
+  verde: {ramp: verde}
+parts:
+  s1: {material: saco, space: root, blend: 0.05, prims: [{box: {c: [0,0.17,0], half: [0.27,0.16,0.18], round: 0.13, rot: [0,0,0]}}], paint: [{material: verde, prims: [{ellipsoid: {c: [0,0.16,0.2], r: [0.075,0.085,0.1]}}]}, {material: amar, prims: [{ellipsoid: {c: [0,0.18,0.2], r: [0.045,0.075,0.12]}}]}]}
+  n1: {material: saco, space: root, prims: [{ellipsoid: {c: [0.29,0.19,0], r: [0.05,0.075,0.07]}}]}
+  a1: {material: wood, space: root, prims: [{ellipsoid: {c: [0.255,0.18,0], r: [0.022,0.075,0.08]}}]}
+  s2: {material: saco, space: root, blend: 0.05, prims: [{box: {c: [-0.03,0.47,0], half: [0.27,0.16,0.18], round: 0.13, rot: [0,0,0.08]}}], paint: [{material: verde, prims: [{ellipsoid: {c: [-0.03,0.45999999999999996,0.2], r: [0.075,0.085,0.1]}}]}, {material: amar, prims: [{ellipsoid: {c: [-0.03,0.48,0.2], r: [0.045,0.075,0.12]}}]}]}
+  n2: {material: saco, space: root, prims: [{ellipsoid: {c: [0.26,0.514,0], r: [0.05,0.075,0.07]}}]}
+  a2: {material: wood, space: root, prims: [{ellipsoid: {c: [0.225,0.5,0], r: [0.022,0.075,0.08]}}]}
+channels: {root: [0,0,0]}
+animations:
+  fijo: {loop: false, keys: [{ms: 200, set: {root: [0,0,0]}}]}

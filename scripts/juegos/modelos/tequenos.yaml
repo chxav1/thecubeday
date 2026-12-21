@@ -1,0 +1,38 @@
+spritekiln: 1
+name: tequenos
+kind: prop
+view: side
+directions: [s]
+size: 48
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.4, 0], pitch: 10}
+shadow: null
+brief: {summary: tequenos}
+
+ramps:
+  wood: ["#2e160c", "#6b3a1c", "#94562a", "#bc7a3f", "#dba262"]
+  frit: ["#3a1508", "#a34a10", "#d2741a", "#efa030", "#fcc763", "#ffe6a0"]
+  tost: ["#3a1d10", "#6e3514", "#8f4a1c", "#b5672a", "#cf8238"]
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+  azul: ["#0d1636", "#1a3a94", "#2a5ed0", "#4d8cf2", "#93c0ff"]
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+materials:
+  wood: {ramp: wood}
+  frit: {ramp: frit}
+  tost: {ramp: tost}
+  amar: {ramp: amar}
+  azul: {ramp: azul}
+  rojo: {ramp: rojo}
+parts:
+  f1: {material: wood, space: root, prims: [{box: {c: [0,0.22,0.0], half: [0.29,0.21,0.2], round: 0.015}}], cut: [{box: {c: [0,0.45,0.0], half: [0.25,0.12,0.16]}}]}
+  l1: {material: wood, space: root, prims: [{box: {c: [0,0.08,0.21], half: [0.30,0.05,0.02], round: 0.01}}, {box: {c: [0,0.225,0.21], half: [0.30,0.05,0.02], round: 0.01}}, {box: {c: [0,0.37,0.21], half: [0.30,0.05,0.02], round: 0.01}}, {box: {c: [-0.26,0.225,0.225], half: [0.035,0.21,0.02]}}, {box: {c: [0.26,0.225,0.225], half: [0.035,0.21,0.02]}}]}
+  s1: {material: amar, space: root, prims: [{box: {c: [0,0.225,0.24], half: [0.12,0.09,0.01]}}], paint: [{material: azul, prims: [{box: {c: [0,0.225,0.24], half: [0.2,0.03,0.05]}}]}, {material: rojo, prims: [{box: {c: [0,0.165,0.24], half: [0.2,0.03,0.05]}}]}]}
+  t10: {material: frit, space: root, prims: [{cone: {a: [-0.2,0.36,0.05], b: [-0.254,0.62,0.07], r: [0.052,0.05]}}], paint: [{material: tost, stripes: {axis: y, period: 0.09, width: 0.025}}]}
+  t11: {material: frit, space: root, prims: [{cone: {a: [-0.08,0.36,0.0], b: [-0.08960000000000001,0.68,0.02], r: [0.052,0.05]}}], paint: [{material: tost, stripes: {axis: y, period: 0.09, width: 0.025}}]}
+  t12: {material: frit, space: root, prims: [{cone: {a: [0.05,0.36,0.06], b: [0.066,0.63,0.08], r: [0.052,0.05]}}], paint: [{material: tost, stripes: {axis: y, period: 0.09, width: 0.025}}]}
+  t13: {material: frit, space: root, prims: [{cone: {a: [0.18,0.36,0.0], b: [0.2416,0.67,0.02], r: [0.052,0.05]}}], paint: [{material: tost, stripes: {axis: y, period: 0.09, width: 0.025}}]}
+  t14: {material: frit, space: root, prims: [{cone: {a: [-0.13,0.36,0.14], b: [-0.1456,0.54,0.16], r: [0.052,0.05]}}], paint: [{material: tost, stripes: {axis: y, period: 0.09, width: 0.025}}]}
+  t15: {material: frit, space: root, prims: [{cone: {a: [0.12,0.36,0.14], b: [0.1544,0.55,0.16], r: [0.052,0.05]}}], paint: [{material: tost, stripes: {axis: y, period: 0.09, width: 0.025}}]}
+channels: {root: [0,0,0]}
+animations:
+  fijo: {loop: false, keys: [{ms: 200, set: {root: [0,0,0]}}]}

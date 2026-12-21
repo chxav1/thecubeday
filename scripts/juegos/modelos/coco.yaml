@@ -1,0 +1,28 @@
+spritekiln: 1
+name: coco
+kind: prop
+view: side
+directions: [s]
+size: 48
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.3, 0], pitch: 10}
+shadow: null
+brief: {summary: coco}
+
+ramps:
+  coco: ["#24120a", "#4e2b17", "#6f4124", "#925c34", "#b57d4c"]
+  ink: ["#1c0f0c", "#1c0f0c"]
+  tron: ["#2a1710", "#6a4a32", "#8e6746", "#b38a5e", "#d4ae7e"]
+materials:
+  coco: {ramp: coco}
+  ink: {ramp: ink, emissive: true, band: 0, outline: false}
+  tron: {ramp: tron}
+channels: {root: [0,0,0], g: 0}
+bones: {b: {parent: root, pos: [0, 0.235, 0], rot: "[0, 0, g]"}}
+parts:
+  c: {material: coco, space: b, prims: [{sphere: {c: [0,0,0], r: 0.235}}], paint: [{material: tron, spots: {scale: 0.05, density: 0.2, seed: 9}}]}
+  o1: {material: ink, space: b, prims: [{sphere: {c: [0.09,0.08,0.20], r: 0.034}}]}
+  o2: {material: ink, space: b, prims: [{sphere: {c: [-0.03,0.10,0.21], r: 0.034}}]}
+  o3: {material: ink, space: b, prims: [{sphere: {c: [0.04,-0.01,0.225], r: 0.034}}]}
+animations:
+  rueda: {frames: 8, ms: 60, channels: {g: "p"}}

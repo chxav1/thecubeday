@@ -1,0 +1,26 @@
+spritekiln: 1
+name: moneda
+kind: prop
+view: side
+directions: [s]
+size: 48
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.5, 0], pitch: 4}
+shadow: null
+brief: {summary: moneda}
+
+ramps:
+  gold: ["#3a1a08", "#a85f00", "#dc9200", "#ffc51a", "#ffe566", "#fff8c8"]
+  tost: ["#3a1d10", "#6e3514", "#8f4a1c", "#b5672a", "#cf8238"]
+materials:
+  gold: {ramp: gold}
+  tost: {ramp: tost}
+channels: {root: [0,0,0], g: 0, bob: 0}
+bones: {b: {parent: root, pos: "[0, 0.5, 0]", rot: "[0, g, 0]"}}
+
+parts:
+  canto: {material: gold, space: b, prims: [{cylinder: {a: [0,0,-0.045], b: [0,0,0.045], r: 0.27, round: 0.02}}], cut: [{cylinder: {a: [0,0,0.03], b: [0,0,0.2], r: 0.205}}, {cylinder: {a: [0,0,-0.03], b: [0,0,-0.2], r: 0.205}}]}
+  estrella: {material: tost, space: b, line: true, prims: [{extrude: {c: [0,0,0], profile: {polygon: [[0,0.17],[0.045,0.06],[0.165,0.055],[0.072,-0.02],[0.105,-0.14],[0,-0.07],[-0.105,-0.14],[-0.072,-0.02],[-0.165,0.055],[-0.045,0.06]]}, depth: 0.10}}]}
+
+animations:
+  gira: {frames: 8, ms: 70, channels: {g: "p"}}
