@@ -50,44 +50,8 @@
   ],
   "rewrites": [
     {
-      "source": "/domicilio/index.html",
-      "destination": "/domicilio.html"
-    },
-    {
-      "source": "/domicilio/index",
-      "destination": "/domicilio.html"
-    },
-    {
-      "source": "/domicilio/pedir.html",
-      "destination": "/pedir.html"
-    },
-    {
-      "source": "/domicilio/pedir",
-      "destination": "/pedir.html"
-    },
-    {
-      "source": "/domicilio/checkout.html",
-      "destination": "/checkout.html"
-    },
-    {
-      "source": "/domicilio/checkout",
-      "destination": "/checkout.html"
-    },
-    {
-      "source": "/pedir",
-      "destination": "/pedir.html"
-    },
-    {
-      "source": "/checkout",
-      "destination": "/checkout.html"
-    },
-    {
-      "source": "/domicilio",
-      "destination": "/domicilio.html"
-    },
-    {
       "source": "/blog/:slug",
-      "destination": "/blog.html"
+      "destination": "/blog"
     }
   ]
 }

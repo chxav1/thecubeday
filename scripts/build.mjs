@@ -50,6 +50,12 @@ if (existsSync(join(root, 'domicilio', 'index.html'))) {
   cpSync(join(root, 'domicilio', 'index.html'), join(out, 'domicilio.html'));
   seen.set('domicilio.html', 'domicilio');
 }
+// Copia también las rutas bajo /domicilio/ como archivos estáticos reales (compatibilidad total con cleanUrls en Vercel)
+mkdirSync(join(out, 'domicilio'), { recursive: true });
+for (const page of ['index.html', 'pedir.html', 'checkout.html']) {
+  const from = join(root, 'domicilio', page);
+  if (existsSync(from)) cpSync(from, join(out, 'domicilio', page));
+}
 // The Cube Games (beta, aún sin enlazar en la web): se copia entera en /games/ manteniendo sus subcarpetas
 if (existsSync(join(root, 'games'))) cpSync(join(root, 'games'), join(out, 'games'), { recursive: true });
 for (const dir of ['img', 'vid', 'qr']) {
