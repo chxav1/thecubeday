@@ -14,18 +14,17 @@ const pts = (n) => `${fmt(n)} ${Math.abs(n) === 1 ? 'punto' : 'puntos'}`;
 // 'tablas' solo para entradas antiguas del historial (ya no da puntos)
 const TIPO = { victoria: 'Victoria', derrota: 'Derrota', partida: 'Partida', tablas: 'Tablas' };
 
-// mini tablero 5x3 con un par de piezas
+// la mesa de ajedrez del cartel: tablero tumbado y piezas de pie
 {
-  const u = urlsPiezas();
-  const piezas = { 3: 'bk', 6: 'wn', 9: 'bp', 12: 'wq' };
-  const t = document.getElementById('miniTablero');
+  const u = urlsPiezas(), COL = 6, FIL = 5;
+  const piezas = { 1: 'br', 3: 'bk', 8: 'bp', 10: 'bn', 13: 'wn', 16: 'bp', 21: 'wp', 25: 'wq', 28: 'wk' };
   let h = '';
-  for (let i = 0; i < 15; i++) {
-    const clara = (Math.floor(i / 5) + (i % 5)) % 2 === 0;
-    const p = piezas[i];
+  for (let i = 0; i < COL * FIL; i++) {
+    const clara = (Math.floor(i / COL) + (i % COL)) % 2 === 0, p = piezas[i];
     h += `<span class="${clara ? 'mc-clara' : 'mc-oscura'}">${p ? `<i style="background-image:url('${u[p]}')"></i>` : ''}</span>`;
   }
-  t.innerHTML = h;
+  $('miniTablero').innerHTML = h;
+  $('icoAjedrez').style.backgroundImage = `url('${u.wn}')`;
   // Quim animado (respira y parpadea), nítido con escala entera
   new SpriteQuim(document.getElementById('hubQuim'), 'hub');
 }
@@ -70,6 +69,30 @@ document.querySelectorAll('canvas[data-gira]').forEach((c) => gira(c));
   if (!ahorra) document.querySelectorAll('video[data-src]').forEach((v) => ver.observe(v));
 }
 
+// ---------------------------------------------------------------- pasar carteles: el del centro manda (color de la página e iconos de abajo)
+{
+  const pista = $('juegos'), carteles = [...pista.querySelectorAll('.juego')], botones = [...document.querySelectorAll('.elige button')];
+  const quien = () => { const c = pista.scrollLeft + pista.clientWidth / 2; return carteles.reduce((a, b) => (Math.abs(b.offsetLeft + b.offsetWidth / 2 - c) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - c) ? b : a)); };
+  const marca = (el) => {
+    if (document.body.dataset.juego === el.dataset.cartel) return;
+    document.body.dataset.juego = el.dataset.cartel;
+    carteles.forEach((c) => c.classList.toggle('activo', c === el));
+    botones.forEach((b) => { if (b.dataset.ir === el.dataset.cartel) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    try { sessionStorage.setItem('cartel', el.dataset.cartel); } catch (e) { /* nada */ }
+  };
+  const lleva = (el, suave) => pista.scrollTo({ left: el.offsetLeft - (pista.clientWidth - el.offsetWidth) / 2, behavior: suave && !reducido.matches ? 'smooth' : 'instant' });
+  const desliza = () => pista.scrollWidth > pista.clientWidth + 4;
+  let pide = 0;
+  pista.addEventListener('scroll', () => { if (!pide) pide = requestAnimationFrame(() => { pide = 0; if (desliza()) marca(quien()); }); }, { passive: true });
+  botones.forEach((b) => b.addEventListener('click', () => lleva($('cartel-' + b.dataset.ir), true)));
+  // en el ordenador caben los tres: manda el que se señala
+  carteles.forEach((c) => { c.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !desliza()) marca(c); }); c.addEventListener('focus', () => { if (!desliza()) marca(c); }); });
+  // al volver de un juego se queda en su cartel
+  let ultimo = null; try { ultimo = sessionStorage.getItem('cartel'); } catch (e) { /* nada */ }
+  const el = ultimo && $('cartel-' + ultimo);
+  if (el) { if (desliza()) lleva(el); marca(el); }
+}
+
 // ---------------------------------------------------------------- puntos
 let mostrado = null;
 function animarTotal(destino) {
@@ -97,6 +120,10 @@ let firma = '';
 function pintar() {
   const e = P.estado(), total = e.total, premios = e.modo === 'servidor' ? e.premios : LISTA;
   animarTotal(total);
+  document.querySelectorAll('[data-record]').forEach((c) => {
+    let v = 0; try { v = Number(localStorage.getItem(c.dataset.record + '_record_v2')) || 0; } catch (err) { /* nada */ }
+    c.hidden = !v; c.firstChild.textContent = c.dataset.record === 'carrera' ? `${fmt(v)} m` : fmt(v); c.lastChild.textContent = 'tu récord';
+  });
   for (const juego of Object.keys(P.REGLAS)) {
     const caja = document.querySelector(`.progreso[data-juego="${juego}"]`), h = P.hoy(juego), tope = P.REGLAS[juego].topeDiario;
     if (!caja) continue;
@@ -173,7 +200,7 @@ function abre(p) {
 $('estante').addEventListener('click', (ev) => { const b = ev.target.closest('.premio'); if (b) abre($('estante')._premios[+b.dataset.i]); });
 btn.addEventListener('click', async () => {
   if (enCurso) return;
-  if (!btn.dataset.puede) { dlg.close(); document.querySelector('.juegos').scrollIntoView({ behavior: reducido.matches ? 'auto' : 'smooth' }); return; }
+  if (!btn.dataset.puede) { dlg.close(); scrollTo({ top: 0, behavior: reducido.matches ? 'auto' : 'smooth' }); return; }
   if (!seguro) { seguro = 1; btn.textContent = `¿Seguro? Son ${pts(premio.coste)}`; setTimeout(() => { if (seguro && !enCurso) { seguro = 0; btn.textContent = 'Canjear'; } }, 4000); return; }
   enCurso = true; btn.disabled = true; btn.textContent = 'Preparando…';
   const p = premio, r = await P.canjea(p.id);

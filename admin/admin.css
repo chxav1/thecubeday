@@ -1217,20 +1217,20 @@ html[data-panel="emp"] #v-codigos:not([hidden]) { display: block; }
 .emp-choice.is-last { border-color: var(--line); }
 
 /* ---------- juegos ---------- */
-.jg-abrir { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.jg-abrir { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .jg-abrir h2 { font-size: 20px; font-weight: 800; }
 .jg-abrir .switch { flex: none; }
 .jg-premios { list-style: none; margin: 0; padding: 0; display: grid; }
-.jg-premios button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.jg-premios button { display: flex; align-items: center; gap: 16px; width: 100%; padding: 16px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .jg-premios li:first-child button { border-top: 0; }
 .jg-premios .off { opacity: .5; }
 .jg-premios canvas { flex: none; width: 80px; height: 80px; margin-top: -10px; }
 .jg-premios canvas, .jg-dibujos canvas { image-rendering: pixelated; }
-.jg-txt { flex: 1; display: grid; gap: 1px; min-width: 0; }
+.jg-txt { flex: 1; display: grid; gap: 3px; min-width: 0; }
 .jg-txt strong { font-size: 16.5px; }
 .jg-txt small { font-size: 14px; color: var(--text-2); }
 .jg-premios .i { width: 20px; height: 20px; color: var(--text-3); }
-.jg-regla { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 0; }
+.jg-regla { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 0; }
 .jg-regla label { font-weight: 700; }
 .jg-regla .stepper, .jg-regla .switch { flex: none; }
 .jg-form { display: grid; gap: 16px; }
@@ -1238,7 +1238,20 @@ html[data-panel="emp"] #v-codigos:not([hidden]) { display: block; }
 .jg-dibujos button { display: grid; place-items: center; height: 92px; padding: 0; border: 2px solid transparent; border-radius: 16px; background: var(--surface-2); cursor: pointer; }
 .jg-dibujos canvas { width: 96px; height: 96px; margin-top: -14px; }
 .jg-dibujos [aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.tabbar-6 { grid-template-columns: repeat(6, 1fr); }
-.tabbar-6 a { font-size: 11.5px; }
+/* barra de abajo deslizable: caben cuatro y pico, el que asoma avisa de que hay más */
+.tabbar-6 { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.tabbar-6::-webkit-scrollbar { display: none; }
+.tabbar-6 a { flex: 1 0 max(84px, 22%); font-size: 13px; }
+/* pestañas de Juegos */
+@media (min-width: 960px) { .view .jg-tabs { top: 12px; max-width: 560px; } .jg-hoja { max-width: 860px; } }
+.jg-tabs { position: sticky; top: 72px; z-index: 5; margin-bottom: 18px; box-shadow: 0 6px 18px rgba(62, 31, 31, .08); }
+.jg-tabs button { flex: 1 0 auto; min-height: 46px; padding: 0 16px; font-size: 15px; }
+.jg-hoja { touch-action: pan-y; }
+.jg-hoja .card { padding: 22px 20px; }
+.jg-hoja.va { animation: jg-va .24s var(--ease); }
+@keyframes jg-va { from { opacity: 0; transform: translateX(var(--de, 24px)); } }
+.jg-hoja .mini-stats { gap: 12px; margin: 22px 0 0; }
+.jg-hoja .mini-stats p { padding: 14px 12px; align-content: start; }
+@media (prefers-reduced-motion: reduce) { .jg-hoja.va { animation: none; } }
 .jg-canjes .win-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-left: 0; padding-right: 0; background: none; }
 .jg-canjes .win-main { flex: 1 1 55%; }

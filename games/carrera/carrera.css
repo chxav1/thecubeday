@@ -82,7 +82,25 @@ button { font: inherit; color: inherit; }
 .cnt { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-d); font-weight: 800; font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; }
 .cnt canvas { height: 20px; width: auto; image-rendering: pixelated; }
 
-.chips { position: absolute; left: calc(12px + var(--safe-l)); top: calc(98px + var(--safe-t)); display: flex; flex-direction: column; gap: 6px; }
+.fiebre { display: none; position: absolute; left: calc(12px + var(--safe-l)); top: calc(78px + var(--safe-t)); width: 190px; align-items: center; gap: 5px; }
+.is-playing .fiebre { display: flex; }
+.fiebre canvas { height: 22px; width: auto; image-rendering: pixelated; }
+.fiebre i { flex: 1; height: 13px; border: 3px solid var(--cacao-2); border-radius: 4px; background: rgba(42, 26, 20, .6); overflow: hidden; }
+.fiebre u { display: block; height: 100%; background: linear-gradient(#ffe27a 0 40%, #ffb400 40% 75%, #f07a00 75%); transform: scaleX(0); transform-origin: left center; }
+.fiebre.on u { background: linear-gradient(#fff 0 40%, #ffcf00 40% 75%, #e21b1b 75%); }
+.fiebre.on { animation: late .3s ease-in-out infinite alternate; }
+@keyframes late { to { transform: scale(1.04); } }
+
+/* reto en marcha: abajo, sobre la tierra, donde no tapa nada */
+.reto { position: absolute; left: 50%; bottom: calc(12px + var(--safe-b)); display: flex; align-items: baseline; gap: 9px; margin: 0; padding: 7px 14px 9px; border: 2px solid rgba(42, 26, 20, .8); border-radius: 10px; background: rgba(42, 26, 20, .72); overflow: hidden; font-weight: 700; font-size: 15px; white-space: nowrap; transform: translateX(-50%); }
+.reto[hidden], .app:not(.is-playing) .reto { display: none; }
+.reto b { font-family: var(--font-d); font-weight: 800; font-size: 14px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.reto i { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--gold); transform: scaleX(0); transform-origin: left center; transition: transform .2s ease; }
+.reto.entra { animation: reto .35s var(--ease-out); }
+.reto.hecho { background: #1f7a3d; border-color: #0f4a22; }
+@keyframes reto { from { opacity: 0; transform: translate(-50%, 16px); } }
+
+.chips { position: absolute; left: calc(12px + var(--safe-l)); top: calc(112px + var(--safe-t)); display: flex; flex-direction: column; gap: 6px; }
 .chip {
   position: relative; overflow: hidden;
   display: inline-flex; align-items: center; gap: 6px;
@@ -136,6 +154,13 @@ button { font: inherit; color: inherit; }
   transition: opacity .22s ease;
 }
 .panel[hidden] { display: none; }
+/* mientras carga: una pantalla propia; el "cómo se juega" no asoma hasta que dibujos, letra y juego están listos */
+.app:not(.lista) .panel, .app:not(.lista) .hud { visibility: hidden; }
+.espera { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: linear-gradient(rgba(42, 26, 20, .35), rgba(42, 26, 20, .8)), var(--foto) center / cover, var(--cacao-2); transition: opacity .25s ease, visibility 0s .25s; }
+.espera b { font: 800 clamp(24px, 7.4vw, 40px)/1.05 var(--font-d); color: var(--cream); text-align: center; text-shadow: 0 3px 0 var(--cacao-2); }
+.espera i { width: 150px; height: 10px; border: 3px solid var(--cacao-2); border-radius: 5px; background: linear-gradient(90deg, var(--gold) 0 0) 0 0 / 40% 100% no-repeat rgba(42, 26, 20, .8); animation: carga 1s ease-in-out infinite alternate; }
+@keyframes carga { to { background-position: 100% 0; } }
+.lista .espera { opacity: 0; visibility: hidden; pointer-events: none; }
 .panel.leaving { opacity: 0; pointer-events: none; }
 .card {
   width: min(100%, 460px);
@@ -222,8 +247,9 @@ button { font: inherit; color: inherit; }
 
 /* móvil estrecho */
 @media (max-width: 520px) and (min-height: 521px) {
-  .combo { top: calc(104px + var(--safe-t)); }
-  .chips { top: calc(150px + var(--safe-t)); }
+  .combo { top: calc(126px + var(--safe-t)); }
+  .chips { top: calc(168px + var(--safe-t)); }
+  .fiebre { top: calc(88px + var(--safe-t)); width: auto; right: calc(12px + var(--safe-r)); }
 }
 @media (max-width: 420px) {
   .card { padding: 16px 14px 14px; }
@@ -264,7 +290,9 @@ button { font: inherit; color: inherit; }
   .hud-top { padding-top: calc(6px + var(--safe-t)); }
   .hud-dist { font-size: 24px; }
   .hbtn { width: 34px; height: 34px; }
-  .chips { top: calc(70px + var(--safe-t)); }
+  .chips { top: calc(90px + var(--safe-t)); }
+  .fiebre { top: calc(58px + var(--safe-t)); }
+  .reto { bottom: calc(6px + var(--safe-b)); font-size: 13px; padding: 4px 12px 7px; }
   .hud-right { flex-direction: row-reverse; align-items: center; }
 }
 @media (min-width: 900px) and (min-height: 600px) {
@@ -272,11 +300,12 @@ button { font: inherit; color: inherit; }
   .hud-dist { font-size: 36px; }
   .cnt { font-size: 24px; }
   .cnt canvas { height: 24px; }
-  .chips { left: 20px; top: 110px; }
+  .chips { left: 20px; top: 136px; }
+  .fiebre { left: 20px; top: 100px; width: 260px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card { animation: none; }
+  .card, .fiebre.on, .reto.entra, .espera i { animation: none; }
   .hud-dist.pulse { animation: none; }
   .banner.show { animation: none; }
   .panel { transition: none; }

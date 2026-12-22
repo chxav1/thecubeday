@@ -19,13 +19,18 @@
     FAST_FALL: 4800, // agacharse en el aire
     COYOTE: 0.07,
     BUFFER: 0.12,
-    STOMP_V: 380, // rebote al pisar una iguana
+    STOMP_V: 380, // rebote al pisar un bicho
+    DOBLE_V: 400, // segundo salto, en el aire
   };
-  const SPEED = { START: 178, MAX: 470, TAU: 68, INTRO: 60, VIEW_T: 0.6, DIE_DECAY: 7, TURBO: 1.3 };
-  const PX_PER_M = 10;
-  const BONUS = { coin: 2, arepa: 10, dorada: 50, stomp: 25, smash: 15 };
-  const MULT_STEP = 10; // cada 10 premios seguidos sube el multiplicador (máximo x3)
-  const COMBO_T = 1.7; // segundos para encadenar la racha
+  // la velocidad crece de forma exponencial hasta que un obstáculo tarda VIEW_T segundos en cruzar la pantalla
+  const SPEED = { START: 205, MAX: 640, TAU: 150, INTRO: 60, VIEW_T: 0.45, DIE_DECAY: 7, TURBO: 1.3 };
+  const DIF_TAU = 48; // segundos: marca lo rápido que aparecen los enemigos difíciles y se juntan los huecos
+  const PX_PER_M = 14;
+  // metros extra. Las monedas no dan metros: cuentan aparte, multiplicadas por la racha, y llenan la fiebre
+  const BONUS = { arepa: 5, dorada: 25, stomp: 3, smash: 1, roce: 1, reto: 25 };
+  const RACHAS = [15, 40, 80, 140]; // premios seguidos para x2, x3, x4 y x5
+  const FIEBRE = { moneda: 0.013, arepa: 0.08, dorada: 0.2, pisa: 0.05, roce: 0.03, reto: 0.3, dura: 5.5 }; // lo que llena la barra de fiebre
+  const COMBO_T = 1.15; // segundos para encadenar la racha
   const POWER_T = { iman: 9, doble: 10, turbo: 5.5 };
   const CYCLE_S = 52;
   const CYCLE_START = 0.1;
@@ -38,7 +43,7 @@
   const GROUND_VIS = 26; // franja mínima de tierra bajo la hierba
   const TRAMO = 500; // metros que dura cada paisaje
   const TAP_DECIDE = 0.05; // s que se espera para distinguir un toque de un deslizamiento hacia abajo
-  const RECORD_KEY = 'carrera_record_v1';
+  const RECORD_KEY = 'carrera_record_v2';
 
 
   const OBST = {
@@ -49,11 +54,15 @@
     budare: { box: [1, 2, 22, 8], anim: 7 },
     sacos2: { box: [2, 2, 12, 18] },
     sacos3: { box: [2, 2, 13, 26] },
-    zamuro: { box: [2, 4, 16, 6], anim: 9, fly: true, vx: 30 },
-    picada: { sprite: 'zamuro', box: [2, 4, 16, 6], anim: 14, fly: true, vx: 45, swoop: true },
-    guacamaya: { box: [2, 4, 18, 6], anim: 11, fly: true, vx: 78 },
+    zamuro: { box: [2, 4, 16, 6], anim: 9, fly: true, vx: 30, stomp: true },
+    picada: { sprite: 'zamuro', box: [2, 4, 16, 6], anim: 14, fly: true, vx: 45, swoop: true, stomp: true },
+    bombardero: { sprite: 'zamuro', box: [2, 4, 16, 6], anim: 11, fly: true, vx: 12, stomp: true, suelta: true },
+    guacamaya: { box: [2, 4, 18, 6], anim: 11, fly: true, vx: 78, stomp: true },
     coco: { box: [1, 1, 9, 9], anim: 12, vx: 105, roll: true },
+    cocoAlto: { sprite: 'coco', box: [1, 1, 9, 9], anim: 14, vx: 60, bote: 46 },
     iguana: { box: [2, 1, 20, 5], anim: 8, vx: 34, stomp: true },
+    iguanaSalta: { sprite: 'iguana', box: [2, 1, 20, 5], anim: 12, vx: 48, stomp: true, brinca: true },
+    estampida: { sprite: 'iguana', box: [2, 1, 20, 5], anim: 14, vx: 70, stomp: true },
   };
   const REASONS = {
     empanadas2: 'Tropezaste con las empanadas.',
@@ -65,22 +74,34 @@
     sacos3: 'Los sacos de maíz no se apartan.',
     zamuro: 'El zamuro te pilló.',
     picada: 'Ese zamuro bajó en picada.',
+    bombardero: 'El zamuro te pilló.',
+    cocoAlto: 'Ese coco botaba demasiado.',
+    iguanaSalta: 'Una iguana saltarina. Lo que faltaba.',
+    estampida: 'Te arrolló la estampida.',
     guacamaya: 'La guacamaya iba con prisa.',
     coco: 'Un coco rodando, quién lo iba a decir.',
     iguana: 'La iguana se deja pisar... pero por arriba, papi.',
   };
+  // minD: dificultad (0 a 1) a la que empieza a salir. 0,2 son unos 11 s de carrera; 0,45, medio minuto
   const PATTERNS = [
-    { id: 'suelo', minD: 0, w: 5 },
-    { id: 'iguana', minD: 0, w: 2.2 },
-    { id: 'pajaro', minD: 0.05, w: 2.4 },
-    { id: 'coco', minD: 0.1, w: 1.7 },
-    { id: 'picada', minD: 0.2, w: 1.6 },
-    { id: 'combo', minD: 0.22, w: 1.5 },
-    { id: 'guacamaya', minD: 0.3, w: 1.2 },
-    { id: 'doble', minD: 0.32, w: 1.4 },
-    { id: 'iguanas', minD: 0.38, w: 1.1 },
-    { id: 'pinza', minD: 0.5, w: 1.0 },
-    { id: 'triple', minD: 0.6, w: 1.0 },
+    { id: 'suelo', minD: 0, w: 3 },
+    { id: 'iguana', minD: 0, w: 2.4 },
+    { id: 'pajaro', minD: 0.04, w: 2 },
+    { id: 'coco', minD: 0.08, w: 1.5 },
+    { id: 'combo', minD: 0.12, w: 1.6 },
+    { id: 'iguanas', minD: 0.14, w: 1.6 },
+    { id: 'doble', minD: 0.2, w: 1.9 },
+    { id: 'picada', minD: 0.2, w: 1.4 },
+    { id: 'tunel', minD: 0.25, w: 1.3 },
+    { id: 'iguanaSalta', minD: 0.28, w: 1.2 },
+    { id: 'bandada', minD: 0.32, w: 1.4 },
+    { id: 'guacamaya', minD: 0.35, w: 1.1 },
+    { id: 'cocoAlto', minD: 0.38, w: 1.2 },
+    { id: 'pinza', minD: 0.4, w: 1.5 },
+    { id: 'bombardero', minD: 0.45, w: 1.3 },
+    { id: 'muralla', minD: 0.48, w: 1.2 },
+    { id: 'triple', minD: 0.5, w: 1.6 },
+    { id: 'cadena', minD: 0.65, w: 2.2 },
   ];
   const BIRD_Y = { bajo: -12, medio: -21, alto: -44, cielo: -64 };
   const BIRD_BOX_BOTTOM = 10;
@@ -97,7 +118,7 @@
     btnSfx: $('btnSfx'), btnMusic: $('btnMusic'), btnPause: $('btnPause'),
     startHoy: $('startHoy'), startBest: $('startBest'), startBestM: $('startBestM'),
     overReason: $('overReason'), overM: $('overM'), overA: $('overA'), overC: $('overC'), overR: $('overR'),
-    overRec: $('overRec'), overNew: $('overNew'), overPts: $('overPts'), overNote: $('overNote'), live: $('live'),
+    overRec: $('overRec'), overFalta: $('overFalta'), fiebre: $('fiebre'), fiebreBar: $('fiebreBar'), reto: $('reto'), overNew: $('overNew'), overPts: $('overPts'), overNote: $('overNote'), live: $('live'),
   };
   const chips = {};
   document.querySelectorAll('.chip[data-power]').forEach((c) => { chips[c.dataset.power] = { el: c, bar: c.querySelector('i'), shown: -1 }; });
@@ -121,24 +142,39 @@
   let cycle = CYCLE_START, time = 0, dieT = 0, overT = 0, deathBy = 'empanadas2';
   let record = 0, awarded = false;
   let nextObstX = 0, lastPattern = '', samePatternCount = 0, lastPowerT = -99, quietUntil = 0;
+  let fiebre = 0, fiebres = 0, enFiebre = false, avisado = false; // barra que llenan los premios; llena, cinco segundos arrasando
   let shakeT = 0, shakeMag = 0, flashA = 0, invulnT = 0, bannerT = 0, golpeA = 0, grisA = 0;
   const power = { iman: 0, escudo: 0, doble: 0, turbo: 0 };
 
   const player = {
     py: 0, prevPy: 0, vy: 0, onGround: true, ducking: false, coyote: 0, buffer: 0, holdT: 0,
-    anim: 0, blinkT: 2.5, dustT: 0, hit: false,
+    anim: 0, blinkT: 2.5, dustT: 0, hit: false, doble: true, pisas: 0,
   };
   const input = { jumpHeld: false, duckHeld: false, duckSources: 0, ptrId: -1, ptrY: 0, pending: false, pendingT: 0, swipeDuck: false };
 
   // ---------------------------------------------------------------- pools
   function pool(n, make) { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = make(); return a; }
-  const obstacles = pool(20, () => ({ on: false, type: '', x: 0, prevX: 0, y: 0, baseY: 0, toY: 0, vx: 0, ph: 0, dead: 0, dive: -1 }));
+  const obstacles = pool(40, () => ({ on: false, type: '', x: 0, prevX: 0, y: 0, baseY: 0, toY: 0, vx: 0, vy: 0, ph: 0, dead: 0, dive: -1, roce: 99, paso: false }));
   // goods: 0 moneda, 1 arepa, 2 arepa dorada, 3 potenciador (kind)
-  const goods = pool(90, () => ({ on: false, type: 0, kind: '', x: 0, y: 0, ph: 0 }));
+  const goods = pool(200, () => ({ on: false, type: 0, kind: '', x: 0, y: 0, ph: 0 }));
   const parts = pool(220, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, g: 0, life: 0, max: 1, kind: 0, col: 0 }));
-  const pops = pool(16, () => ({ on: false, x: 0, y: 0, life: 0, str: '', c: null, g: 1 }));
+  const pops = pool(24, () => ({ on: false, x: 0, y: 0, life: 0, str: '', c: null, g: 1 }));
   const MIX = { a: 0, b: 0, t: 0, night: 0, dusk: 0 };
 
+  const retos = window.CubeRetos.crear({
+    el: el.reto,
+    lista: [
+      { id: 'moneda', n: (k) => 25 + k * 15, t: (n) => `Coge ${n} monedas` },
+      { id: 'pisa', n: (k) => 2 + k, t: (n) => `Pisa ${n} bichos` },
+      { id: 'doble', n: (k) => 3 + k * 2, t: (n) => `Haz ${n} saltos dobles` },
+      { id: 'agacha', n: (k) => 1 + k, t: (n) => `Agáchate bajo ${n} pájaros`, desde: 1 },
+      { id: 'roce', n: (k) => 2 + k, t: (n) => `Esquiva ${n} por los pelos`, desde: 1 },
+      { id: 'arepa', n: (k) => 1 + k, t: (n) => `Coge ${n} arepas`, desde: 1 },
+      { id: 'racha', n: (k) => 15 + k * 10, t: (n) => `Llega a racha ${n}`, max: true },
+      { id: 'cadena', n: (k) => Math.min(5, 1 + Math.ceil(k / 2)), t: (n) => `Pisa ${n} sin tocar el suelo`, max: true, desde: 2 },
+    ],
+    premia() { bonus += BONUS.reto; addPop(PLAYER_X + 10, GROUND + player.py - 48, '+' + BONUS.reto, '#ffcf00'); showBanner('¡Reto cumplido!', `+${BONUS.reto} m`); Audio.play('reto'); llena(FIEBRE.reto); },
+  });
   function take(list) { for (let i = 0; i < list.length; i++) if (!list[i].on) return list[i]; return null; }
 
   let seed = (Date.now() ^ 0x5bd1e995) >>> 0;
@@ -169,7 +205,7 @@
     const portrait = innerHeight > innerWidth;
     const touch = mqCoarse.matches || 'ontouchstart' in window;
     el.app.classList.toggle('is-portrait', portrait);
-    el.app.classList.toggle('is-touch', touch);
+    document.documentElement.classList.toggle('is-touch', touch);
     const r = el.box.getBoundingClientRect();
     const bw = Math.max(200, r.width), bh = Math.max(150, r.height);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -182,8 +218,9 @@
   }
 
   // ---------------------------------------------------------------- partida
-  function difficulty() { return clamp((speed - SPEED.START) / (SPEED.MAX - SPEED.START), 0, 1); }
-  function maxSpeed() { return Math.min(SPEED.MAX, ((W - PLAYER_X) / SPEED.VIEW_T) * 0.9); }
+  // depende del tiempo y no de la velocidad: en vertical se ve menos camino y la velocidad máxima es menor
+  function difficulty() { return 1 - Math.exp(-runT / DIF_TAU); }
+  function maxSpeed() { return Math.min(SPEED.MAX, (W - PLAYER_X) / SPEED.VIEW_T); }
 
   function clearWorld() {
     obstacles.forEach((o) => { o.on = false; });
@@ -199,6 +236,7 @@
     runT = 0; dist = 0; bonus = 0; metres = 0; lastMilestone = 0;
     arepas = 0; coins = 0; stomps = 0; bestCombo = 0; combo = 0; comboT = 0; comboMult = 1;
     power.iman = 0; power.escudo = 0; power.doble = 0; power.turbo = 0;
+    fiebre = 0; fiebres = 0; enFiebre = false; avisado = false; player.doble = true; player.pisas = 0;
     invulnT = 0; lastPowerT = -99; quietUntil = 0;
     speed = SPEED.START; cycle = CYCLE_START; awarded = false; grisA = 0;
     if (window.CubePuntos) window.CubePuntos.empieza('carrera');
@@ -206,7 +244,7 @@
     viaje.n = 0; ESC.cargaBioma(1).catch(() => {});
     player.py = 0; player.prevPy = 0; player.vy = 0; player.onGround = true; player.hit = false; player.ducking = false;
     input.jumpHeld = false; input.pending = false;
-    nextObstX = cam + W + 60;
+    nextObstX = cam + W + 110;
     lastPattern = ''; samePatternCount = 0;
     hidePanel(el.pStart); hidePanel(el.pOver); el.pPause.hidden = true;
     el.app.classList.add('is-playing');
@@ -215,7 +253,8 @@
     shownM = -1; shownA = -1; shownC = -1;
     syncHud(true);
     Audio.play('start');
-    Audio.music(true);
+    Audio.ritmo(1); Audio.music(true);
+    retos.empieza();
   }
 
   function die(type) {
@@ -237,7 +276,7 @@
   function gameOver() {
     state = 'over';
     overT = 0;
-    el.btnPause.hidden = true;
+    el.btnPause.hidden = true; retos.para();
     el.app.classList.remove('is-playing');
     Audio.music(false);
     const final = metres;
@@ -255,6 +294,7 @@
     el.overR.textContent = bestCombo;
     el.overRec.textContent = record;
     el.overNew.hidden = !isNew || final === 0;
+    el.overFalta.textContent = !isNew && record > final ? `Te quedaste a ${record - final} m.` : '';
     if (res) {
       el.overPts.textContent = res.sumados > 0 ? `+${res.sumados} ${res.sumados === 1 ? 'punto' : 'puntos'}` : '';
       if (res.aviso) el.overNote.textContent = res.aviso;
@@ -304,14 +344,16 @@
 
   // ---------------------------------------------------------------- aparición
   function setOf(type) { return SPR[OBST[type].sprite || type]; }
-  function addObstacle(type, x, yTop) {
+  function addObstacle(type, x, yTop, suelto) {
     const o = take(obstacles);
     if (!o) return null;
-    const set = setOf(type);
+    const set = setOf(type), vx = OBST[type].vx || 0;
+    // los que se mueven salen más lejos, para cruzarse con Chigüi justo en el punto pensado: así los huecos son siempre justos
+    if (!suelto) x += (vx * Math.max(0, x - cam - PLAYER_X)) / speed;
     o.on = true; o.type = type; o.x = x; o.prevX = x; o.ph = rnd() * 10; o.dead = 0; o.dive = -1;
     o.y = yTop === undefined ? -(set.h - (set.pad || 0)) : yTop;
     o.baseY = o.y; o.toY = o.y;
-    o.vx = OBST[type].vx || 0;
+    o.vx = vx; o.vy = 0; o.roce = 99; o.paso = false;
     return o;
   }
   function addGood(x, y, type, kind) {
@@ -319,17 +361,19 @@
     if (!g) return;
     g.on = true; g.type = type; g.kind = kind || ''; g.x = x; g.y = y; g.ph = rnd() * 6;
   }
+  // los grupos sencillos van dejando sitio a los difíciles
+  const peso = (p, d) => (p.minD < 0.15 ? p.w * (1 - 0.65 * d) : p.w);
   function pickPattern(d) {
     let total = 0;
     for (let i = 0; i < PATTERNS.length; i++) {
       const p = PATTERNS[i];
-      if (d >= p.minD && !(p.id === lastPattern && samePatternCount >= 2)) total += p.w;
+      if (d >= p.minD && !(p.id === lastPattern && samePatternCount >= 2)) total += peso(p, d);
     }
     let k = rnd() * total;
     for (let i = 0; i < PATTERNS.length; i++) {
       const p = PATTERNS[i];
       if (d < p.minD || (p.id === lastPattern && samePatternCount >= 2)) continue;
-      k -= p.w;
+      k -= peso(p, d);
       if (k <= 0) return p.id;
     }
     return 'suelo';
@@ -364,44 +408,43 @@
     const d = difficulty();
     const id = pickPattern(d);
     if (id === lastPattern) samePatternCount++; else { lastPattern = id; samePatternCount = 1; }
-    let width = 0, closing = 0;
+    let width = 0;
     const special = rnd() < 0.18 ? 1 : rnd() < 0.06 ? 2 : 0; // arepa o arepa dorada en lugar de moneda
-    const landing = speed * lerp(0.78, 0.56, d) + 26;
+    const landing = speed * lerp(0.7, 0.55, d) + 24;
     if (id === 'suelo') {
       const t = groundType(d);
       addObstacle(t, x);
       width = SPR[t].w;
-      if (rnd() < 0.55) arcOf(x + width / 2, SPR[t].h, special);
+      if (rnd() < 0.85) arcOf(x + width / 2, SPR[t].h, special);
     } else if (id === 'iguana') {
-      const o = addObstacle('iguana', x);
-      width = SPR.iguana.w; closing = o ? o.vx : 0;
-      if (rnd() < 0.6) arcOf(x + width / 2 - 8, 14, special);
+      addObstacle('iguana', x);
+      width = SPR.iguana.w;
+      if (rnd() < 0.85) arcOf(x + width / 2 - 8, 14, special);
     } else if (id === 'iguanas') {
-      const gap = 40 + speed * 0.32;
-      addObstacle('iguana', x); const o = addObstacle('iguana', x + SPR.iguana.w + gap);
-      width = SPR.iguana.w * 2 + gap; closing = o ? o.vx : 0;
+      const gap = 22 + speed * 0.32, n = d > 0.5 && rnd() < 0.5 ? 3 : 2, paso = SPR.iguana.w + gap;
+      for (let i = 0; i < n; i++) { addObstacle('iguana', x + i * paso); if (i) arcOf(x + i * paso - gap / 2, 20, 0); }
+      width = SPR.iguana.w + (n - 1) * paso;
     } else if (id === 'pajaro' || id === 'guacamaya') {
       const type = id === 'pajaro' ? 'zamuro' : 'guacamaya';
       const y = birdHeight(d);
-      const o = addObstacle(type, x, y);
-      width = SPR[type].w; closing = o ? o.vx : 0;
+      addObstacle(type, x, y);
+      width = SPR[type].w;
       if (y === BIRD_Y.alto) lineOf(x - 8, 5, -12, false);
       else if (y === BIRD_Y.bajo && rnd() < 0.6) arcOf(x + width / 2, 10, special);
       else if (y === BIRD_Y.medio && rnd() < 0.5) lineOf(x - 6, 4, -7, false);
     } else if (id === 'picada') {
       const o = addObstacle('picada', x, BIRD_Y.cielo);
       if (o) { o.toY = rnd() < 0.5 ? BIRD_Y.medio : BIRD_Y.bajo; }
-      width = SPR.zamuro.w; closing = o ? o.vx : 0;
+      width = SPR.zamuro.w;
     } else if (id === 'coco') {
-      const o = addObstacle('coco', x);
-      width = SPR.coco.w; closing = o ? o.vx : 0;
+      addObstacle('coco', x);
+      width = SPR.coco.w;
       if (rnd() < 0.5) arcOf(x + 5, 12, special);
     } else if (id === 'combo') {
       const base = groundType(Math.min(d, 0.3));
       addObstacle(base, x);
-      const o = addObstacle('zamuro', x + SPR[base].w + landing + 20, BIRD_Y.medio);
+      addObstacle('zamuro', x + SPR[base].w + landing + 20, BIRD_Y.medio);
       width = SPR[base].w + landing + 20 + SPR.zamuro.w;
-      closing = o ? o.vx : 0;
       arcOf(x + SPR[base].w / 2, SPR[base].h, special);
     } else if (id === 'doble') {
       const a = groundType(Math.min(d, 0.25)), b = groundType(d);
@@ -412,8 +455,8 @@
     } else if (id === 'pinza') {
       // pájaro bajo (salta) y, justo después, uno medio (agáchate)
       addObstacle('zamuro', x, BIRD_Y.bajo);
-      const o = addObstacle('zamuro', x + SPR.zamuro.w + landing + 34, BIRD_Y.medio);
-      width = SPR.zamuro.w * 2 + landing + 34; closing = o ? o.vx : 0;
+      addObstacle('zamuro', x + SPR.zamuro.w + landing + 34, BIRD_Y.medio);
+      width = SPR.zamuro.w * 2 + landing + 34;
     } else if (id === 'triple') {
       let xx = x;
       for (let i = 0; i < 3; i++) {
@@ -422,21 +465,52 @@
         xx += SPR[t].w + (i < 2 ? landing : 0);
       }
       width = xx - x;
+    } else if (id === 'iguanaSalta' || id === 'cocoAlto') {
+      addObstacle(id, x);
+      width = setOf(id).w;
+    } else if (id === 'tunel') {
+      // pájaros medianos en fila: hay que aguantar agachado, con monedas por debajo
+      const n = 2 + (rnd() < d ? 1 : 0), paso = SPR.zamuro.w + 30;
+      for (let i = 0; i < n; i++) addObstacle('zamuro', x + i * paso, BIRD_Y.medio);
+      width = SPR.zamuro.w + (n - 1) * paso;
+      lineOf(x - 4, Math.floor(width / 15), -12, false);
+    } else if (id === 'bandada') {
+      // pájaros bajos separados justo lo que dura un rebote: se pueden pisar uno tras otro
+      const n = 2 + (rnd() < d ? 1 : 0), paso = SPR.zamuro.w + speed * 0.42;
+      for (let i = 0; i < n; i++) { addObstacle('zamuro', x + i * paso, BIRD_Y.bajo); arcOf(x + i * paso + paso / 2, 26, i === n - 1 ? special : 0); }
+      width = SPR.zamuro.w + (n - 1) * paso;
+    } else if (id === 'bombardero') {
+      addObstacle('bombardero', x, BIRD_Y.alto - 10);
+      width = SPR.zamuro.w;
+    } else if (id === 'muralla') {
+      const a = groundType(0.3), b = groundType(1);
+      addObstacle(a, x); addObstacle(b, x + SPR[a].w + 6);
+      width = SPR[a].w + SPR[b].w + 6;
+      arcOf(x + width / 2, 44, special || 1);
+    } else if (id === 'cadena') {
+      // tres o cuatro seguidos, mezclando saltar y agacharse
+      let xx = x; const n = 3 + (rnd() < d - 0.4 ? 1 : 0);
+      for (let i = 0; i < n; i++) {
+        const r = rnd(), t = r < 0.42 ? groundType(0.35) : r < 0.7 ? 'iguana' : 'zamuro';
+        addObstacle(t, xx, t === 'zamuro' ? (rnd() < 0.6 ? BIRD_Y.medio : BIRD_Y.bajo) : undefined);
+        if (t !== 'zamuro' && rnd() < 0.7) arcOf(xx + SPR[t].w / 2, SPR[t].h, 0);
+        xx += SPR[t].w + (i < n - 1 ? landing + 8 : 0);
+      }
+      width = xx - x;
     }
     // hueco hasta el siguiente grupo
-    const gapT = lerp(0.85, 0.46, d) + rnd() * lerp(0.75, 0.32, d);
-    const gap = Math.max(95, (speed + closing) * gapT + closing * 0.5);
-    if (gap > 130 && rnd() < 0.72) {
-      const n = 3 + Math.floor(rnd() * 4);
-      const r = rnd();
-      const gx = x + width + gap * 0.28;
-      if (r < 0.45) lineOf(gx, n, -17, false);
-      else if (r < 0.75) lineOf(gx, n, -46, false);
-      else lineOf(gx, n, -30, true);
-      if (rnd() < 0.12) addGood(gx + n * 15 + 6, -86, 2);
+    const gapT = lerp(0.62, 0.36, d) + rnd() * lerp(0.36, 0.16, d);
+    const gap = Math.max(70, speed * gapT);
+    if (gap > 60) {
+      const n = clamp(Math.floor((gap * 0.8) / 15), 3, 9), r = rnd(), gx = x + width + gap * 0.16;
+      if (r < 0.4) lineOf(gx, n, -17, false);
+      else if (r < 0.62) lineOf(gx, n, -46, false);
+      else if (r < 0.8) lineOf(gx, n, -30, true);
+      else { lineOf(gx, n, -17, false); lineOf(gx, n, -32, false); }
+      if (rnd() < 0.14) addGood(gx + (n * 15) / 2, -92, 2); // arepa dorada: pide salto doble
     }
     // potenciador de vez en cuando
-    if (metres > 250 && runT - lastPowerT > 11 && rnd() < 0.2 && gap > 120) {
+    if (runT > 9 && runT - lastPowerT > 13 && rnd() < 0.25 && gap > 90) {
       lastPowerT = runT;
       const kinds = ['iman', 'escudo', 'doble', 'turbo'];
       addGood(x + width + gap * 0.6, -40 - Math.floor(rnd() * 16), 3, kinds[Math.floor(rnd() * kinds.length)]);
@@ -461,9 +535,17 @@
   // evento de cada 1000 m: lluvia de monedas, fuegos artificiales y un respiro
   function milestone(n) {
     Audio.play('meta');
-    showBanner(`¡${n * MILESTONE} m!`, 'Llegas a ' + ESC.BIOMAS[(n * 2) % ESC.BIOMAS.length].nombre);
-    quietUntil = cam + W + speed * 2.2;
     const x0 = Math.max(nextObstX, cam + W + 20);
+    if (n % 2 === 0) {
+      // miles pares: estampida de iguanas, para pisarlas en cadena
+      showBanner('¡Estampida!', 'Písalas sin tocar el suelo');
+      const cuantas = Math.min(9, 5 + n / 2), paso = SPR.iguana.w + speed * 0.52;
+      for (let k = 0; k < cuantas; k++) { addObstacle('estampida', x0 + speed * 0.8 + k * paso); if (k) arcOf(x0 + speed * 0.8 + k * paso - paso / 2 + 11, 24, k % 3 === 0 ? 1 : 0); }
+      nextObstX = Math.max(nextObstX, x0 + speed * 1.5 + cuantas * paso);
+      return;
+    }
+    showBanner(`¡${n * MILESTONE} m!`, 'Llegas a ' + ESC.BIOMAS[(n * 2) % ESC.BIOMAS.length].nombre);
+    quietUntil = cam + W + speed * 1.7;
     for (let k = 0; k < 4; k++) {
       const gx = x0 + k * 70;
       for (let i = 0; i < 6; i++) addGood(gx + i * 14, -17 - Math.round(Math.abs(Math.sin((i / 5) * Math.PI)) * 40), i === 3 && k === 2 ? 2 : 0);
@@ -511,16 +593,18 @@
   }
 
   // ---------------------------------------------------------------- racha y premios
-  function addScore(base, x, y, color) {
+  let popT = -9;
+  function addScore(base, x, y, color, moneda) {
     combo++;
     comboT = COMBO_T;
     if (combo > bestCombo) bestCombo = combo;
-    const mult = 1 + Math.min(2, Math.floor(combo / MULT_STEP));
+    let mult = 1; while (mult <= RACHAS.length && combo >= RACHAS[mult - 1]) mult++;
+    retos.llega('racha', combo);
     if (mult > comboMult) { Audio.play('racha', mult); addPop(PLAYER_X + 4, GROUND + player.py - 40, 'x' + mult, '#ff9500'); }
     comboMult = mult;
-    const v = base * mult * (power.doble > 0 ? 2 : 1);
-    bonus += v;
-    addPop(x, y, '+' + v, color);
+    const v = base * (power.doble > 0 ? 2 : 1) * (moneda ? mult : 1);
+    if (moneda) coins += v; else bonus += v;
+    if (!moneda || time - popT > 0.16) { if (moneda) popT = time; addPop(x, y, '+' + v, color); }
     return v;
   }
 
@@ -536,6 +620,13 @@
     dust(4, PLAYER_X + 8, GROUND, 30);
   }
 
+  function saltoDoble() {
+    const p = player;
+    p.vy = -PHYS.DOBLE_V; p.buffer = 0; p.holdT = PHYS.HOLD_MAX; p.doble = false; p.ducking = false;
+    Audio.play('doble'); retos.suma('doble');
+    for (let i = 0; i < 9; i++) spawnPart(PLAYER_X + 8 + rnd() * 18, GROUND + p.py, (rnd() - 0.5) * 130 - 20, 30 + rnd() * 50, 0, 0.28, 1, 0);
+  }
+
   function updatePlayer(dt) {
     const p = player;
     p.prevPy = p.py;
@@ -543,6 +634,8 @@
       if (p.buffer > 0) p.buffer -= dt;
       if (p.onGround) p.coyote = PHYS.COYOTE; else if (p.coyote > 0) p.coyote -= dt;
       if (p.buffer > 0 && p.coyote > 0) doJump();
+      // en el aire, otro toque salta otra vez; si ya se está cayendo casi en el suelo, se guarda para el salto normal
+      else if (p.buffer > 0 && p.doble && !p.onGround && !(p.vy > 0 && p.py > -13)) saltoDoble();
     }
     let g = PHYS.GRAVITY;
     if (state === 'playing' && p.vy < 0 && input.jumpHeld && p.holdT < PHYS.HOLD_MAX) { g = PHYS.HOLD_GRAVITY; p.holdT += dt; }
@@ -551,7 +644,7 @@
       p.vy += g * dt;
       p.py += p.vy * dt;
       if (p.py >= 0) {
-        p.py = 0; p.vy = 0; p.onGround = true;
+        p.py = 0; p.vy = 0; p.onGround = true; p.doble = true; p.pisas = 0;
         if (state === 'playing') { dust(5, PLAYER_X + 8, GROUND, 50); Audio.play('land'); }
       }
     }
@@ -585,6 +678,29 @@
   }
   function stompsOrSmash(x, y, base) { addScore(base, x, y - 6, '#fff6e8'); }
 
+  // la barra de fiebre: se llena con premios y, llena, arrasa con todo durante unos segundos
+  function llena(v) {
+    if (enFiebre || state !== 'playing') return;
+    fiebre += v / (1 + fiebres * 0.18);
+    if (fiebre < 1) return;
+    fiebre = 1; fiebres++; enFiebre = true;
+    power.turbo = FIEBRE.dura; power.iman = Math.max(power.iman, FIEBRE.dura);
+    showBanner('¡Fiebre de arepas!', 'Llévatelo todo por delante');
+    Audio.play('fiebre'); shake(0.3, 4); if (!reduced) flashA = 0.35;
+    const x0 = cam + W + 10;
+    for (let k = 0; k < 26; k++) for (let q = 0; q < 2; q++) addGood(x0 + k * 26, -17 - q * 30 - Math.round((Math.sin(k * 0.5) + 1) * 9), k % 9 === 8 && !q ? 1 : 0);
+  }
+  // esquivar por muy poco también da premio
+  function mideRoce(o, sx, oy, b) {
+    if (o.paso || o.dead > 0) return;
+    if (sx + b[0] < pb[0] + pb[2] && sx + b[0] + b[2] > pb[0]) o.roce = Math.min(o.roce, Math.max(oy - (pb[1] + pb[3]), pb[1] - (oy + b[3])));
+    else if (sx + b[0] + b[2] <= pb[0]) {
+      o.paso = true;
+      if (OBST[o.type].fly && player.ducking) retos.suma('agacha');
+      if (o.roce < 7 && power.turbo <= 0) { retos.suma('roce'); llena(FIEBRE.roce); addScore(BONUS.roce, PLAYER_X + 6, GROUND + player.py - 38, '#fff6e8'); Audio.play('roce'); for (let i = 0; i < 5; i++) spawnPart(PLAYER_X + 10, pb[1] + pb[3] / 2, -60 - rnd() * 80, (rnd() - 0.5) * 70, 0, 0.3, 1, 0); }
+    }
+  }
+
   function hitObstacle(o, sx, oy) {
     const def = OBST[o.type];
     if (def.stomp && player.vy > 40 && pb[1] + pb[3] - oy < 11) {
@@ -594,9 +710,10 @@
       player.vy = -PHYS.STOMP_V;
       player.holdT = 0;
       player.onGround = false;
-      stomps++;
-      addScore(BONUS.stomp, sx, oy - 8, '#ffcf00');
-      Audio.play('stomp');
+      player.doble = true; player.pisas++; o.paso = true;
+      stomps++; retos.suma('pisa'); retos.llega('cadena', player.pisas); llena(FIEBRE.pisa);
+      addScore(BONUS.stomp * Math.min(5, player.pisas), sx, oy - 8, '#ffcf00');
+      Audio.play('stomp', player.pisas);
       for (let i = 0; i < 8; i++) spawnPart(sx + 10 + rnd() * 16, oy, (rnd() - 0.5) * 120, -40 - rnd() * 80, 400, 0.4, 1, 0);
       shake(0.1, 2);
       return;
@@ -627,13 +744,14 @@
         input.pendingT += dt;
         if (input.pendingT >= TAP_DECIDE) { input.pending = false; input.jumpHeld = true; player.buffer = PHYS.BUFFER; }
       }
-      const target = SPEED.START + (SPEED.MAX - SPEED.START) * (1 - Math.exp(-runT / SPEED.TAU));
-      speed = Math.min(target, maxSpeed());
+      speed = Math.min(SPEED.START * Math.exp(runT / SPEED.TAU), maxSpeed());
+      Audio.ritmo(1 + 0.45 * difficulty());
       const v = speed * (power.turbo > 0 ? SPEED.TURBO : 1);
       cam += v * dt;
       dist += v * dt;
       cycle += dt / CYCLE_S;
-      for (const k in power) if (k !== 'escudo' && power[k] > 0) power[k] = Math.max(0, power[k] - dt);
+      for (const k in power) if (k !== 'escudo' && power[k] > 0) { power[k] = Math.max(0, power[k] - dt); if (k === 'turbo' && power[k] === 0) { invulnT = Math.max(invulnT, 0.9); if (enFiebre) { enFiebre = false; fiebre = 0; } } }
+      if (enFiebre) fiebre = power.turbo / FIEBRE.dura;
       if (invulnT > 0) invulnT -= dt;
       if (comboT > 0) { comboT -= dt; if (comboT <= 0) { combo = 0; comboMult = 1; } }
       updatePlayer(dt);
@@ -652,10 +770,20 @@
           if (o.dive < 0 && sx < PLAYER_X + (speed + o.vx) * 0.75) { o.dive = 0; Audio.play('swoop'); }
           if (o.dive >= 0 && o.dive < 1) { o.dive = Math.min(1, o.dive + dt / 0.42); const u = o.dive * o.dive * (3 - 2 * o.dive); o.y = lerp(o.baseY, o.toY, u); }
         }
-        if (def.roll) o.y = o.baseY - Math.round(Math.abs(Math.sin(time * 9 + o.ph)) * 3);
+        if (def.bote) o.y = o.baseY - Math.abs(Math.sin(time * 5 + o.ph)) * def.bote;
+        if (def.brinca) { // salta cuando te acercas y cae antes de llegar
+          if (o.dive < 0 && sx < PLAYER_X + (speed + o.vx) * 0.75) { o.dive = 0; o.vy = -330; Audio.play('swoop'); }
+          if (o.dive === 0) { o.vy += 1300 * dt; o.y += o.vy * dt; if (o.y >= o.baseY) { o.y = o.baseY; o.dive = 1; } }
+        }
+        if (def.suelta && o.dive < 0 && sx < W - 34) { // el zamuro deja caer un coco, que luego rueda
+          o.dive = 1; Audio.play('swoop'); const c = addObstacle('coco', o.x + 4, o.y + 10, true); if (c) { c.baseY = -(setOf('coco').h - (setOf('coco').pad || 0)); c.dive = 0; c.vx = 0; }
+        }
+        if (def.roll && o.dive === 0) { o.vy += 1300 * dt; o.y += o.vy * dt; if (o.y >= o.baseY) { o.dive = 1; o.vx = 60; dust(3, sx + 5, GROUND, 20); } }
+        else if (def.roll) o.y = o.baseY - Math.round(Math.abs(Math.sin(time * 9 + o.ph)) * 3);
         const set = setOf(o.type);
         const b = set.box || def.box;
         const oy = GROUND + o.y + b[1];
+        mideRoce(o, sx, oy, b);
         if (overlap(pb[0], pb[1], pb[2], pb[3], sx + b[0], oy, b[2], b[3])) {
           hitObstacle(o, sx, oy);
           if (state !== 'playing') break;
@@ -680,6 +808,7 @@
       const m = Math.floor(dist / PX_PER_M) + bonus;
       if (Math.floor(m / MILESTONE) > lastMilestone) { lastMilestone = Math.floor(m / MILESTONE); milestone(lastMilestone); }
       metres = m;
+      if (!avisado && record > 300 && metres > record) { avisado = true; showBanner('¡Nuevo récord!', 'A partir de aquí, todo es tuyo'); Audio.play('meta'); firework(W * 0.5, Math.max(40, GROUND - 150)); }
       miraPaisaje();
     } else if (state === 'dying') {
       dieT += dt;
@@ -725,14 +854,16 @@
       Audio.play('power');
       if (g.kind === 'escudo') power.escudo = 1; else power[g.kind] = POWER_T[g.kind];
       const names = { iman: 'Imán', escudo: 'Escudo', doble: 'Puntos x2', turbo: 'Turbo' };
-      showBanner(names[g.kind], g.kind === 'iman' ? 'Las monedas vienen solas' : g.kind === 'escudo' ? 'Aguanta un golpe' : g.kind === 'doble' ? 'Todo vale el doble' : 'Arrasa con todo');
+      showBanner(names[g.kind], g.kind === 'iman' ? 'Las monedas vienen solas' : g.kind === 'escudo' ? 'Aguanta un golpe' : g.kind === 'doble' ? 'Todo cuenta doble' : 'Arrasa con todo');
       for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; spawnPart(cx, cy, Math.cos(a) * 90, Math.sin(a) * 90, 0, 0.45, 2, 0); }
       return;
     }
     let base;
-    if (g.type === 0) { coins++; base = BONUS.coin; Audio.play('coin', combo); }
+    llena(g.type === 0 ? FIEBRE.moneda : g.type === 1 ? FIEBRE.arepa : FIEBRE.dorada);
+    retos.suma(g.type === 0 ? 'moneda' : 'arepa');
+    if (g.type === 0) { base = 1; Audio.play('coin', combo); }
     else { arepas++; base = g.type === 2 ? BONUS.dorada : BONUS.arepa; Audio.play(g.type === 2 ? 'dorada' : 'arepa'); }
-    addScore(base, sx, cy - 10, g.type === 2 ? '#fff6e8' : '#ffcf00');
+    addScore(base, sx, cy - 10, g.type === 0 ? '#ffcf00' : '#fff6e8', g.type === 0);
     const n = g.type === 2 ? 10 : g.type === 1 ? 5 : (reduced ? 2 : 3);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + rnd() * 0.4, v = 40 + rnd() * (g.type === 2 ? 80 : 50);
@@ -766,7 +897,7 @@
     if (DEBUG) fpsTick();
   }
 
-  let shownM = -1, shownA = -1, shownC = -1, shownCombo = -1, shownMult = -1;
+  let shownF = -1, shownM = -1, shownA = -1, shownC = -1, shownCombo = -1, shownMult = -1;
   function syncHud(force) {
     if (state !== 'playing' && state !== 'dying' && !force) return;
     if (metres !== shownM) { shownM = metres; el.hudM.textContent = metres; }
@@ -779,10 +910,12 @@
       if (comboMult !== shownMult) { shownMult = comboMult; el.comboX.textContent = 'x' + comboMult; el.combo.dataset.mult = comboMult; }
       el.comboBar.style.transform = 'scaleX(' + (comboT / COMBO_T).toFixed(2) + ')';
     }
+    const q = Math.round(fiebre * 50) / 50;
+    if (q !== shownF) { shownF = q; el.fiebreBar.style.transform = `scaleX(${q})`; el.fiebre.classList.toggle('on', enFiebre); }
     for (const k in chips) {
       const c = chips[k];
       const v = k === 'escudo' ? (power.escudo > 0 ? 1 : 0) : power[k] / POWER_T[k];
-      const on = v > 0 && state === 'playing';
+      const on = v > 0 && state === 'playing' && !(enFiebre && (k === 'turbo' || k === 'iman'));
       if (on !== !c.el.hidden) c.el.hidden = !on;
       if (on && Math.abs(v - c.shown) > 0.01) { c.shown = v; c.bar.style.transform = 'scaleX(' + v.toFixed(2) + ')'; }
     }
@@ -948,6 +1081,9 @@
       get combo() { return combo; }, get cycle() { return cycle; }, get speed() { return speed; }, get size() { return { W, H, GROUND }; },
       get birds() { return Object.assign({}, BIRD_Y); },       get power() { return Object.assign({}, power); },
       set god(v) { dbg.god = !!v; }, setCycle(v) { cycle = v; }, paisaje(i, ya) { return ESC.cargaBioma(i).then(() => ponPaisaje(i, ya)); }, pintar() { render(1); }, addDist(px) { dist += px; },
+      probar(dt) { update(dt); }, tecla(a, on) { if (a === 'salta') { if (on) keyJump(); else input.jumpHeld = false; } else setDuck(on, DUCK_KEY); }, obstaculos: obstacles, premios: goods, player, caja: () => playerBox(pb).slice(), PHYS, OBST, setOf: (t) => setOf(t), empieza: startRun, semilla(v) { seed = v >>> 0; },
+      get tiempo() { return time; },
+      get datos() { return { t: runT, d: difficulty(), speed, cam, PLAYER_X, W, GROUND, nextObstX, turbo: power.turbo, invul: invulnT, fiebres, stomps, bestCombo, deathBy, bonus, dist, combo, escudo: power.escudo, reto: retos.actual }; },
       givePower(k) { if (k === 'escudo') power.escudo = 1; else power[k] = POWER_T[k]; },
     };
   }
@@ -985,7 +1121,7 @@
     }).catch((e) => {
       console.error(e);
       el.btnStart.disabled = true;
-      el.btnStart.textContent = 'Este navegador no puede con el juego';
+      el.btnStart.textContent = 'Este navegador no puede con el juego'; el.app.classList.add('lista');
     });
   }
   init();

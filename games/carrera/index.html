@@ -13,7 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/games/carrera/carrera.css?v=4">
+<link rel="stylesheet" href="/games/carrera/carrera.css?v=5">
+<script>if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.documentElement.classList.add('is-touch');</script>
 </head>
 <body>
 <div class="app" id="app">
@@ -49,6 +50,7 @@
           </div>
         </div>
       </div>
+      <div class="fiebre" id="fiebre" aria-hidden="true"><canvas data-icon="dorada"></canvas><i><u id="fiebreBar"></u></i></div>
       <div class="chips">
         <span class="chip" data-power="iman" hidden><canvas data-icon="iman"></canvas>Imán<i></i></span>
         <span class="chip" data-power="escudo" hidden><canvas data-icon="escudo"></canvas>Escudo<i></i></span>
@@ -56,15 +58,18 @@
         <span class="chip" data-power="turbo" hidden><canvas data-icon="turbo"></canvas>Turbo<i></i></span>
       </div>
       <div class="combo" id="combo" hidden><b id="comboX">x1</b><span>racha <span id="comboN">0</span></span><em><i id="comboBar"></i></em></div>
+      <p class="reto" id="reto" hidden></p>
       <div class="banner" id="banner" hidden><b id="bannerT"></b><span id="bannerS"></span></div>
     </div>
+
+    <div class="espera" id="espera" aria-hidden="true" style="--foto:url(/games/comun/portada/carrera.webp)"><b>Carrera de arepas</b><i></i></div>
 
     <section class="panel" id="pStart" aria-labelledby="startTitle">
       <div class="card card-start">
         <div class="start-head">
           <p class="kicker">The Cube Games · beta</p>
           <h1 id="startTitle">Carrera de arepas</h1>
-          <p class="lead">De Caracas a los Andes con Chigüi. Esquiva, pisa iguanas y no sueltes la racha.</p>
+          <p class="lead">De Caracas a los Andes con Chigüi. Cada vez más rápido, cada vez más bichos.</p>
         </div>
         <div class="controls">
           <div class="ctl">
@@ -74,7 +79,7 @@
               <circle cx="24" cy="20" r="4" fill="currentColor"/>
               <path d="M24 26v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
             </svg>
-            <div><b class="touch-only">Toca</b><b class="keys-only">Clic o Espacio</b><span>saltar</span><small>Mantén para saltar más alto</small></div>
+            <div><b class="touch-only">Toca</b><b class="keys-only">Clic o Espacio</b><span>saltar</span><small>En el aire, toca otra vez: salto doble</small></div>
           </div>
           <div class="ctl">
             <svg class="ctl-ico" viewBox="0 0 48 48" aria-hidden="true">
@@ -86,16 +91,16 @@
           </div>
         </div>
         <ul class="legend">
-          <li><canvas data-icon="coin"></canvas><span>+2 m</span></li>
-          <li><canvas data-icon="arepa"></canvas><span>+10 m</span></li>
-          <li><canvas data-icon="dorada"></canvas><span>+50 m</span></li>
-          <li class="wide"><canvas data-icon="iguana"></canvas><span>písala: +25 m</span></li>
+          <li><canvas data-icon="coin"></canvas><span>llenan la fiebre</span></li>
+          <li><canvas data-icon="arepa"></canvas><span>+5 m</span></li>
+          <li><canvas data-icon="dorada"></canvas><span>+25 m</span></li>
+          <li class="wide"><canvas data-icon="iguana"></canvas><span>a los bichos, písalos</span></li>
           <li><canvas data-icon="iman"></canvas><span>imán</span></li>
           <li><canvas data-icon="escudo"></canvas><span>escudo</span></li>
-          <li><canvas data-icon="doble"></canvas><span>x2</span></li>
+          <li><canvas data-icon="doble"></canvas><span>doble</span></li>
           <li><canvas data-icon="turbo"></canvas><span>turbo</span></li>
         </ul>
-        <p class="rule">Encadena premios sin parar y la racha multiplica (x2, x3). 1 punto por cada 100 m, máximo 300 al día. <span id="startHoy"></span></p>
+        <p class="rule">Los premios llenan la barra de fiebre. Llena, arrasas con todo. 1 punto por cada 100 m, máximo 300 al día. <span id="startHoy"></span></p>
         <button class="btn btn-big" id="btnStart" type="button"><span class="touch-only">Toca para empezar</span><span class="keys-only">Empezar <small>(espacio)</small></span></button>
         <p class="best" id="startBest" hidden>Tu récord: <b id="startBestM">0</b> m</p>
       </div>
@@ -111,7 +116,7 @@
           <div><dt>Monedas</dt><dd id="overC">0</dd></div>
           <div><dt>Mejor racha</dt><dd id="overR">0</dd></div>
         </dl>
-        <p class="rec-line">Récord: <b id="overRec">0</b> m <span class="new-rec" id="overNew" hidden>Nuevo récord</span></p>
+        <p class="rec-line">Récord: <b id="overRec">0</b> m <span class="new-rec" id="overNew" hidden>Nuevo récord</span> <span id="overFalta"></span></p>
         <p class="pts" id="overPts"></p>
         <p class="pts-note" id="overNote"></p>
         <button class="btn btn-big" id="btnAgain" type="button">Otra vez</button>
@@ -133,9 +138,10 @@
 <script src="/cube-config.js?v=2"></script>
 <script src="/games/comun/puntos.js?v=3"></script>
 <script src="/games/comun/motor.js?v=2"></script>
-<script src="/games/carrera/escena.js?v=2"></script>
-<script src="/games/comun/sonido.js"></script>
-<script src="/games/carrera/audio.js?v=3"></script>
-<script src="/games/carrera/carrera.js?v=5"></script>
+<script src="/games/carrera/escena.js?v=3"></script>
+<script src="/games/comun/sonido.js?v=2"></script>
+<script src="/games/comun/retos.js?v=1"></script>
+<script src="/games/carrera/audio.js?v=4"></script>
+<script src="/games/carrera/carrera.js?v=6"></script>
 </body>
 </html>

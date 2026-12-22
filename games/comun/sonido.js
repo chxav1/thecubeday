@@ -33,7 +33,7 @@
         b.connect(f); f.connect(g); g.connect(bus); b.start(t, Math.random() * 0.4); b.stop(t + dur + 0.02);
       },
     };
-    const efectos = op.efectos(s), dur = 60 / op.tempo;
+    const efectos = op.efectos(s); let dur = 60 / op.tempo;
     function tic() {
       if (!ctx) return;
       if (sig < ctx.currentTime) sig = ctx.currentTime + 0.05;
@@ -62,6 +62,7 @@
       get musicOn() { return musicOn; },
       setSfx(v) { sfxOn = !!v; guardar(kS, sfxOn); if (ctx) s.sfx.gain.setTargetAtTime(sfxOn ? VOL.sfx : 0, ctx.currentTime, 0.02); },
       setMusic(v) { musicOn = !!v; guardar(kM, musicOn); if (ctx) s.mus.gain.setTargetAtTime(musicOn ? VOL.musica : 0, ctx.currentTime, 0.05); sincroniza(); },
+      ritmo(k) { dur = 60 / (op.tempo * k); }, // la música se acelera con la partida
       music(v) { quiere = !!v; sincroniza(); },
       suspend() { if (ctx && ctx.state === 'running') ctx.suspend(); if (timer) { clearInterval(timer); timer = 0; } },
       resume() { if (ctx && ctx.state === 'suspended') ctx.resume().then(sincroniza); else sincroniza(); },

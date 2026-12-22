@@ -29,6 +29,8 @@
     const $ = (s, r = root) => r.querySelector(s);
     let d = null;
     let cargando = false;
+    const HOJAS = [['puesto', 'Puesto'], ['premios', 'Premios'], ['canjes', 'Canjes'], ['reglas', 'Reglas']];
+    let hoy = 'puesto';
 
     async function carga() {
       if (cargando) return;
@@ -49,6 +51,9 @@
         <header class="view-head"><div><h1 id="h-juegos">Juegos</h1><p class="lead">La gente gana puntos jugando y los cambia por comida en tu puesto.</p></div>
           <a class="btn btn-soft btn-sm" href="/games/" target="_blank" rel="noopener">${icon('external')}Ver los juegos</a></header>
 
+        <div class="seg seg-full jg-tabs" role="group" aria-label="Partes de Juegos">${HOJAS.map(([k, n]) => `<button type="button" data-tab="${k}">${n}${k === 'canjes' && r.pendientes ? ` <b>${fmt(r.pendientes)}</b>` : ''}</button>`).join('')}</div>
+        <div id="jg-hojas">
+          <section class="jg-hoja" data-hoja="puesto" aria-label="Puesto" hidden>
         <article class="card">
           <div class="jg-abrir">
             <div><h2 id="jg-abierto-l">${a.abierto ? 'El puesto está abierto' : 'El puesto está cerrado'}</h2>
@@ -61,7 +66,8 @@
             <p><b>${fmt(r.pendientes)}</b><span>por entregar</span></p>
           </div>
         </article>
-
+          </section>
+          <section class="jg-hoja" data-hoja="premios" aria-label="Premios" hidden>
         <article class="card">
           <header class="card-head"><h2>Premios</h2><button type="button" class="btn btn-primary btn-sm" data-nuevo>${icon('plus')}Añadir</button></header>
           ${d.premios.length ? `<ul class="jg-premios">${d.premios.map((p) => `<li><button type="button" data-id="${esc(p.id)}"${p.activo ? '' : ' class="off"'}>
@@ -70,25 +76,54 @@
             <small>${!p.activo ? 'Escondido' : p.por_semana === 0 ? 'Agotado: 0 por semana' : `Quedan ${r.quedan[p.id] == null ? p.por_semana : r.quedan[p.id]} de ${p.por_semana} esta semana`}</small></span>
             ${icon('right')}</button></li>`).join('')}</ul>` : '<p class="hint">El puesto está vacío. Añade el primer premio.</p>'}
         </article>
-
-        <article class="card">
-          <h2 class="card-title">Reglas</h2>
-          <div class="jg-regla"><label for="jg-sem">Canjes por persona cada semana</label>${paso('jg-sem', a.canjes_semana, 1, 20)}</div>
-          <div class="jg-regla"><label for="jg-cad">Días para venir a buscarlo</label>${paso('jg-cad', a.caduca_dias, 1, 365)}</div>
-        </article>
-
+          </section>
+          <section class="jg-hoja" data-hoja="canjes" aria-label="Canjes" hidden>
         <article class="card">
           <h2 class="card-title">Últimos canjes</h2>
           ${d.canjes.length ? `<ul class="wins jg-canjes">${d.canjes.map((c) => {
             const cad = !c.canjeado_at && Date.parse(c.caduca) < Date.now();
             return `<li class="win-row${c.canjeado_at || cad ? ' done' : ''}"><div class="win-main"><strong>${esc(c.premio)}</strong><small>${esc(timeAgo(c.creado))}</small></div><span class="code-chip">${esc(c.codigo)}</span><span class="pill pill-${c.canjeado_at || cad ? 'done' : 'ok'}">${c.canjeado_at ? 'Entregado' : cad ? 'Caducado' : 'Por entregar'}</span></li>`;
           }).join('')}</ul><p class="hint">Para entregar un premio, escribe su código en Códigos.</p>` : '<p class="hint">Todavía no ha canjeado nadie.</p>'}
-        </article>`;
+        </article>
+          </section>
+          <section class="jg-hoja" data-hoja="reglas" aria-label="Reglas" hidden>
+        <article class="card">
+          <h2 class="card-title">Reglas</h2>
+          <div class="jg-regla"><label for="jg-sem">Canjes por persona cada semana</label>${paso('jg-sem', a.canjes_semana, 1, 20)}</div>
+          <div class="jg-regla"><label for="jg-cad">Días para venir a buscarlo</label>${paso('jg-cad', a.caduca_dias, 1, 365)}</div>
+        </article>
+          </section>
+        </div>`;
       dibuja(root);
+      ponHoja(hoy);
+      root.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => ponHoja(b.dataset.tab, true)));
+      desliza($('#jg-hojas'));
       $('#jg-abierto').addEventListener('change', abrir);
       $('[data-nuevo]').addEventListener('click', () => edita(null));
       root.querySelectorAll('.jg-premios button').forEach((b) => b.addEventListener('click', () => edita(d.premios.find((p) => String(p.id) === b.dataset.id))));
       pasos(root, (id, v) => ajustes(id === 'jg-sem' ? { canjes_semana: v } : { caduca_dias: v }));
+    }
+
+    function ponHoja(k, mueve) {
+      const n = (q) => HOJAS.findIndex((h) => h[0] === q), de = n(k) >= n(hoy) ? 28 : -28, cambia = k !== hoy;
+      hoy = k;
+      root.querySelectorAll('[data-hoja]').forEach((h) => { h.hidden = h.dataset.hoja !== k; h.style.setProperty('--de', de + 'px'); h.classList.toggle('va', !!mueve && cambia && !h.hidden); });
+      root.querySelectorAll('[data-tab]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.tab === k));
+        if (b.dataset.tab === k && mueve) b.parentNode.scrollTo({ left: b.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+      });
+    }
+    // pasar de pestaña arrastrando el dedo de lado
+    function desliza(caja) {
+      let x = null, y = 0;
+      caja.addEventListener('touchstart', (e) => { x = e.touches.length === 1 && !e.target.closest('input') ? e.touches[0].clientX : null; y = e.touches[0].clientY; }, { passive: true });
+      caja.addEventListener('touchend', (e) => {
+        if (x === null) return;
+        const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y; x = null;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+        const i = HOJAS.findIndex((h) => h[0] === hoy) + (dx < 0 ? 1 : -1);
+        if (HOJAS[i]) ponHoja(HOJAS[i][0], true);
+      }, { passive: true });
     }
 
     const paso = (id, v, min, max) => `<div class="stepper"><button type="button" class="step" data-paso="-1" aria-label="Menos">−</button><input id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}"><button type="button" class="step" data-paso="1" aria-label="Más">+</button></div>`;

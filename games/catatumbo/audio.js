@@ -13,6 +13,7 @@
     rayo(t) { s.ruido(s.sfx, t, 0.10, 0.75, 9000, 2500); s.ruido(s.sfx, t + 0.05, 0.9, 0.6, 900, 60); s.tono(s.sfx, 'sawtooth', 120, t, 0.4, 0.18, 32); },
     trueno(t, v) { s.ruido(s.sfx, t + 0.25, 1.6, 0.26 * (v || 1), 260, 45); s.ruido(s.sfx, t + 0.55, 1.2, 0.16 * (v || 1), 180, 40); },
     roce(t, k) { s.tono(s.sfx, 'square', 700 + 250 * (k || 0), t, 0.18, 0.12, 1700 + 300 * (k || 0)); s.ruido(s.sfx, t, 0.2, 0.2, 6000, 2000); },
+    reto(t) { [659, 784, 988, 1319].forEach((f, i) => s.tono(s.sfx, 'square', f, t + i * 0.06, 0.1, 0.11)); },
     turbo(t) { [440, 554, 659, 880, 1109, 1319, 1760].forEach((f, i) => s.tono(s.sfx, 'square', f, t + i * 0.045, 0.16, 0.11)); s.ruido(s.sfx, t, 1.0, 0.4, 300, 5000); },
     rompe(t) { s.ruido(s.sfx, t, 0.2, 0.45, 2800, 300); s.tono(s.sfx, 'square', 240, t, 0.12, 0.14, 90); },
     golpe(t) { s.ruido(s.sfx, t, 0.35, 0.6, 1800, 120); s.tono(s.sfx, 'square', 200, t, 0.3, 0.22, 48); },

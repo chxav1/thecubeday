@@ -565,7 +565,10 @@
     closeMenu();
     $$('.view').forEach((s) => { s.hidden = s.dataset.view !== v; });
     $$('[data-nav]').forEach((a) => {
-      if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (a.dataset.nav !== v) { a.removeAttribute('aria-current'); return; }
+      a.setAttribute('aria-current', 'page');
+      const barra = a.closest('.tabbar-6'); // en el móvil, la barra se desliza hasta la sección abierta
+      if (barra) barra.scrollTo({ left: a.offsetLeft - (barra.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' });
     });
     $('#topbar-title').textContent = TITLES[v];
     document.title = `${TITLES[v]} · ${PANEL_NAME}`;

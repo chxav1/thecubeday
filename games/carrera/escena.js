@@ -241,13 +241,17 @@ void main(){
       if (sx > 0 && e.biomaAnt >= 0) { suelo(e.biomaAnt, 0, Math.min(W, sx)); suelo(e.bioma, Math.max(0, sx), W); } else suelo(e.bioma, 0, W);
 
       // sombras, obstáculos y enemigos
-      const brillos = [];
+      const brillos = [], f0 = (o) => Math.floor(o.ph);
       for (const o of e.obstaculos) {
         if (!o.on) continue;
         const x = (o.prevX + (o.x - o.prevX) * e.alpha - cam) * K; if (x > W + 60) continue;
         const def = e.OBST[o.type], set = e.setOf(o.type), dive = def.swoop && o.dive >= 0 && o.dive < 1;
         sombra(x + set.w, GY + 1, set.ave ? 40 : set.w * 2.1, set.ave ? 0.28 : 0.4);
-        if (o.dead > 0) { m.color([1, 1, 1], Math.min(1, o.dead * 3)); fr('iguana_flat', 0, x + set.px * K, GY); m.limpia(); continue; }
+        if (o.dead > 0) { // pisado: la iguana queda plana; lo que vuela cae
+          m.color([1, 1, 1], Math.min(1, o.dead * 3)); const u = 0.45 - o.dead;
+          if (set.ave) fr(set.n === 'zamuro_fly' ? 'zamuro_dive' : set.n, f0(o), x + set.px * K, GY + (o.y + set.py + u * 40 + u * u * 420) * K); else fr('iguana_flat', 0, x + set.px * K, GY);
+          m.limpia(); continue;
+        }
         const f = Math.floor(t * (def.anim || 8) * 1.5 + o.ph);
         if (set.ave) fr(dive ? 'zamuro_dive' : set.n, f, x + set.px * K, GY + (o.y + set.py) * K);
         else fr(set.n, f, x + set.px * K, GY + (o.y + set.py) * K);

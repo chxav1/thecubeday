@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/games/comun/hub.css?v=6">
+  <link rel="stylesheet" href="/games/comun/hub.css?v=7">
 </head>
-<body>
+<body data-juego="carrera">
   <header class="cab">
     <a class="cab-logo" href="/" aria-label="The Cube Day, ir a la web"><img src="/img/logo-day.webp" alt="" width="40" height="40"></a>
     <p class="cab-marca">The Cube <span>Games</span></p>
@@ -21,47 +21,61 @@
   </header>
 
   <main class="hub">
-    <a class="meta" id="meta" href="#puesto" hidden>
-      <canvas id="metaDibujo" width="120" height="120" aria-hidden="true"></canvas>
-      <span class="meta-texto"><b id="metaTitulo"></b><span id="metaFalta"></span><span class="meta-barra"><i id="metaBarra"></i></span></span>
-    </a>
-
     <h1 class="oculto">Juegos</h1>
-    <section class="juegos" aria-label="Juegos">
-      <a class="juego juego-catatumbo" href="/games/catatumbo/">
-        <div class="juego-escena" aria-hidden="true"><video data-src="/games/comun/portada/catatumbo.mp4" poster="/games/comun/portada/catatumbo.webp" muted loop playsinline preload="none" width="640" height="362"></video></div>
-        <div class="juego-cuerpo">
-          <h2>Catatumbo</h2>
-          <p class="juego-desc">Reparte arepas en peñero por el lago de Maracaibo, con el cielo soltando rayos.</p>
-          <p class="juego-regla" data-juego="catatumbo"></p>
-          <div class="progreso" data-juego="catatumbo"><div class="progreso-barra"><i></i></div><p class="progreso-texto"></p></div>
-          <span class="juego-ir">Jugar</span>
-        </div>
-      </a>
-      <a class="juego juego-carrera" href="/games/carrera/">
-        <div class="juego-escena" aria-hidden="true"><video data-src="/games/comun/portada/carrera.mp4" poster="/games/comun/portada/carrera.webp" muted loop playsinline preload="none" width="640" height="362"></video></div>
-        <div class="juego-cuerpo">
-          <h2>Carrera de arepas</h2>
-          <p class="juego-desc">Corre con Chigüi de Caracas a los Andes. Salta, agáchate y no pares.</p>
-          <p class="juego-regla" data-juego="carrera"></p>
+    <section class="juegos" id="juegos" aria-label="Juegos">
+      <a class="juego juego-carrera activo" id="cartel-carrera" data-cartel="carrera" href="/games/carrera/">
+        <div class="juego-escena" aria-hidden="true"><video data-src="/games/comun/portada/carrera.mp4?v=2" poster="/games/comun/portada/carrera.webp?v=2" muted loop playsinline preload="none" width="432" height="712"></video></div>
+        <h2>Carrera<br>de arepas</h2>
+        <div class="juego-pie">
+          <p class="juego-desc">Salta, agáchate y pisa bichos de Caracas a los Andes.</p>
+          <div class="juego-datos">
+            <p class="juego-regla" data-juego="carrera"></p>
+            <p class="juego-record" data-record="carrera" hidden><b></b><span></span></p>
+          </div>
           <div class="progreso" data-juego="carrera"><div class="progreso-barra"><i></i></div><p class="progreso-texto"></p></div>
           <span class="juego-ir">Jugar</span>
         </div>
       </a>
-      <a class="juego juego-ajedrez" href="/games/ajedrez.html">
-        <div class="juego-escena escena-ajedrez" aria-hidden="true">
-          <div class="mini-tablero" id="miniTablero"></div>
-          <div class="hub-quim" id="hubQuim" data-cara="neutral"></div>
+      <a class="juego juego-catatumbo" id="cartel-catatumbo" data-cartel="catatumbo" href="/games/catatumbo/">
+        <div class="juego-escena" aria-hidden="true"><video data-src="/games/comun/portada/catatumbo.mp4?v=2" poster="/games/comun/portada/catatumbo.webp?v=2" muted loop playsinline preload="none" width="432" height="712"></video></div>
+        <h2>Catatumbo</h2>
+        <div class="juego-pie">
+          <p class="juego-desc">Reparte arepas en peñero mientras el cielo suelta rayos.</p>
+          <div class="juego-datos">
+            <p class="juego-regla" data-juego="catatumbo"></p>
+            <p class="juego-record" data-record="catatumbo" hidden><b></b><span></span></p>
+          </div>
+          <div class="progreso" data-juego="catatumbo"><div class="progreso-barra"><i></i></div><p class="progreso-texto"></p></div>
+          <span class="juego-ir">Jugar</span>
         </div>
-        <div class="juego-cuerpo">
-          <h2>Ajedrez contra Quim</h2>
+      </a>
+      <a class="juego juego-ajedrez" id="cartel-ajedrez" data-cartel="ajedrez" href="/games/ajedrez.html">
+        <div class="juego-escena escena-ajedrez" aria-hidden="true">
+          <div class="hub-quim" id="hubQuim" data-cara="neutral"></div>
+          <div class="mesa"><div class="mini-tablero" id="miniTablero"></div></div>
+        </div>
+        <h2>Ajedrez<br>contra Quim</h2>
+        <div class="juego-pie">
           <p class="juego-desc">Juega fuerte y te comenta cada jugada. Casi nadie le gana.</p>
-          <p class="juego-regla" data-juego="ajedrez"></p>
+          <div class="juego-datos">
+            <p class="juego-regla" data-juego="ajedrez"></p>
+            <p class="juego-record" data-record="ajedrez" hidden><b></b><span></span></p>
+          </div>
           <div class="progreso" data-juego="ajedrez"><div class="progreso-barra"><i></i></div><p class="progreso-texto"></p></div>
           <span class="juego-ir">Jugar</span>
         </div>
       </a>
     </section>
+    <nav class="elige" aria-label="Elegir juego">
+      <button type="button" data-ir="carrera" aria-label="Carrera de arepas" aria-current="true"><img src="/games/comun/portada/ico-carrera.webp" alt="" width="70" height="52"></button>
+      <button type="button" data-ir="catatumbo" aria-label="Catatumbo"><img src="/games/comun/portada/ico-catatumbo.webp" alt="" width="115" height="159"></button>
+      <button type="button" data-ir="ajedrez" aria-label="Ajedrez contra Quim"><i id="icoAjedrez"></i></button>
+    </nav>
+
+    <a class="meta" id="meta" href="#puesto" hidden>
+      <canvas id="metaDibujo" width="120" height="120" aria-hidden="true"></canvas>
+      <span class="meta-texto"><b id="metaTitulo"></b><span id="metaFalta"></span><span class="meta-barra"><i id="metaBarra"></i></span></span>
+    </a>
 
     <section class="puesto" id="puesto" aria-labelledby="puestoTitulo">
       <div class="toldo" aria-hidden="true"></div>
@@ -92,7 +106,7 @@
 
   <footer class="pie">
     <img src="/img/logo-alma-emblema.webp" alt="" width="34" height="34">
-    <p>The Cube · Tarragona</p>
+    <p>The Cube, Tarragona</p>
   </footer>
 
   <dialog class="hoja" id="hoja" aria-labelledby="hojaNombre">
@@ -121,6 +135,6 @@
 
   <script src="/cube-config.js?v=2"></script>
 <script src="/games/comun/puntos.js?v=3"></script>
-  <script type="module" src="/games/comun/hub.js?v=6"></script>
+  <script type="module" src="/games/comun/hub.js?v=7"></script>
 </body>
 </html>
