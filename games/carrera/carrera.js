@@ -28,9 +28,9 @@
   const PX_PER_M = 14;
   // metros extra. Las monedas no dan metros: cuentan aparte, multiplicadas por la racha, y llenan la fiebre
   const BONUS = { arepa: 5, dorada: 25, stomp: 3, smash: 1, roce: 1, reto: 25 };
-  const RACHAS = [15, 40, 80, 140]; // premios seguidos para x2, x3, x4 y x5
-  const FIEBRE = { moneda: 0.013, arepa: 0.08, dorada: 0.2, pisa: 0.05, roce: 0.03, reto: 0.3, dura: 5.5 }; // lo que llena la barra de fiebre
-  const COMBO_T = 1.15; // segundos para encadenar la racha
+  const RACHAS = [8, 20, 40, 70]; // premios seguidos para x2, x3, x4 y x5
+  const FIEBRE = { moneda: 0.03, arepa: 0.08, dorada: 0.2, pisa: 0.05, roce: 0.03, reto: 0.3, dura: 5.5 }; // lo que llena la barra de fiebre
+  const COMBO_T = 1.8; // segundos para encadenar la racha
   const POWER_T = { iman: 9, doble: 10, turbo: 5.5 };
   const CYCLE_S = 52;
   const CYCLE_START = 0.1;
@@ -164,7 +164,7 @@
   const retos = window.CubeRetos.crear({
     el: el.reto,
     lista: [
-      { id: 'moneda', n: (k) => 25 + k * 15, t: (n) => `Coge ${n} monedas` },
+      { id: 'moneda', n: (k) => 12 + k * 6, t: (n) => `Coge ${n} monedas` },
       { id: 'pisa', n: (k) => 2 + k, t: (n) => `Pisa ${n} bichos` },
       { id: 'doble', n: (k) => 3 + k * 2, t: (n) => `Haz ${n} saltos dobles` },
       { id: 'agacha', n: (k) => 1 + k, t: (n) => `Agáchate bajo ${n} pájaros`, desde: 1 },
@@ -394,14 +394,14 @@
 
   // monedas en arco siguiendo un salto, centradas en cx; h = altura del obstáculo
   function arcOf(cx, h, type) {
-    const n = 5, span = 16;
+    const n = 3, span = 24;
     for (let i = 0; i < n; i++) {
       const u = (i - (n - 1) / 2) / ((n - 1) / 2);
-      addGood(cx + (i - (n - 1) / 2) * span - 5, -(h + 16 + 20 * (1 - u * u)) - 4, i === 2 && type ? type : 0);
+      addGood(cx + (i - (n - 1) / 2) * span - 5, -(h + 16 + 20 * (1 - u * u)) - 4, i === 1 && type ? type : 0);
     }
   }
   function lineOf(x, n, y, wave) {
-    for (let i = 0; i < n; i++) addGood(x + i * 15, y + (wave ? Math.round(Math.sin(i * 0.9) * 10) : 0), 0);
+    for (let i = 0; i < n; i++) addGood(x + i * 20, y + (wave ? Math.round(Math.sin(i * 0.9) * 10) : 0), 0);
   }
 
   function spawnGroup(x) {
@@ -415,11 +415,11 @@
       const t = groundType(d);
       addObstacle(t, x);
       width = SPR[t].w;
-      if (rnd() < 0.85) arcOf(x + width / 2, SPR[t].h, special);
+      if (rnd() < 0.5) arcOf(x + width / 2, SPR[t].h, special);
     } else if (id === 'iguana') {
       addObstacle('iguana', x);
       width = SPR.iguana.w;
-      if (rnd() < 0.85) arcOf(x + width / 2 - 8, 14, special);
+      if (rnd() < 0.5) arcOf(x + width / 2 - 8, 14, special);
     } else if (id === 'iguanas') {
       const gap = 22 + speed * 0.32, n = d > 0.5 && rnd() < 0.5 ? 3 : 2, paso = SPR.iguana.w + gap;
       for (let i = 0; i < n; i++) { addObstacle('iguana', x + i * paso); if (i) arcOf(x + i * paso - gap / 2, 20, 0); }
@@ -429,9 +429,9 @@
       const y = birdHeight(d);
       addObstacle(type, x, y);
       width = SPR[type].w;
-      if (y === BIRD_Y.alto) lineOf(x - 8, 5, -12, false);
+      if (y === BIRD_Y.alto) lineOf(x - 8, 3, -12, false);
       else if (y === BIRD_Y.bajo && rnd() < 0.6) arcOf(x + width / 2, 10, special);
-      else if (y === BIRD_Y.medio && rnd() < 0.5) lineOf(x - 6, 4, -7, false);
+      else if (y === BIRD_Y.medio && rnd() < 0.5) lineOf(x - 6, 3, -7, false);
     } else if (id === 'picada') {
       const o = addObstacle('picada', x, BIRD_Y.cielo);
       if (o) { o.toY = rnd() < 0.5 ? BIRD_Y.medio : BIRD_Y.bajo; }
@@ -502,12 +502,11 @@
     const gapT = lerp(0.62, 0.36, d) + rnd() * lerp(0.36, 0.16, d);
     const gap = Math.max(70, speed * gapT);
     if (gap > 60) {
-      const n = clamp(Math.floor((gap * 0.8) / 15), 3, 9), r = rnd(), gx = x + width + gap * 0.16;
+      const n = clamp(Math.floor((gap * 0.5) / 20), 3, 5), r = rnd(), gx = x + width + gap * 0.16;
       if (r < 0.4) lineOf(gx, n, -17, false);
       else if (r < 0.62) lineOf(gx, n, -46, false);
-      else if (r < 0.8) lineOf(gx, n, -30, true);
-      else { lineOf(gx, n, -17, false); lineOf(gx, n, -32, false); }
-      if (rnd() < 0.14) addGood(gx + (n * 15) / 2, -92, 2); // arepa dorada: pide salto doble
+      else lineOf(gx, n, -30, true);
+      if (rnd() < 0.14) addGood(gx + (n * 20) / 2, -92, 2); // arepa dorada: pide salto doble
     }
     // potenciador de vez en cuando
     if (runT > 9 && runT - lastPowerT > 13 && rnd() < 0.25 && gap > 90) {
@@ -548,7 +547,7 @@
     quietUntil = cam + W + speed * 1.7;
     for (let k = 0; k < 4; k++) {
       const gx = x0 + k * 70;
-      for (let i = 0; i < 6; i++) addGood(gx + i * 14, -17 - Math.round(Math.abs(Math.sin((i / 5) * Math.PI)) * 40), i === 3 && k === 2 ? 2 : 0);
+      for (let i = 0; i < 4; i++) addGood(gx + i * 17, -17 - Math.round(Math.abs(Math.sin((i / 3) * Math.PI)) * 40), i === 2 && k === 2 ? 2 : 0);
     }
     nextObstX = Math.max(nextObstX, quietUntil);
     for (let k = 0; k < (reduced ? 1 : 3); k++) firework(W * (0.25 + 0.25 * k) + rnd() * 30, 30 + rnd() * Math.max(20, GROUND - 140));
@@ -688,7 +687,7 @@
     showBanner('¡Fiebre de arepas!', 'Llévatelo todo por delante');
     Audio.play('fiebre'); shake(0.3, 4); if (!reduced) flashA = 0.35;
     const x0 = cam + W + 10;
-    for (let k = 0; k < 26; k++) for (let q = 0; q < 2; q++) addGood(x0 + k * 26, -17 - q * 30 - Math.round((Math.sin(k * 0.5) + 1) * 9), k % 9 === 8 && !q ? 1 : 0);
+    for (let k = 0; k < 20; k++) addGood(x0 + k * 36, -20 - Math.round((Math.sin(k * 0.6) + 1) * 14), k % 7 === 6 ? 1 : 0); // un caminito, no un muro
   }
   // esquivar por muy poco también da premio
   function mideRoce(o, sx, oy, b) {
