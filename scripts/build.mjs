@@ -46,15 +46,12 @@ if (existsSync(join(root, 'reservas', 'index.html'))) {
   cpSync(join(root, 'reservas', 'index.html'), join(out, 'reservas.html'));
   seen.set('reservas.html', 'reservas');
 }
-<<<<<<< HEAD
 if (existsSync(join(root, 'domicilio', 'index.html'))) {
   cpSync(join(root, 'domicilio', 'index.html'), join(out, 'domicilio.html'));
   seen.set('domicilio.html', 'domicilio');
 }
-=======
 // The Cube Games (beta, aún sin enlazar en la web): se copia entera en /games/ manteniendo sus subcarpetas
 if (existsSync(join(root, 'games'))) cpSync(join(root, 'games'), join(out, 'games'), { recursive: true });
->>>>>>> 2058d0d15c76097a1606935e978c8dba43674590
 for (const dir of ['img', 'vid', 'qr']) {
   const from = join(root, 'assets', dir);
   if (existsSync(from)) cpSync(from, join(out, dir), { recursive: true });
