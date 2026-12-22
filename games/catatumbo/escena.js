@@ -128,9 +128,11 @@ void main(){
     let cam = 0;
     function pro(x, rel) { const s = F / rel; P.x = W / 2 + (x - cam) * s; P.y = HOR + (BY - HOR) / rel; P.e = s * PX; return P; }
 
+    const VOLT = [[0.75, 0.66, 1], [0.45, 0.35, 1], [1, 0.95, 0.6]]; let empuje = 0, tAnt = 0; // empuje: 0 normal, 1 en pleno relámpago
     // e: estado del juego (ver catatumbo.js)
     function pinta(e) {
       const t = e.t, red = op.quieto(); mezclaFase(e.fa, e.fb, e.ft); cam = e.x * 0.72;
+      const meta = e.turbo > 0 ? Math.min(1, e.turbo / 0.8) : 0; empuje += (meta - empuje) * Math.min(1, Math.max(0, t - tAnt) * 9); tAnt = t;
       const noche = pal.noche, lum = [], br = mez(pal.s[2], pal.s[1], 0.35);
       // destellos → sombreador
       const R = [[0, 0, 0, 50], [0, 0, 0, 50], [0, 0, 0, 50]];
@@ -192,7 +194,7 @@ void main(){
       for (const q of e.parts) { if (!q.on || q.k !== 0) continue; const k = q.vida / q.max; m.color(mez([0.86, 0.93, 1], pal.a[1], noche * 0.35), Math.min(1, k * 1.6) * 0.85); m.caja(Math.round(q.x), Math.round(q.y), q.s, q.s); }
       const ll = pal.lluvia; if (ll > 0.02 && !red) for (let i = 0; i < 120 * ll; i++) { const z = 0.5 + azar(i + 9) * 0.9, y = (azar(i) * H + t * 640 * z) % (H + 20) - 10, x = ((azar(i + 200) * W * 1.3 - y * 0.12 - e.x * 20 * z) % W + W) % W; m.color([0.78, 0.84, 1], 0.26 * z); m.trapo(x, y, x + 0.8, y, x - 1.2, y + 13 * z, x - 2, y + 13 * z); }
       m.limpia();
-      m.termina({ halo: 0.34 + noche * 0.42, umbral: 0.86 - noche * 0.2, rayos: 0, vin: 0.55, off: [e.ox, e.oy], golpe: red ? 0 : e.golpe, gris: e.gris, flash: [0.86, 0.84, 1, red ? 0 : e.flash] });
+      m.termina({ halo: 0.34 + noche * 0.42, umbral: 0.86 - noche * 0.2, rayos: 0, vin: 0.55, off: [e.ox, e.oy], golpe: red ? 0 : e.golpe, gris: e.gris, flash: [0.86, 0.84, 1, red ? 0 : e.flash], vel: red ? 0 : empuje, velC: [lerp(W / 2, bx, 0.6), lerp(HOR, by, 0.45)], velT: VOLT });
     }
 
     // chispas alrededor del barco en turbo: cambian de forma 30 veces por segundo, no en cada fotograma

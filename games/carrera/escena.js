@@ -213,11 +213,14 @@ void main(){
     }
 
     // ---------------------------------------------------------------- fotograma completo
+    const TRI = [[1, 0.83, 0.1], [0.2, 0.45, 1], [1, 0.22, 0.2]]; let empuje = 0, tAnt = 0; // amarillo, azul y rojo; empuje: 0 normal, 1 en pleno turbo
     function pinta(e) {
       pideHora(e.MIX); e.noche = hora.noche; e.ocaso = hora.ocaso; e.focos = []; e.faros = [];
       const t = e.time, cam = e.camX, hor = GY - 40, p = e.hora, red = op.quieto();
       const arco = Math.min(hor * 0.72, 430), su = p / 0.56, lu = ((p - 0.5 + 1) % 1) / 0.56;
       const sol = su < 1 ? [W * (0.1 + su * 0.8), hor - Math.sin(Math.PI * su) * arco + 24] : [W * 0.9, hor + 120], luna = lu < 1 ? [W * (0.1 + lu * 0.8), hor - Math.sin(Math.PI * lu) * arco + 24] : [-90, hor + 200];
+      const meta = e.power.turbo > 0 ? Math.min(1, e.power.turbo / 0.8) : 0; empuje += (meta - empuje) * Math.min(1, Math.max(0, t - tAnt) * 9); tAnt = t;
+      const aura = mez([1, 0.78, 0.2], [1, 0.36, 0.14], 0.5 + 0.5 * Math.sin(t * 16));
       const br = mez(hora.c[2], hora.c[3], 0.45);
       const B0 = BIOMAS[e.bioma];
       m.empieza(red ? 0 : t, { uC0: hora.c[0], uC1: hora.c[1], uC2: hora.c[2], uC3: hora.c[3], uNa: hora.nub[0], uNb: hora.nub[1], uSolP: sol, uLunaP: luna, uNch: hora.noche, uOca: hora.ocaso, uCam: cam * K, uHor: GY * (B0.hunde ? 0.74 : 0.86), uNub: e.bioma === 3 || e.biomaAnt === 3 ? 0.9 : 0.35 }, br, hora.noche);
@@ -274,8 +277,8 @@ void main(){
       // Chigüi
       const pj = e.pj, px = (e.PLAYER_X + 18) * K, py = GY + pj.y * K;
       sombra(px + 10, GY + 1, 78 - clamp(-pj.y, 0, 60) * 0.5, 0.45 * (1 + clamp(pj.y / 130, -0.8, 0)));
-      if (e.power.turbo > 0 || e.rapido > 0.75) for (let i = 3; i > 0; i--) { m.color(e.power.turbo > 0 ? [1, 0.55 + i * 0.1, 0.1] : [1, 1, 1], e.power.turbo > 0 ? 0.34 - i * 0.08 : 0.10); m.mo = 1; fr(pj.n, pj.f - i, px - i * 13, py); m.limpia(); }
-      if (e.power.turbo > 0) m.luz(px, py - 26, 30, 130, [1, 0.6, 0.15], 0.9);
+      if (e.power.turbo > 0 || e.rapido > 0.75) for (let i = 3; i > 0; i--) { m.color(e.power.turbo > 0 ? TRI[i - 1] : [1, 1, 1], e.power.turbo > 0 ? 0.62 - i * 0.1 : 0.10); m.mo = 1; fr(pj.n, pj.f - i, px - i * 13, py); m.limpia(); }
+      if (e.power.turbo > 0) m.luz(px, py - 26, 30, 150, aura, 0.75);
       if (hora.noche > 0.1) m.luz(px + 30, py - 44, 40, 90, [1, 0.86, 0.66], hora.noche * 0.75);
       if (!pj.parpadea) { m.em = 0.12 + hora.noche * 0.14; fr(pj.n, pj.f, px, py); m.limpia(); }
 
@@ -293,7 +296,7 @@ void main(){
         else if (b[0] === 'oro') halo(b[1], b[2], 32, [1, 0.75, 0.2], 0.6);
         else if (b[0] === 'mon') { const f = (t * 0.9 + b[4]) % 1.6; if (f < 0.25) { const s = Math.sin(f / 0.25 * Math.PI) * 6; m.color([1, 1, 0.85], 0.9); m.caja(b[1] + 5 - s, b[2] - 7, s * 2 + 1, 1); m.caja(b[1] + 5, b[2] - 7 - s, 1, s * 2 + 1); } }
       }
-      if (e.power.turbo > 0) halo(px, py - 24, 62 + Math.sin(t * 30) * 5, [1, 0.5, 0.1], 0.5);
+      if (e.power.turbo > 0) { halo(px, py - 24, 66 + Math.sin(t * 30) * 5, aura, 0.38); for (let i = 0; i < 9; i++) { const a = t * 6 + i * TAU / 9, q = 40 + 8 * Math.sin(t * 9 + i * 2), x = Math.round(px + 6 + Math.cos(a) * q), y = Math.round(py - 26 + Math.sin(a) * q * 0.72); m.color(TRI[i % 3], 1); m.caja(x - 2, y, 5, 1); m.caja(x, y - 2, 1, 5); } }
       if (e.power.escudo > 0) { halo(px + 4, py - 24, 54, [0.3, 0.7, 1], 0.32); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, b = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(a * 2 - t * 5), 3); m.color([0.6, 0.9, 1], b); m.caja(Math.round(px + 6 + Math.cos(a) * 50), Math.round(py - 26 + Math.sin(a) * 38), 2, 2); } }
       if (e.power.iman > 0 && !red) for (let i = 0; i < 3; i++) { const u = (t * 1.4 + i / 3) % 1, r = (1 - u) * 90 + 26; m.color([1, 0.35, 0.3], u * 0.4); for (let k = 0; k < 36; k++) { const a = k / 36 * TAU; m.caja(px + 6 + Math.cos(a) * r, py - 26 + Math.sin(a) * r * 0.85, 2, 2); } }
       // líneas de velocidad
@@ -320,7 +323,7 @@ void main(){
       for (const b of brillos) if (b[0] === '!') texto('!', b[1], b[2], b[3], b[4], 2);
       for (const q of e.pops) { if (!q.on) continue; const k = 1 - q.life / 0.8, es = k < 0.15 ? 0.6 + k / 0.15 * 0.7 : 1.3 - Math.min(0.3, (k - 0.15) * 2); texto(q.str, q.x * K, q.y * K, q.c, Math.min(1, q.life / 0.25), es * q.g); }
 
-      m.termina({ halo: 0.26 + hora.noche * 0.7 + hora.ocaso * 0.08, umbral: 0.9 - hora.noche * 0.3, rayos: red ? 0 : hora.ocaso * 0.26, solX: sol[0], solY: sol[1], vin: 0.42, off: [e.ox * K, e.oy * K], golpe: e.golpe, gris: e.gris, flash: [1, 0.96, 0.9, e.flash], tinte: hora.ocaso > 0 ? mez([1, 1, 1], [1.05, 0.98, 0.95], hora.ocaso) : [1, 1, 1] });
+      m.termina({ halo: 0.26 + hora.noche * 0.7 + hora.ocaso * 0.08, umbral: 0.9 - hora.noche * 0.3, rayos: red ? 0 : hora.ocaso * 0.26, solX: sol[0], solY: sol[1], vin: 0.42, off: [e.ox * K, e.oy * K], golpe: e.golpe, gris: e.gris, flash: [1, 0.96, 0.9, e.flash], tinte: hora.ocaso > 0 ? mez([1, 1, 1], [1.05, 0.98, 0.95], hora.ocaso) : [1, 1, 1], vel: red ? 0 : empuje, velC: [px + 20, py - 20], velT: TRI });
     }
 
     function icono(n, cv, k) {

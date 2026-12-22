@@ -1,4 +1,13 @@
 /* Catatumbo · solo lo que cambia respecto a la carrera (carrera.css pone botones, tarjetas y marcador) */
+/* aquí el marcador va arriba y el reto abajo (la carrera los lleva al revés) */
+.score, .counts { display: none; }
+.is-playing .score { display: block; }
+.is-playing .counts { display: flex; }
+.hud-rec { font-size: 13px; margin-top: 5px; }
+.hud .reto { top: auto; bottom: calc(12px + var(--safe-b)); }
+.reto.entra { animation-name: reto-abajo; }
+@keyframes reto-abajo { from { opacity: 0; transform: translate(-50%, 16px); } }
+@media (max-height: 520px) { .hud .reto { bottom: calc(6px + var(--safe-b)); } .hud-right { flex-direction: row-reverse; align-items: center; } }
 body { background: #0c0824; }
 .box { background: #0c0824; cursor: default; }
 #canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

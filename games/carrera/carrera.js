@@ -213,6 +213,7 @@
     // la hierba un poco por encima del borde y debajo solo tierra
     GROUND = H - Math.max(GROUND_VIS, Math.min(64, Math.round(H * 0.18)));
     PLAYER_X = W < 300 ? 14 : 30;
+    el.app.style.setProperty('--suelo', Math.round((H - GROUND) * bh / H) + 'px'); // el marcador ocupa justo la tierra
     if (ESC) ESC.tam(W, H, Math.round(bw * dpr), Math.round(bh * dpr), GROUND);
     if (state !== 'loading') render(1);
   }
@@ -253,7 +254,7 @@
     shownM = -1; shownA = -1; shownC = -1;
     syncHud(true);
     Audio.play('start');
-    Audio.ritmo(1); Audio.music(true);
+    Audio.estrella(false); Audio.ritmo(1); Audio.music(true);
     retos.empieza();
   }
 
@@ -269,7 +270,7 @@
     input.pending = false;
     shake(0.3, 6);
     if (!reduced) { flashA = 0.6; golpeA = 1; }
-    Audio.play('hit');
+    Audio.estrella(false); Audio.play('hit');
     for (let i = 0; i < 12; i++) spawnPart(PLAYER_X + 20, GROUND + player.py - 12, (rnd() - 0.3) * 160, -60 - rnd() * 130, 500, 0.5 + rnd() * 0.3, 2, 0);
   }
 
@@ -749,8 +750,9 @@
       cam += v * dt;
       dist += v * dt;
       cycle += dt / CYCLE_S;
-      for (const k in power) if (k !== 'escudo' && power[k] > 0) { power[k] = Math.max(0, power[k] - dt); if (k === 'turbo' && power[k] === 0) { invulnT = Math.max(invulnT, 0.9); if (enFiebre) { enFiebre = false; fiebre = 0; } } }
+      for (const k in power) if (k !== 'escudo' && power[k] > 0) { power[k] = Math.max(0, power[k] - dt); if (k === 'turbo' && power[k] === 0) { Audio.play('finEstrella'); invulnT = Math.max(invulnT, 0.9); if (enFiebre) { enFiebre = false; fiebre = 0; } } }
       if (enFiebre) fiebre = power.turbo / FIEBRE.dura;
+      Audio.estrella(power.turbo > 0); // la música cambia mientras dura
       if (invulnT > 0) invulnT -= dt;
       if (comboT > 0) { comboT -= dt; if (comboT <= 0) { combo = 0; comboMult = 1; } }
       updatePlayer(dt);
@@ -1063,7 +1065,7 @@
   function fpsTick() {
     if (!dbg.fpsEl) {
       dbg.fpsEl = document.createElement('div');
-      dbg.fpsEl.style.cssText = 'position:fixed;left:6px;bottom:6px;font:12px monospace;color:#0f0;background:#000a;padding:2px 5px;z-index:9;pointer-events:none';
+      dbg.fpsEl.style.cssText = 'position:fixed;left:6px;top:50%;font:12px monospace;color:#0f0;background:#000a;padding:2px 5px;z-index:9;pointer-events:none';
       document.body.appendChild(dbg.fpsEl);
       dbg.t0 = performance.now();
     }

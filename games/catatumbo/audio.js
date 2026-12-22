@@ -1,4 +1,4 @@
-/* Catatumbo · sonido: truenos, agua y música en 6/8 con aire de gaita (motor en comun/sonido.js). */
+/* Catatumbo · sonido: truenos, agua, gaita en 6/8 y el tema del modo relámpago (motor en comun/sonido.js). */
 (function () {
   'use strict';
   const efectos = (s) => ({
@@ -15,25 +15,39 @@
     roce(t, k) { s.tono(s.sfx, 'square', 700 + 250 * (k || 0), t, 0.18, 0.12, 1700 + 300 * (k || 0)); s.ruido(s.sfx, t, 0.2, 0.2, 6000, 2000); },
     reto(t) { [659, 784, 988, 1319].forEach((f, i) => s.tono(s.sfx, 'square', f, t + i * 0.06, 0.1, 0.11)); },
     turbo(t) { [440, 554, 659, 880, 1109, 1319, 1760].forEach((f, i) => s.tono(s.sfx, 'square', f, t + i * 0.045, 0.16, 0.11)); s.ruido(s.sfx, t, 1.0, 0.4, 300, 5000); },
+    finEstrella(t) { [1319, 988, 740, 494].forEach((f, i) => s.tono(s.sfx, 'triangle', f, t + i * 0.06, 0.12, 0.22)); },
     rompe(t) { s.ruido(s.sfx, t, 0.2, 0.45, 2800, 300); s.tono(s.sfx, 'square', 240, t, 0.12, 0.14, 90); },
     golpe(t) { s.ruido(s.sfx, t, 0.35, 0.6, 1800, 120); s.tono(s.sfx, 'square', 200, t, 0.3, 0.22, 48); },
     fin(t) { [440, 392, 349, 262].forEach((f, i) => s.tono(s.sfx, 'triangle', f, t + i * 0.16, 0.3, 0.26)); },
     pause(t) { s.tono(s.sfx, 'triangle', 660, t, 0.06, 0.2); s.tono(s.sfx, 'triangle', 440, t + 0.06, 0.08, 0.2); },
   });
-  // La menor: Am - E7 - Am - Dm - G - C - E7 - Am. Cada pulso es una corchea; seis por compás.
-  const COMP = [
-    { r: 45, a: [57, 60, 64] }, { r: 40, a: [56, 59, 64] }, { r: 45, a: [57, 60, 64] }, { r: 50, a: [57, 62, 65] },
-    { r: 43, a: [55, 59, 62] }, { r: 48, a: [55, 60, 64] }, { r: 40, a: [56, 59, 62] }, { r: 45, a: [57, 60, 64] },
-  ];
-  const MEL = [76, 0, 76, 77, 76, 74, 71, 0, 74, 72, 71, 68, 69, 0, 72, 76, 0, 72, 77, 0, 77, 76, 74, 72, 74, 0, 74, 72, 71, 67, 72, 0, 76, 79, 0, 76, 74, 0, 71, 68, 71, 74, 72, 0, 71, 69, 0, 0];
+  // ---------------------------------------------------------------- gaita en la menor. Cada pulso es una corchea; seis por compás
+  const AC = { Am: [45, 57, 60, 64], E: [40, 56, 59, 64], Dm: [38, 57, 62, 65], G: [43, 55, 59, 62], C: [48, 55, 60, 64], F: [41, 57, 60, 65] };
+  const COPLA = [['Am', 76, 0, 76, 77, 76, 74], ['E', 71, 0, 74, 72, 71, 68], ['Am', 69, 0, 72, 76, 0, 72], ['Dm', 77, 0, 77, 76, 74, 72],
+    ['G', 74, 0, 74, 72, 71, 67], ['C', 72, 0, 76, 79, 0, 76], ['E', 74, 0, 71, 68, 71, 74], ['Am', 72, 0, 71, 69, 0, 0]];
+  const CORO = [['F', 77, 0, 81, 84, 0, 81], ['G', 79, 0, 83, 86, 0, 83], ['C', 84, 83, 79, 76, 79, 84], ['Am', 81, 0, 76, 72, 76, 0],
+    ['Dm', 77, 81, 86, 0, 84, 81], ['Am', 76, 81, 84, 0, 81, 76], ['E', 80, 83, 86, 83, 80, 76], ['Am', 81, 0, 0, 76, 72, 69]];
+  const FORMA = [0, 1, 2, 1, 2]; // 0: solo acompañamiento con el eco del lago
+  // marimba: cuerpo redondo y un golpe agudo corto
+  const marimba = (s, m, t, vol) => { s.tono(s.mus, 'sine', s.nota(m), t, 0.34, vol); s.tono(s.mus, 'sine', s.nota(m + 24), t, 0.07, vol * 0.45); };
   function pulso(s, n, t, d) {
-    const c = COMP[Math.floor(n / 6) % 8], k = n % 6, v = Math.floor(n / 48) % 2;
-    if (k === 0 || k === 3) { s.tono(s.mus, 'sine', 92, t, 0.24, 1.1, 48); s.tono(s.mus, 'triangle', s.nota(c.r), t, d * 2.4, 0.85); } // furro y bajo
-    if (k === 2 || k === 5) s.tono(s.mus, 'sine', 150, t, 0.10, 0.55, 95); // tambora
-    s.ruido(s.mus, t, k % 3 === 0 ? 0.07 : 0.035, k % 3 === 0 ? 0.34 : 0.2, 6500, 5000, 'highpass'); // charrasca
-    if (k === 1 || k === 2 || k === 4 || k === 5) c.a.forEach((m, i) => s.tono(s.mus, 'square', s.nota(m), t + i * 0.011, 0.10, 0.11)); // cuatro
-    const m = MEL[n % 48]; if (m && v) s.tono(s.mus, 'triangle', s.nota(m), t, d * 1.5, 0.5);
-    if (!v && k === 0) s.tono(s.mus, 'triangle', s.nota(c.a[2] + 12), t, d * 3, 0.28);
+    const c = Math.floor(n / 6), parte = FORMA[Math.floor(c / 8) % FORMA.length], bar = (parte === 2 ? CORO : COPLA)[c % 8], ac = AC[bar[0]], k = n % 6;
+    if (k === 0 || k === 3) { s.tono(s.mus, 'sine', 92, t, 0.24, 1.0, 48); s.cuerda(s.mus, ac[0] - (k && ac[0] > 43 ? 5 : 0), t, d * 2.6, 1.4, 0.35); } // furro y bajo
+    if (k === 2 || k === 5) s.tono(s.mus, 'sine', 150, t, 0.10, 0.5, 95); // tambora
+    s.ruido(s.mus, t, k % 3 === 0 ? 0.07 : 0.035, k % 3 === 0 ? 0.28 : 0.16, 6500, 5000, 'highpass'); // charrasca
+    if (k % 3) for (let i = 1; i < 4; i++) s.cuerda(s.mus, ac[k % 3 === 1 ? i : 4 - i], t + i * 0.01, k % 3 === 1 ? 0.09 : 0.17, 0.42, 0.8); // cuatro
+    const m = bar[1 + k];
+    if (parte) { if (m) { marimba(s, m, t, 0.75); if (parte === 2) s.cuerda(s.mus, m - 12, t, 0.5, 0.6, 0.6); } } else if (k % 2 === 0) { const e = ac[1 + (k / 2 + c) % 3] + 12; marimba(s, e, t, 0.4); marimba(s, e + 12, t + d * 1.5, 0.14); }
   }
-  window.CatatumboAudio = window.CubeSonido.crear({ clave: 'catatumbo', tempo: 340, efectos, pulso, volumen: { musica: 0.085 } });
+  // ---------------------------------------------------------------- modo relámpago: la - fa - sol - mi, bajo eléctrico y melodía en escalera
+  const RAYO = [[45, [81, 84, 88, 93, 88, 84]], [41, [81, 84, 89, 93, 89, 84]], [43, [83, 86, 91, 95, 91, 86]], [40, [80, 83, 88, 92, 88, 83]]];
+  function pulsoEstrella(s, n, t, d) {
+    const [bajo, mel] = RAYO[Math.floor(n / 6) % 4], k = n % 6;
+    if (k % 3 === 0) s.tono(s.mus, 'sine', 160, t, 0.18, 1.5, 42);
+    if (k === 3) s.ruido(s.mus, t, 0.14, 0.7, 3400, 800);
+    s.ruido(s.mus, t, 0.03, 0.3, 7000, 5500, 'highpass');
+    s.tono(s.mus, 'sawtooth', s.nota(bajo + (k % 2) * 12), t, d * 0.8, 0.34);
+    s.tono(s.mus, 'square', s.nota(mel[k]), t, d * 0.85, 0.2); s.cuerda(s.mus, mel[k], t, 0.5, 1.0, 0.9); s.tono(s.mus, 'square', s.nota(mel[(k + 2) % 6] - 12), t + d / 2, d * 0.4, 0.1);
+  }
+  window.CatatumboAudio = window.CubeSonido.crear({ clave: 'catatumbo', tempo: 340, compas: 6, efectos, pulso, estrella: { tempo: 410, vol: 2.2, pulso: pulsoEstrella }, volumen: { musica: 0.05 } });
 })();

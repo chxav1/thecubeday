@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/games/carrera/carrera.css?v=5">
+<link rel="stylesheet" href="/games/carrera/carrera.css?v=6">
 <script>if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.documentElement.classList.add('is-touch');</script>
 </head>
 <body>
@@ -27,16 +27,8 @@
           <a class="hbtn" href="/games/" aria-label="Volver a The Cube Games">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg>
           </a>
-          <div class="score">
-            <div class="hud-dist" id="hudDist"><b id="hudM">0</b><span>m</span></div>
-            <div class="hud-rec">Récord <span id="hudRec">0</span> m</div>
-          </div>
         </div>
         <div class="hud-right">
-          <div class="counts">
-            <span class="cnt" aria-label="Monedas"><canvas data-icon="coin" aria-hidden="true"></canvas><b id="hudC">0</b></span>
-            <span class="cnt" aria-label="Arepas"><canvas data-icon="arepa" aria-hidden="true"></canvas><b id="hudA">0</b></span>
-          </div>
           <div class="hud-tools">
             <button class="hbtn" id="btnSfx" type="button" aria-pressed="true" aria-label="Efectos de sonido">
               <svg viewBox="0 0 16 16" aria-hidden="true"><path class="on" d="M2 6h3l4-3v10l-4-3H2zM11 5.5c1 .8 1.5 1.6 1.5 2.5s-.5 1.7-1.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path class="off" d="M2 6h3l4-3v10l-4-3H2zM11 6l4 4M15 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
@@ -50,15 +42,27 @@
           </div>
         </div>
       </div>
-      <div class="fiebre" id="fiebre" aria-hidden="true"><canvas data-icon="dorada"></canvas><i><u id="fiebreBar"></u></i></div>
-      <div class="chips">
-        <span class="chip" data-power="iman" hidden><canvas data-icon="iman"></canvas>Imán<i></i></span>
-        <span class="chip" data-power="escudo" hidden><canvas data-icon="escudo"></canvas>Escudo<i></i></span>
-        <span class="chip" data-power="doble" hidden><canvas data-icon="doble"></canvas>x2<i></i></span>
-        <span class="chip" data-power="turbo" hidden><canvas data-icon="turbo"></canvas>Turbo<i></i></span>
-      </div>
-      <div class="combo" id="combo" hidden><b id="comboX">x1</b><span>racha <span id="comboN">0</span></span><em><i id="comboBar"></i></em></div>
       <p class="reto" id="reto" hidden></p>
+      <div class="dock">
+        <div class="score">
+          <div class="hud-dist" id="hudDist"><b id="hudM">0</b><span>m</span></div>
+          <div class="hud-rec">Récord <span id="hudRec">0</span> m</div>
+        </div>
+        <div class="combo" id="combo" hidden><b id="comboX">x1</b><span>racha <span id="comboN">0</span></span><em><i id="comboBar"></i></em></div>
+        <div class="counts">
+          <span class="cnt" aria-label="Monedas"><canvas data-icon="coin" aria-hidden="true"></canvas><b id="hudC">0</b></span>
+          <span class="cnt" aria-label="Arepas"><canvas data-icon="arepa" aria-hidden="true"></canvas><b id="hudA">0</b></span>
+        </div>
+        <div class="fuerza">
+          <div class="fiebre" id="fiebre" aria-hidden="true"><canvas data-icon="dorada"></canvas><i><u id="fiebreBar"></u></i></div>
+          <div class="chips">
+            <span class="chip" data-power="iman" hidden><canvas data-icon="iman"></canvas>Imán<i></i></span>
+            <span class="chip" data-power="escudo" hidden><canvas data-icon="escudo"></canvas>Escudo<i></i></span>
+            <span class="chip" data-power="doble" hidden><canvas data-icon="doble"></canvas>x2<i></i></span>
+            <span class="chip" data-power="turbo" hidden><canvas data-icon="turbo"></canvas>Turbo<i></i></span>
+          </div>
+        </div>
+      </div>
       <div class="banner" id="banner" hidden><b id="bannerT"></b><span id="bannerS"></span></div>
     </div>
 
@@ -137,11 +141,11 @@
 
 <script src="/cube-config.js?v=2"></script>
 <script src="/games/comun/puntos.js?v=3"></script>
-<script src="/games/comun/motor.js?v=2"></script>
-<script src="/games/carrera/escena.js?v=3"></script>
-<script src="/games/comun/sonido.js?v=2"></script>
+<script src="/games/comun/motor.js?v=3"></script>
+<script src="/games/carrera/escena.js?v=4"></script>
+<script src="/games/comun/sonido.js?v=3"></script>
 <script src="/games/comun/retos.js?v=1"></script>
-<script src="/games/carrera/audio.js?v=4"></script>
-<script src="/games/carrera/carrera.js?v=7"></script>
+<script src="/games/carrera/audio.js?v=5"></script>
+<script src="/games/carrera/carrera.js?v=8"></script>
 </body>
 </html>

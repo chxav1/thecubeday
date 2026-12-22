@@ -130,7 +130,7 @@
     estado = 'juego'; el.app.classList.add('is-playing'); esconde(el.pStart); esconde(el.pOver); el.btnPause.hidden = false;
     if (window.CubePuntos) window.CubePuntos.empieza('catatumbo');
     hueco = 1; aprieta = 0; avisado = false; retos.empieza();
-    hud(true); Audio.play('start'); Audio.ritmo(1); Audio.music(true); letrero('¡A repartir!', 'Pasa por los aros de luz');
+    hud(true); Audio.play('start'); Audio.estrella(false); Audio.ritmo(1); Audio.music(true); letrero('¡A repartir!', 'Pasa por los aros de luz');
   }
   function golpea(k) {
     if (J.inv > 0 || J.turbo > 0 || dios) return;
@@ -140,7 +140,7 @@
   }
   function acaba(k) {
     if (estado !== 'juego') return;
-    estado = 'hundido'; fin = k; finT = 0; Audio.music(false); Audio.play('fin'); if (!reduced) J.flash = 0.35;
+    estado = 'hundido'; fin = k; finT = 0; Audio.estrella(false); Audio.music(false); Audio.play('fin'); if (!reduced) J.flash = 0.35;
   }
   function final() {
     estado = 'fin'; el.app.classList.remove('is-playing'); el.btnPause.hidden = true; el.banner.hidden = true; retos.para();
@@ -177,7 +177,7 @@
   function paso(dt) {
     J.t += dt; const jugando = estado === 'juego';
     if (jugando) {
-      tiempo += dt; J.v = Math.min(VMAX, J.v * (1 + dt / V_TAU)); Audio.ritmo(1 + 0.4 * dif()); if (aprieta > 0) aprieta -= dt; if (J.turbo > 0) { J.turbo -= dt; if (J.turbo <= 0) { J.turbo = 0; J.inv = 1; } }
+      tiempo += dt; J.v = Math.min(VMAX, J.v * (1 + dt / V_TAU)); Audio.ritmo(1 + 0.4 * dif()); if (aprieta > 0) aprieta -= dt; if (J.turbo > 0) { J.turbo -= dt; if (J.turbo <= 0) { J.turbo = 0; J.inv = 1; Audio.play('finEstrella'); } } Audio.estrella(J.turbo > 0);
       if (tecla.i !== tecla.d) tx = clamp(J.x + (tecla.i ? -1 : 1) * 0.62, -LIM, LIM);
       calor -= dt / (21 - dif() * 9) * (J.turbo > 0 ? 0 : 1); if (calor <= 0 && !dios) { calor = 0; acaba('frio'); }
       if ((sigRayo -= dt) <= 0) {

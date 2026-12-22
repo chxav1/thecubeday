@@ -6,7 +6,7 @@
  *   2. sprites    color + relieve (mapa de normales de SpriteKiln) + brillo propio
  *   3. luz        ambiente + sol o luna + hasta 24 focos (farolas, rayos, monedas) sobre el relieve
  *   4. encima     resplandores que suman luz y textos sin iluminar
- *   5. final      halo alrededor de lo que brilla, rayos de sol, viñeta, destello y escalado nítido
+ *   5. final      halo alrededor de lo que brilla, rayos de sol, viñeta, destello, velocidad (vel, velC, velT) y escalado nítido
  *
  *   const m = Motor.crear(canvas, { fondo: 'código GLSL', uniformes: {...} });
  *   m.tam(anchoArte, altoArte, anchoPx, altoPx)
@@ -100,10 +100,17 @@ void main(){ vec2 d=(uSolP-vUv)/22.; vec2 p=vUv; vec3 s=vec3(0.); float w=1.;
   for(int i=0;i<22;i++){ p+=d; vec2 q=clamp(p,0.,1.); vec3 c=texture(uA,q).rgb; float e=step(.99,texture(uN,q).b); s+=c*e*smoothstep(.55,1.,max(c.r,c.g))*w; w*=.94; }
   o=vec4(s/14.*smoothstep(1.1,.0,length((uSolP-vUv)*vec2(.8,1.))),1.); }`;
   const FS_FIN = `#version 300 es
-precision highp float; in vec2 vUv; uniform sampler2D uA,uB1,uB2,uR; uniform vec2 uRes,uPx,uOff; uniform float uHalo,uRayos,uVin,uGolpe,uGris; uniform vec4 uFlash; uniform vec3 uTinte; out vec4 o;
+precision highp float; in vec2 vUv; uniform sampler2D uA,uB1,uB2,uR; uniform vec2 uRes,uPx,uOff; uniform float uHalo,uRayos,uVin,uGolpe,uGris; uniform vec4 uFlash; uniform vec3 uTinte; uniform float uVel,uTv,uVelK; uniform vec2 uVelC; uniform vec3 uV1,uV2,uV3; out vec4 o;
 vec3 nitido(vec2 p){ vec2 e=uPx/uRes, s=floor(p+.5); p=s+clamp((p-s)*e,-.5,.5); return texture(uA,clamp(p/uRes,.5/uRes,1.-.5/uRes)).rgb; }
 void main(){
-  vec2 p=vUv*uRes+uOff; vec3 c=nitido(p);
+  vec2 p=vUv*uRes+uOff; if(uVel>.01) p+=(uVelC*uRes-p)*.04*uVel; vec3 c=nitido(p);
+  if(uVel>.01){ // modo invencible: el borde se estira hacia fuera y salen rayas de velocidad; alrededor del jugador, nítido
+    vec2 q=p/uRes, d=uVelC-q; float l=length(d)*uVelK, r=smoothstep(.26,.85,l); vec3 s=c;
+    for(int i=1;i<6;i++) s+=texture(uA,clamp(q+d*(float(i)*.026*uVel),0.,1.)).rgb;
+    c=mix(c,s/6.,r); vec2 e=d*vec2(uRes.x/uRes.y,1.); float a=atan(e.y,e.x)*11.2, n=floor(a), h=fract(sin(n*12.99+floor(uTv*11.)*7.23)*4375.5);
+    float ln=smoothstep(.0,.12,(l-.3-h*.3)*.55*step(.45,h)-abs(fract(a)-.5)); vec3 t=h<.64?uV1:h<.82?uV2:uV3;
+    c=mix(c,t,ln*.75*uVel)+t*r*r*.16*uVel;
+  }
   if(uGolpe>0.){ float k=uGolpe*3.; c.r=nitido(p+vec2(k,0.)).r; c.b=nitido(p-vec2(k,0.)).b; }
   vec2 u=clamp(p/uRes,0.,1.);
   c+=(texture(uB1,u).rgb*.55+texture(uB2,u).rgb*.75)*uHalo;
@@ -359,8 +366,9 @@ void main(){
         pasa(F.b1, pDif, F.b2.t[0], { uD: [0, 1 / F.b1.h] });
         const rayos = o.rayos || 0;
         if (rayos > 0.01) { ata(1, F.g.t[1]); gl.useProgram(pRay.p); pon(pRay, 'uN', 1); pasa(F.r, pRay, F.g.t[0], { uSolP: [o.solX / W, 1 - o.solY / H] }); }
+        const vc = o.velC ? [o.velC[0] / W, 1 - o.velC[1] / H] : [0.5, 0.5]; // centro del efecto de velocidad
         ata(1, F.b1.t[0]); ata(2, F.c2.t[0]); ata(3, F.r.t[0]);
-        pasa(null, pFin, F.l.t[0], { uB1: 1, uB2: 2, uR: 3, uRes: [W, H], uPx: [PW, PH], uOff: o.off || [0, 0], uHalo: o.halo === undefined ? 0.8 : o.halo, uRayos: rayos, uVin: o.vin === undefined ? 0.5 : o.vin, uGolpe: o.golpe || 0, uGris: o.gris || 0, uFlash: o.flash || [1, 1, 1, 0], uTinte: o.tinte || [1, 1, 1] });
+        pasa(null, pFin, F.l.t[0], { uB1: 1, uB2: 2, uR: 3, uRes: [W, H], uPx: [PW, PH], uOff: o.off || [0, 0], uHalo: o.halo === undefined ? 0.8 : o.halo, uRayos: rayos, uVin: o.vin === undefined ? 0.5 : o.vin, uGolpe: o.golpe || 0, uGris: o.gris || 0, uFlash: o.flash || [1, 1, 1, 0], uTinte: o.tinte || [1, 1, 1], uVel: o.vel || 0, uTv: tiempo % 60, uVelC: vc, uVelK: 1 / Math.hypot(Math.max(vc[0], 1 - vc[0]), Math.max(vc[1], 1 - vc[1])), uV1: o.velT ? o.velT[0] : [1, 1, 1], uV2: o.velT ? o.velT[1] : [1, 1, 1], uV3: o.velT ? o.velT[2] : [1, 1, 1] });
       },
     };
     // color, bruma, brillo y modo en los cuatro vértices del sprite que empieza en o
