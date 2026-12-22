@@ -56,7 +56,7 @@ for (const dir of ['img', 'vid', 'qr']) {
   const from = join(root, 'assets', dir);
   if (existsSync(from)) cpSync(from, join(out, dir), { recursive: true });
 }
-for (const must of ['index.html', 'boot.js', 'app.js', 'ruleta.js', 'carta.html', 'menu.js', 'reservas.html', 'domicilio.html']) {
+for (const must of ['index.html', 'boot.js', 'app.js', 'ruleta.js', 'carta.html', 'menu.js', 'reservas.html', 'domicilio.html', 'pedir.html', 'checkout.html']) {
   if (!existsSync(join(out, must))) throw new Error(`build: falta ${must}`);
 }
 console.log(`build: dist/ listo (${seen.size} archivos + assets) en ${relative(process.cwd(), out) || '.'}`);
