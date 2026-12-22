@@ -1,4 +1,4 @@
-/* Carrera de arepas · sonido: efectos, joropo de arpa, cuatro y maracas, y el tema del modo invencible (motor en comun/sonido.js). */
+/* Carrera de arepas · sonido: efectos, joropo de arpa, cuatro y bandola, y el tema del modo invencible (motor en comun/sonido.js). */
 (function () {
   'use strict';
   const efectos = (s) => ({
@@ -29,39 +29,9 @@
     swoop(t) { s.tono(s.sfx, 'sawtooth', 900, t, 0.25, 0.05, 300); },
     pause(t) { s.tono(s.sfx, 'triangle', 660, t, 0.06, 0.2); s.tono(s.sfx, 'triangle', 440, t + 0.06, 0.08, 0.2); },
   });
-  // ---------------------------------------------------------------- joropo en re mayor, 3/4 a corcheas: bajo en 1 y 3, cuatro en 2 y 3, maracas y arpa
-  const AC = { D: [50, 62, 66, 69], A: [45, 61, 64, 67], G: [43, 62, 67, 71], Bm: [47, 62, 66, 71], F: [42, 61, 64, 70] };
-  // cada parte: ocho compases con su acorde y seis corcheas de melodía (0 = silencio)
-  const PARTES = [
-    [['D', 74, 78, 81, 78, 74, 69], ['A', 73, 76, 79, 76, 73, 69], ['A', 76, 79, 81, 79, 76, 73], ['D', 74, 78, 81, 86, 81, 78],
-      ['D', 86, 85, 86, 81, 78, 74], ['G', 83, 79, 74, 79, 83, 86], ['A', 85, 81, 79, 76, 73, 76], ['D', 74, 0, 74, 78, 74, 0]],
-    [['G', 79, 0, 83, 86, 0, 83], ['D', 81, 0, 78, 74, 0, 78], ['A', 76, 79, 76, 73, 76, 79], ['D', 78, 0, 81, 86, 0, 0],
-      ['G', 88, 86, 83, 79, 83, 86], ['D', 81, 86, 81, 78, 74, 78], ['A', 79, 76, 73, 69, 73, 76], ['D', 74, 0, 0, 74, 78, 81]],
-    [['Bm', 83, 0, 78, 74, 78, 83], ['F', 82, 0, 78, 76, 78, 82], ['F', 85, 82, 78, 76, 78, 82], ['Bm', 83, 86, 83, 78, 74, 71],
-      ['G', 79, 83, 86, 83, 79, 74], ['A', 81, 85, 88, 85, 81, 79], ['D', 78, 81, 86, 81, 78, 81], ['D', 86, 0, 81, 0, 78, 0]],
-  ];
-  const FORMA = [0, 0, 1, 2, 0, 1];
-  function pulso(s, b, t, d) {
-    const c = Math.floor(b / 3), vuelta = Math.floor(c / 8) % FORMA.length, bar = PARTES[FORMA[vuelta]][c % 8], ac = AC[bar[0]], k = b % 3;
-    if (k !== 1) s.cuerda(s.mus, ac[0] - (ac[0] > 48 ? 12 : 0) + (k ? 7 : 0), t, d * (k ? 0.95 : 1.8), 1.5, 0.35);
-    if (k) for (let i = 1; i < 4; i++) s.cuerda(s.mus, ac[k === 1 ? i : 4 - i], t + i * 0.011, k === 1 ? 0.10 : 0.2, 0.5, 0.8); // el 2 apagado, el 3 abierto
-    for (let h = 0; h < 2; h++) {
-      const x = t + h * d / 2, nota = bar[1 + k * 2 + h];
-      s.ruido(s.mus, x, h ? 0.03 : 0.05, k === 0 && !h ? 0.34 : 0.2, 7000, 5500, 'highpass');
-      if (nota) { s.cuerda(s.mus, nota, x, 0.62, 1.15, 0.6); if (vuelta === 1 || vuelta === 4) s.cuerda(s.mus, nota - 12, x, 0.5, 0.6, 0.6); }
-    }
-  }
-  // ---------------------------------------------------------------- modo invencible: un tono arriba, más rápido, con bombo y arpegios de consola
-  const FUEGO = [[40, [64, 68, 71], [88, 0, 88, 83, 88, 0]], [38, [62, 66, 69], [86, 0, 86, 81, 86, 0]], [45, [61, 64, 69], [85, 0, 81, 85, 88, 85]], [47, [63, 66, 71], [87, 85, 83, 87, 90, 0]]];
-  function pulsoEstrella(s, b, t, d) {
-    const [bajo, ac, mel] = FUEGO[Math.floor(b / 3) % 4], k = b % 3;
-    s.tono(s.mus, 'sine', 150, t, 0.16, 1.5, 45); s.ruido(s.mus, t + d / 2, 0.05, 0.5, 6500, 5000, 'highpass');
-    if (k === 2) s.ruido(s.mus, t, 0.12, 0.7, 3200, 900);
-    for (let h = 0; h < 2; h++) {
-      s.tono(s.mus, 'triangle', s.nota(bajo + h * 12), t + h * d / 2, d * 0.42, 1.0);
-      const m = mel[k * 2 + h]; if (m) { s.cuerda(s.mus, m, t + h * d / 2, 0.5, 1.3, 0.9); s.tono(s.mus, 'square', s.nota(m), t + h * d / 2, d * 0.4, 0.2); }
-    }
-    for (let i = 0; i < 4; i++) s.tono(s.mus, 'square', s.nota(ac[(k * 4 + i) % 3] + (i % 2 ? 24 : 12)), t + i * d / 4, d * 0.2, 0.13);
-  }
-  window.CarreraAudio = window.CubeSonido.crear({ clave: 'carrera', tempo: 150, compas: 3, efectos, pulso, estrella: { tempo: 186, vol: 1.85, pulso: pulsoEstrella }, volumen: { musica: 0.043 } });
+  // el largo exacto de cada bucle lo dice musica.py al grabarlo
+  window.CarreraAudio = window.CubeSonido.crear({
+    clave: 'carrera', efectos,
+    pistas: { base: { src: '/games/carrera/musica/joropo.mp3?v=1', dur: 41.941748 }, estrella: { src: '/games/carrera/musica/estrella.mp3?v=1', dur: 6.050420, vol: 1.25 } },
+  });
 })();
