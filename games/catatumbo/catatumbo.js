@@ -221,16 +221,18 @@
   function sigue() { if (estado !== 'pausa') return; estado = antes; esconde(el.pPause); if (estado === 'juego') Audio.music(true); ult = 0; }
 
   // ---------------------------------------------------------------- bucle
-  let ult = 0, acum = 0, fps = 0, fpsT = 0, fpsN = 0;
+  let ult = 0, sucio = true, fps = 0, fpsT = 0, fpsN = 0;
   function cuadro(ahora) {
-    requestAnimationFrame(cuadro); if (!ESC || document.hidden) { ult = 0; return; }
+    requestAnimationFrame(cuadro); if (!ESC || document.hidden || (estado === 'pausa' && !sucio)) { ult = 0; if (ESC) ESC.motor.descansa(); return; } // en pausa la imagen no cambia
+    if (!ESC.motor.toca(ahora)) return;
     const dt = ult ? Math.min(0.05, (ahora - ult) / 1000) : 0; ult = ahora;
-    if (estado !== 'pausa') { acum += dt; while (acum >= STEP) { paso(STEP); acum -= STEP; } if (estado === 'juego') hud(); }
-    ESC.pinta(J);
-    if (DEBUG) { fpsN++; fpsT += dt; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = fpsT = 0; dbg.textContent = `${fps} fps · ${ESC.W}x${ESC.H} · v ${J.v.toFixed(1)}`; } }
+    // el tiempo del fotograma se reparte en pasos iguales: así el barco avanza lo justo en pantallas de 60, 90, 120 o 144 Hz
+    if (estado !== 'pausa' && dt > 0) { const n = Math.max(1, Math.ceil(dt / STEP - 0.05)); for (let i = 0; i < n; i++) paso(dt / n); if (estado === 'juego') hud(); }
+    sucio = estado !== 'pausa'; ESC.pinta(J);
+    if (DEBUG) { fpsN++; fpsT += dt; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = fpsT = 0; dbg.textContent = `${fps} fps · ${ESC.motor.ritmo} · v ${J.v.toFixed(1)}`; } }
   }
   let dbg = null; if (DEBUG) { dbg = document.createElement('div'); dbg.style.cssText = 'position:fixed;left:6px;bottom:6px;font:11px monospace;color:#0f0;background:#0008;padding:3px 5px;pointer-events:none'; document.body.appendChild(dbg); }
-  function coloca() { if (!ESC) return; const w = el.box.clientWidth, h = el.box.clientHeight, d = Math.min(devicePixelRatio || 1, 2.5); if (w && h) ESC.tam(w, h, Math.round(w * d), Math.round(h * d)); }
+  function coloca() { if (!ESC) return; const w = el.box.clientWidth, h = el.box.clientHeight, d = Math.min(devicePixelRatio || 1, 2); if (w && h) { ESC.tam(w, h, Math.round(w * d), Math.round(h * d)); sucio = true; } }
 
   // ---------------------------------------------------------------- controles
   function arranca() { Audio.unlock(); if (estado === 'inicio' || estado === 'fin') { D0 = J.D; empieza(); } }
@@ -258,7 +260,7 @@
 
   if (record) { el.startBest.hidden = false; el.startBestE.textContent = record; }
   if (window.CubePuntos) { const h = window.CubePuntos.hoy('catatumbo'); if (h) el.startHoy.textContent = `Hoy llevas ${h}.`; }
-  window.CatatumboEscena.crear(el.canvas, { quieto: () => reduced, captura: DEBUG }).then((e) => {
+  window.CatatumboEscena.crear(el.canvas, { quieto: () => reduced, captura: /captura/.test(location.search) }).then((e) => {
     ESC = e; coloca(); const M = { moneda: 'moneda_gira', arepa: 'arepa_gira', brasa: 'brasa_arde', turbo: 'turbo_gira', tronco: 'tronco_flota', caiman: 'caiman_nada' };
     document.querySelectorAll('canvas[data-icon]').forEach((c) => ESC.icono(M[c.dataset.icon], c));
     estado = 'inicio'; el.app.classList.add('lista'); requestAnimationFrame(cuadro);

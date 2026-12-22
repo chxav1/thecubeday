@@ -37,11 +37,11 @@ void main(){
     float k=1./(al/uHor+.10); vec2 q=vec2((p.x-uRes.x*.5)*k*.55+uCx*14.,k*46.+uD*.9+uT*1.6)*.034;
     float d=fbm(q), um=mix(.40,.60,smoothstep(.15,.85,u));
     float m=smoothstep(um,um+.05,d)*smoothstep(.95,.7,u); m=floor(m*3.+b)/3.;
-    float l=clamp(.35+(d-fbm(q+vec2(.0,.42)))*3.6+f*1.3,0.,1.); l=floor(l*5.+b)/5.;
-    c=mix(c,mix(uN0,uN1,l)+vec3(.6,.55,1.)*f*.5,m*.9);
+    if(m>0.){ float l=clamp(.35+(d-fbm(q+vec2(.0,.42)))*3.6+f*1.3,0.,1.); l=floor(l*5.+b)/5.; c=mix(c,mix(uN0,uN1,l)+vec3(.6,.55,1.)*f*.5,m*.9); }
     // torres de tormenta en el horizonte: ahí nace el Relámpago
     for(int i=0;i<2;i++){
       float fi=float(i), hx=p.x+uCx*(3.+4.*fi)+fi*431.; float cen=exp(-pow((p.x-uRes.x*(.62-.34*fi)+uCx*(3.+4.*fi))/(uRes.x*(.30-.06*fi)),2.));
+      if(al>uHor*((.10+.62*cen)*(i==0?1.:.62)+.28)+20.) continue; // por encima de lo que puede subir la torre
       float alt=uHor*((.10+.62*cen)*(i==0?1.:.62)+(fbm(vec2(hx*.022,fi*9.+uT*.012))-.45)*.5);
       vec2 w=vec2(hx,al*1.15-uT*1.1)*(i==0?.040:.055); float n=fbm(w); float dd=alt-al+(n-.5)*(38.-fi*8.);
       if(dd>0.){
@@ -67,7 +67,7 @@ void main(){
   c*=.72+cr*.52; c+=mix(uA1,uS2,.5)*smoothstep(.66,.70,n)*.30*cerca;
   // reflejo de los relámpagos: columnas rotas por las olas
   float mv=(n-.5)*70.*(.2+cerca);
-  for(int i=0;i<3;i++){ vec4 r=i==0?uR0:i==1?uR1:uR2; float w=8.+dy*.16; c+=vec3(.66,.6,1.)*r.z*exp(-pow((p.x-r.x+mv)/w,2.))*(.25+.9*step(.5,n))*(1.-pro*.6)*.8; c+=vec3(.4,.36,.7)*r.z*.10; }
+  for(int i=0;i<3;i++){ vec4 r=i==0?uR0:i==1?uR1:uR2; if(r.z<=0.) continue; float w=8.+dy*.16; c+=vec3(.66,.6,1.)*r.z*exp(-pow((p.x-r.x+mv)/w,2.))*(.25+.9*step(.5,n))*(1.-pro*.6)*.8; c+=vec3(.4,.36,.7)*r.z*.10; }
   // brillo del horizonte
   c+=uS2*exp(-dy/14.)*.35;
   // espuma y estela del barco
@@ -78,16 +78,10 @@ void main(){
   o0=vec4(c,1.); o1=vec4(clamp(.5+no.x,0.,1.),clamp(.62+no.y,0.,1.),.42,1.);
 }`;
 
-  function hazHalo(n, pot) {
-    const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), d = x.createImageData(n, n);
-    for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n) - n / 2 + 0.5, Math.floor(i / n) - n / 2 + 0.5) / (n / 2); d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = 255; d.data[i * 4 + 3] = 255 * Math.pow(Math.max(0, 1 - r), pot); }
-    x.putImageData(d, 0, 0); return c;
-  }
-
   function crear(canvas, op) {
     const m = window.Motor.crear(canvas, { fondo: FONDO, captura: op.captura });
     if (!m) return Promise.reject(new Error('sin webgl2'));
-    const tHalo = m.textura(hazHalo(64, 2), null, true), tSombra = m.textura(hazHalo(32, 0.7), null, true);
+    const tHalo = m.halo(64, 2), tSombra = m.halo(32, 0.7);
     let W = 0, H = 0, HOR = 0, BY = 0, F = 84, hoja = null;
     const S = (n) => hoja.s[n];
 
@@ -116,7 +110,8 @@ void main(){
       (function parte(ax, ay, bx, by, des, g, niv) {
         let pts = [[ax, ay], [bx, by]];
         for (let k = 0; k < 5; k++) { const o = [pts[0]]; for (let i = 1; i < pts.length; i++) { const p = pts[i - 1], q = pts[i]; o.push([(p[0] + q[0]) / 2 + (Math.random() - 0.5) * des, (p[1] + q[1]) / 2 + (Math.random() - 0.5) * des * 0.3], q); } pts = o; des *= 0.55; }
-        for (let i = 1; i < pts.length; i++) seg.push([pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], g * (niv ? 1 - i / pts.length : 1)]);
+        const cada = niv ? 2 : 1; // las ramas son cortas: con la mitad de tramos se ven igual
+        for (let i = cada; i < pts.length; i += cada) seg.push([pts[i - cada][0], pts[i - cada][1], pts[i][0], pts[i][1], g * (niv ? 1 - i / pts.length : 1)]);
         if (niv < 2) for (let r = 0; r < ramas - niv * 2; r++) { const p = pts[4 + Math.floor(Math.random() * (pts.length - 12))], l = (by - ay) * (0.18 + Math.random() * 0.25); parte(p[0], p[1], p[0] + (Math.random() - 0.5) * l * 2.2, p[1] + l, l * 0.4, g * 0.5, niv + 1); }
       })(x0, y0, x1, y1, Math.abs(y1 - y0) * 0.38, 1, 0);
       return seg;
@@ -188,7 +183,7 @@ void main(){
         for (const s of r.seg) { m.color([0.94, 0.92, 1], p); linea(s[0], s[1], s[2], s[3], Math.max(0.45, s[4] * r.g), Math.max(0.45, s[4] * r.g)); }
         if (r.golpe) { halo(r.sx, r.y1, 60 * r.g, [0.6, 0.5, 1], 0.8 * p); halo(r.sx, r.y1, 20 * r.g, [1, 1, 1], p); anillo(r.sx, r.y1, (1 - k) * 90 * r.g, 0.3, 30, [0.75, 0.7, 1], k, 0, 2); }
       }
-      if (e.turbo > 0) { halo(bx, by - 40, 88 + Math.sin(t * 40) * 6, [0.45, 0.3, 1], 0.45); if (!red) for (let i = 0; i < 3; i++) { const a = Math.random() * TAU, s = hazRayo(bx + Math.cos(a) * 20, by - 40 + Math.sin(a) * 30, bx + Math.cos(a) * 62, by - 36 + Math.sin(a) * 56, 0); m.color([0.8, 0.75, 1], 0.8); s.forEach((q) => linea(q[0], q[1], q[2], q[3], 0.6, 0.6)); } for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + 0.12, r = ((t * 1.7 + azar(i)) % 1), x = W / 2 + Math.cos(a) * r * W * 0.9, y = HOR + Math.sin(a) * r * H * 0.7; m.color([0.7, 0.6, 1], r * 0.35); linea(x, y, W / 2 + Math.cos(a) * (r + 0.09) * W * 0.9, HOR + Math.sin(a) * (r + 0.09) * H * 0.7, 0.4, 0.9); } }
+      if (e.turbo > 0) { halo(bx, by - 40, 88 + Math.sin(t * 40) * 6, [0.45, 0.3, 1], 0.45); if (!red) chispazos(t, bx, by); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + 0.12, r = ((t * 1.7 + azar(i)) % 1), x = W / 2 + Math.cos(a) * r * W * 0.9, y = HOR + Math.sin(a) * r * H * 0.7; m.color([0.7, 0.6, 1], r * 0.35); linea(x, y, W / 2 + Math.cos(a) * (r + 0.09) * W * 0.9, HOR + Math.sin(a) * (r + 0.09) * H * 0.7, 0.4, 0.9); } }
       for (const q of e.parts) { if (!q.on || q.k === 0) continue; const k = q.vida / q.max; m.color(q.c, Math.min(1, k * 1.8)); m.caja(Math.round(q.x), Math.round(q.y), q.s, q.s); halo(q.x + 1, q.y + 1, 7, q.c, k * 0.45); }
 
       // ---------------- encima
@@ -198,6 +193,14 @@ void main(){
       const ll = pal.lluvia; if (ll > 0.02 && !red) for (let i = 0; i < 120 * ll; i++) { const z = 0.5 + azar(i + 9) * 0.9, y = (azar(i) * H + t * 640 * z) % (H + 20) - 10, x = ((azar(i + 200) * W * 1.3 - y * 0.12 - e.x * 20 * z) % W + W) % W; m.color([0.78, 0.84, 1], 0.26 * z); m.trapo(x, y, x + 0.8, y, x - 1.2, y + 13 * z, x - 2, y + 13 * z); }
       m.limpia();
       m.termina({ halo: 0.34 + noche * 0.42, umbral: 0.86 - noche * 0.2, rayos: 0, vin: 0.55, off: [e.ox, e.oy], golpe: red ? 0 : e.golpe, gris: e.gris, flash: [0.86, 0.84, 1, red ? 0 : e.flash] });
+    }
+
+    // chispas alrededor del barco en turbo: cambian de forma 30 veces por segundo, no en cada fotograma
+    let arcos = [], arcoT = -1;
+    function chispazos(t, bx, by) {
+      const n = Math.floor(t * 30);
+      if (n !== arcoT) { arcoT = n; arcos = []; for (let i = 0; i < 3; i++) { const a = Math.random() * TAU; arcos.push(...hazRayo(Math.cos(a) * 20, -40 + Math.sin(a) * 30, Math.cos(a) * 62, -36 + Math.sin(a) * 56, 0)); } }
+      m.color([0.8, 0.75, 1], 0.8); for (const q of arcos) linea(bx + q[0], by + q[1], bx + q[2], by + q[3], 0.6, 0.6);
     }
 
     function barco(e, bx, by, lum) {
@@ -248,7 +251,7 @@ void main(){
     function icono(n, cv) { const q = S(n).f[0]; cv.width = q[2]; cv.height = q[3]; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(hoja.img, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]); }
     return window.Motor.hoja(m, '/games/catatumbo/sprites/catatumbo', V).then((h) => {
       hoja = h;
-      return { tam, pinta, icono, hazRayo, FASES, pro(x, rel, x0) { cam = x0 * 0.72; const q = pro(x, rel); return { x: q.x, y: q.y, e: q.e }; }, get W() { return W; }, get H() { return H; }, get HOR() { return HOR; }, get BY() { return BY; }, get F() { return F; } };
+      return { tam, pinta, motor: m, icono, hazRayo, FASES, pro(x, rel, x0) { cam = x0 * 0.72; const q = pro(x, rel); return { x: q.x, y: q.y, e: q.e }; }, get W() { return W; }, get H() { return H; }, get HOR() { return HOR; }, get BY() { return BY; }, get F() { return F; } };
     });
   }
   window.CatatumboEscena = { crear, FASES };

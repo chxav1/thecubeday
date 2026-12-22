@@ -49,7 +49,7 @@ void main(){
   }
   if(ds<21.) c=mix(c,ds<17.?vec3(1.,.94,.62):vec3(1.,.80,.32),1.-uNch);
   // tres capas de nubes: altas y finas, cúmulos medios y un banco bajo
-  for(int k=0;k<3;k++){
+  if(p.y<uHor*1.4) for(int k=0;k<3;k++){ // más abajo siempre lo tapa el suelo
     float fk=float(k), esc=k==0?.012:k==1?.019:.026; vec2 pq=vec2(p.x+uCam*(.02+.03*fk)+uT*(3.-fk*.8)+fk*700.,p.y*(k==0?3.4:1.9)-fk*300.);
     float banda=k==0?smoothstep(.02,.15,u)*smoothstep(.6,.3,u):k==1?smoothstep(.10,.35,u)*smoothstep(.95,.62,u):smoothstep(.5,.85,u);
     float d=fbm(pq*esc); float um=mix(.86,.55-uNub*.09,banda)+.16*exp(-min(ds+uNch*999.,length(p-uLunaP)+(1.-uNch)*999.)/46.);
@@ -82,16 +82,10 @@ void main(){
     });
     return { c, donde };
   }
-  function hazHalo(n, pot) {
-    const c = lienzo(n, n), x = c.getContext('2d'), d = x.createImageData(n, n);
-    for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n) - n / 2 + 0.5, Math.floor(i / n) - n / 2 + 0.5) / (n / 2); d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = 255; d.data[i * 4 + 3] = 255 * Math.pow(Math.max(0, 1 - r), pot); }
-    x.putImageData(d, 0, 0); return c;
-  }
-
   function crear(canvas, op) {
-    const m = window.Motor.crear(canvas, { fondo: CIELO, captura: op.captura });
+    const m = window.Motor.crear(canvas, { fondo: CIELO, fondoLento: true, captura: op.captura });
     if (!m) return Promise.reject(new Error('sin webgl2'));
-    const letras = hazLetras(), tLetras = m.textura(letras.c), tHalo = m.textura(hazHalo(64, 2), null, true), tSombra = m.textura(hazHalo(32, 0.8), null, true);
+    const letras = hazLetras(), tLetras = m.textura(letras.c), tHalo = m.halo(64, 2), tSombra = m.halo(32, 0.8);
     const capas = {}; // bioma → [capa0, capa1, capa2, suelo]
     let W = 0, H = 0, GY = 0, hoja = null;
 
@@ -99,8 +93,13 @@ void main(){
       const b = BIOMAS[i % BIOMAS.length];
       if (capas[b.id]) return capas[b.id].p;
       const o = capas[b.id] = { t: null };
-      o.p = Promise.all(['0', '1', '2', 's'].map((n) => Promise.all([window.Motor.imagen(`/games/carrera/paisajes/${b.id}_${n}.png?v=${V}`), window.Motor.imagen(`/games/carrera/paisajes/${b.id}_${n}_n.png?v=${V}`)]).then(([a, z]) => m.textura(a, z))))
-        .then((t) => { o.t = t; }).catch((e) => { delete capas[b.id]; throw e; });
+      const M = window.Motor, ruta = `/games/carrera/paisajes/${b.id}_`, enJuego = !!hoja, espera = () => new Promise((r) => setTimeout(r, enJuego ? 24 : 0));
+      const ims = ['0', '1', '2', 's'].map((n) => Promise.all([M.mapa(`${ruta}${n}.png?v=${V}`), M.mapa(`${ruta}${n}_n.png?v=${V}`)]));
+      // en plena carrera, las texturas suben a la gráfica de una en una, en fotogramas distintos
+      o.p = Promise.all(ims).then(async (pares) => {
+        const t = []; for (const [a, z] of pares) { t.push(m.textura(a, z)); if (a.close) { a.close(); z.close(); } await espera(); }
+        o.t = t;
+      }).catch((e) => { delete capas[b.id]; throw e; });
       return o.p;
     }
 
@@ -325,7 +324,7 @@ void main(){
       const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(hoja.img, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]);
     }
 
-    return Promise.all([window.Motor.hoja(m, '/games/carrera/sprites/carrera', V), cargaBioma(0)]).then(([h]) => { hoja = h; return { SPR: conjuntos(), tam, pinta, icono, cargaBioma, lista: (i) => !!(capas[BIOMAS[i].id] && capas[BIOMAS[i].id].t), BIOMAS, K }; });
+    return Promise.all([window.Motor.hoja(m, '/games/carrera/sprites/carrera', V), cargaBioma(0)]).then(([h]) => { hoja = h; return { SPR: conjuntos(), motor: m, tam, pinta, icono, cargaBioma, lista: (i) => !!(capas[BIOMAS[i].id] && capas[BIOMAS[i].id].t), BIOMAS, K }; });
   }
   window.CarreraEscena = { crear, BIOMAS };
 })();

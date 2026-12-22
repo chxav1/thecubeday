@@ -172,7 +172,7 @@
     el.app.classList.toggle('is-touch', touch);
     const r = el.box.getBoundingClientRect();
     const bw = Math.max(200, r.width), bh = Math.max(150, r.height);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (portrait) { W = ANCHO_V; H = Math.round((W * bh) / bw); } else { H = ALTO; W = Math.round((H * bw) / bh); if (W < 250) { W = 250; H = Math.round((W * bh) / bw); } }
     // la hierba un poco por encima del borde y debajo solo tierra
     GROUND = H - Math.max(GROUND_VIS, Math.min(64, Math.round(H * 0.18)));
@@ -793,6 +793,7 @@
   function frame(now) {
     raf = 0;
     if (!running) return;
+    if (ESC && !ESC.motor.toca(now)) { raf = requestAnimationFrame(frame); return; }
     let dt = (now - last) / 1000;
     last = now;
     if (dt > 0.1) dt = 0.1;
@@ -808,6 +809,7 @@
   function kick() {
     if (document.hidden) return;
     running = true;
+    if (ESC) ESC.motor.descansa();
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
   }
 
@@ -936,7 +938,7 @@
     dbg.frames++;
     const now = performance.now();
     if (now - dbg.t0 > 500) {
-      dbg.fpsEl.textContent = `${Math.round((dbg.frames * 1000) / (now - dbg.t0))} fps · ${W}x${H}`;
+      dbg.fpsEl.textContent = `${Math.round((dbg.frames * 1000) / (now - dbg.t0))} fps · ${ESC.motor.ritmo}`;
       dbg.frames = 0; dbg.t0 = now;
     }
   }
@@ -971,7 +973,7 @@
     }
     syncToggles();
     layout();
-    window.CarreraEscena.crear(el.canvas, { quieto: () => reduced, captura: DEBUG }).then((esc) => {
+    window.CarreraEscena.crear(el.canvas, { quieto: () => reduced, captura: /captura/.test(location.search) }).then((esc) => {
       ESC = esc; SPR = esc.SPR;
       ajustaAlturas();
       drawIcons();
