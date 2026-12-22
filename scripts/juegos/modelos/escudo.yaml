@@ -1,0 +1,28 @@
+spritekiln: 1
+name: escudo
+kind: prop
+view: side
+directions: [s]
+size: 48
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.5, 0], pitch: 4}
+shadow: null
+brief: {summary: escudo}
+
+ramps:
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+  azul: ["#0d1636", "#1a3a94", "#2a5ed0", "#4d8cf2", "#93c0ff"]
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+materials:
+  amar: {ramp: amar}
+  azul: {ramp: azul}
+  rojo: {ramp: rojo}
+  blan: {ramp: blan}
+channels: {root: [0,0,0], g: 0}
+bones: {b: {parent: root, pos: [0,0.5,0], rot: "[0, g, 0]"}}
+parts:
+  e: {material: blan, space: b, prims: [{extrude: {c: [0,0,0], profile: {polygon: [[-0.21,0.20],[0,0.25],[0.21,0.20],[0.20,-0.03],[0,-0.25],[-0.20,-0.03]], round: 0.02}, depth: 0.09}}]}
+  i: {material: amar, space: b, prims: [{extrude: {c: [0,0,0], profile: {polygon: [[-0.16,0.16],[0,0.19],[0.16,0.16],[0.15,-0.02],[0,-0.19],[-0.15,-0.02]], round: 0.01}, depth: 0.12}}], paint: [{material: azul, prims: [{box: {c: [0,0.03,0], half: [0.5,0.05,0.5]}}]}, {material: rojo, prims: [{box: {c: [0,-0.13,0], half: [0.5,0.11,0.5]}}]}]}
+animations:
+  gira: {frames: 8, ms: 90, channels: {g: "0.55*sin(p)"}}

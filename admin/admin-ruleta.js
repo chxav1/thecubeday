@@ -13,12 +13,13 @@
   const MIN_SEG = 2;
   const MAX_SEG = 12;
   const LEVELS = [
-    { k: 5, label: 'Sale mucho', w: 25 },
-    { k: 4, label: 'A menudo', w: 12 },
-    { k: 3, label: 'A veces', w: 7 },
-    { k: 2, label: 'Poco', w: 4 },
-    { k: 1, label: 'Casi nunca', w: 1.5 }
+    { k: 5, label: 'Sale mucho', pct: 25, min: 18 },
+    { k: 4, label: 'A menudo', pct: 12, min: 9.5 },
+    { k: 3, label: 'A veces', pct: 7, min: 5 },
+    { k: 2, label: 'Poco', pct: 3.5, min: 2.2 },
+    { k: 1, label: 'Casi nunca', pct: 1.5, min: 0.001 }
   ];
+  const MAX_PCT = 95;
   // Colores de casilla ya combinados (fondo + letras), con los de la marca primero
   const PAIRS = [
     ['#ff9500', '#191a1c', 'Naranja'], ['#e21b1b', '#fbeee0', 'Rojo'], ['#ffcf00', '#3e1f1f', 'Oro'],
@@ -31,13 +32,9 @@
   const round2 = (n) => Math.round(n * 100) / 100;
   const W = (p) => Math.max(0, +p.w || 0);
 
-  function levelOf(w) {
-    w = +w || 0;
-    if (w <= 0) return null;
-    let best = LEVELS[0];
-    for (const L of LEVELS) if (Math.abs(Math.log(w / L.w)) < Math.abs(Math.log(w / best.w))) best = L;
-    return best;
-  }
+  // palabra según el % con el que sale (0 = nunca)
+  // se compara con el % que se ve (redondeado), para que palabra y número cuadren
+  const levelOfPct = (x) => { const v = x >= 1 ? Math.round(x) : x; return LEVELS.find((L) => v >= L.min) || null; };
   const fmtPct = (x) => {
     if (!(x > 0)) return '0%';
     if (x < 1) return (Math.round(x * 10) / 10).toLocaleString('es-ES') + '%';
@@ -102,7 +99,7 @@
         <radialGradient id="wg-peg" cx=".35" cy=".3" r=".8">
           <stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffcf00"/><stop offset="1" stop-color="#8a5200"/>
         </radialGradient>
-        <clipPath id="wg-hubclip"><circle cx="${C}" cy="${C}" r="39"/></clipPath>
+        <clipPath id="wg-hubclip"><circle cx="${C}" cy="${C}" r="34"/></clipPath>
         <filter id="wg-drop" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#2a1208" flood-opacity=".45"/></filter>
       </defs>
       <circle cx="${C}" cy="${C}" r="258" fill="url(#wg-gold)"/>
@@ -114,9 +111,9 @@
       <circle cx="${C}" cy="${C}" r="${R}" fill="url(#wg-vig)" pointer-events="none"/>
       <circle cx="${C}" cy="${C}" r="${R}" fill="url(#wg-gloss)" pointer-events="none"/>
       <path id="wheel-win" d="" fill="#fff6d6" opacity="0" pointer-events="none"/>
-      <circle cx="${C}" cy="${C}" r="52" fill="url(#wg-gold)" filter="url(#wg-drop)"/>
-      <circle cx="${C}" cy="${C}" r="44" fill="url(#wg-hub)"/>
-      <image href="/img/logo-alma-emblema.webp" x="${C - 39}" y="${C - 39}" width="78" height="78" clip-path="url(#wg-hubclip)" preserveAspectRatio="xMidYMid slice"/>
+      <circle cx="${C}" cy="${C}" r="46" fill="url(#wg-gold)" filter="url(#wg-drop)"/>
+      <circle cx="${C}" cy="${C}" r="39" fill="url(#wg-hub)"/>
+      <image href="/img/logo-alma-emblema.webp" x="${C - 34}" y="${C - 34}" width="68" height="68" clip-path="url(#wg-hubclip)" preserveAspectRatio="xMidYMid slice"/>
       <g class="w-pointer" id="wheel-pointer" filter="url(#wg-drop)">
         <path d="M${C} 74 L${C - 19} 26 A22 22 0 1 1 ${C + 19} 26 Z" fill="#e21b1b" stroke="url(#wg-gold)" stroke-width="5" stroke-linejoin="round"/>
         <circle cx="${C}" cy="22" r="8" fill="url(#wg-peg)"/>
@@ -145,10 +142,10 @@
       out += `<line x1="${f1(xi)}" y1="${f1(yi)}" x2="${f1(x)}" y2="${f1(y)}" stroke="url(#wg-gold)" stroke-width="3.2"/>`;
     });
     // textos: mismo tamaño en todas las casillas (el que quepa en la más justa)
-    const emojiSize = clamp(Math.round(((2 * Math.PI * R * 0.82) / n) * 0.4), 20, 38);
-    const inner = 62;
+    const emojiSize = clamp(Math.round(((2 * Math.PI * R * 0.86) / n) * 0.36), 18, 34);
+    const inner = 74;          // el texto empieza fuera del botón central
     const anyEmoji = ps.some((p) => p.emoji);
-    const outer = anyEmoji ? R * 0.82 - emojiSize * 0.6 - 4 : R - 18;
+    const outer = anyEmoji ? R * 0.86 - emojiSize * 0.6 - 4 : R - 16;
     const rc = (inner + outer) / 2;
     const layout = ps.map((p) => {
       const lines = splitLines(p.t || '…');
@@ -165,7 +162,7 @@
       const halo = luminance(p.f) > luminance(p.c) ? mix(p.c, '#000000', 0.35) : mix(p.c, '#ffffff', 0.35);
       const tspans = lines.map((l, k) => `<tspan x="0" y="${((k - (lines.length - 1) / 2) * lh).toFixed(1)}">${esc(l)}</tspan>`).join('');
       out += `<g transform="rotate(${mid.toFixed(3)} ${C} ${C})">`;
-      if (p.emoji) out += `<text x="${C}" y="${(C - R * 0.82).toFixed(1)}" font-size="${emojiSize}" text-anchor="middle" dominant-baseline="central" class="w-emoji">${esc(p.emoji)}</text>`;
+      if (p.emoji) out += `<text x="${C}" y="${(C - R * 0.86).toFixed(1)}" font-size="${emojiSize}" text-anchor="middle" dominant-baseline="central" class="w-emoji">${esc(p.emoji)}</text>`;
       out += `<text transform="translate(${C} ${(C - rc).toFixed(1)}) rotate(-90)" font-size="${fs.toFixed(1)}" fill="${p.f}" stroke="${halo}" stroke-opacity=".55" stroke-width="2.6" paint-order="stroke" text-anchor="middle" dominant-baseline="central" class="w-text">${tspans}</text>`;
       out += '</g>';
     });
@@ -174,7 +171,7 @@
       const [x, y] = polar(i * seg, R + 3);
       out += `<circle cx="${f1(x)}" cy="${f1(y)}" r="5.2" fill="url(#wg-peg)" stroke="#6b3d00" stroke-width="1"/>`;
     });
-    out += `<circle cx="${C}" cy="${C}" r="58" fill="none" stroke="url(#wg-gold)" stroke-width="6"/>`;
+    out += `<circle cx="${C}" cy="${C}" r="51" fill="none" stroke="url(#wg-gold)" stroke-width="5"/>`;
     return defs + out;
   }
 
@@ -206,6 +203,11 @@
     const total = () => draft.premios.reduce((s, p) => s + W(p), 0);
     const pctOf = (p) => { const t = total(); return t > 0 ? (W(p) / t) * 100 : 0; };
     const find = (k) => draft.premios.find((p) => p._k === k);
+    function setPct(p, x) {
+      x = clamp(x, 0, MAX_PCT);
+      const others = total() - (draft.premios.includes(p) ? W(p) : 0);
+      p.w = round2(others > 0 ? (x / (100 - x)) * others : x);
+    }
 
     const bar = savebar({ view: 'ruleta', onSave: () => save(), onUndo: () => undo() });
 
@@ -305,6 +307,15 @@
         renderList();
       });
       $('#plist').addEventListener('click', onListClick);
+      $('#plist').addEventListener('input', (e) => {
+        const r = e.target.closest('input[type=range]');
+        if (!r) return;
+        const p = find(r.dataset.k);
+        if (!p) return;
+        setPct(p, +r.value);
+        paintShares(r);
+        updateDirty();
+      });
     }
 
     function render() {
@@ -341,10 +352,7 @@
       const k = L ? L.k : 0;
       return `<span class="meter m${k}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>`;
     }
-    function likeText(p) {
-      const L = levelOf(p.w);
-      return L ? L.label : 'Nunca sale';
-    }
+    const likeLabel = (x) => { const L = levelOfPct(x); return `${L ? L.label : 'Nunca sale'} · ${fmtPct(x)}`; };
 
     function renderList() {
       const ps = draft.premios;
@@ -352,30 +360,54 @@
       $('#prize-count').textContent = `(${n})`;
       $('#plist').classList.toggle('reordering', reorder);
       $('#plist').innerHTML = ps.map((p, i) => {
-        const L = levelOf(p.w);
         const pct = pctOf(p);
         const chip = `<span class="pchip" style="--c:${esc(p.c)};--f:${esc(p.f)}">${p.emoji ? `<span class="emo">${esc(p.emoji)}</span>` : icon(p.win ? 'gift' : 'none')}</span>`;
         const side = reorder
           ? `<span class="porder"><button type="button" class="icon-btn" data-act="up" ${i === 0 ? 'disabled' : ''} aria-label="Subir ${esc(p.t)}">${icon('up')}</button><button type="button" class="icon-btn" data-act="down" ${i === n - 1 ? 'disabled' : ''} aria-label="Bajar ${esc(p.t)}">${icon('down')}</button></span>`
-          : (p.win ? `<button type="button" class="pmore" data-act="more" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones de ${esc(p.t)}">${icon('dots')}</button>` : '');
-        return `<li class="pcard${p.win ? '' : ' is-blank'}${L ? '' : ' is-never'}" data-k="${p._k}">
-          <button type="button" class="pmain" data-act="edit" aria-label="Cambiar ${esc(p.t || 'premio sin nombre')}">
-            ${chip}
-            <span class="pinfo"><strong>${esc(p.t || 'Sin nombre')}</strong>
-              <span class="plike">${meter(L)}<span>${likeText(p)}</span><small>${fmtPct(pct)}</small>${p.win || /sin premio/i.test(p.t) ? '' : '<em>sin premio</em>'}</span></span>
-            ${reorder ? '' : icon('right', 'i pgo')}
-          </button>
-          ${side}
+          : `<button type="button" class="pmore" data-act="more" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones de ${esc(p.t)}">${icon('dots')}</button>`;
+        return `<li class="pcard${p.win ? '' : ' is-blank'}${pct > 0 ? '' : ' is-never'}" data-k="${p._k}">
+          <div class="ptop">
+            <button type="button" class="pmain" data-act="edit" aria-label="Cambiar ${esc(p.t || 'premio sin nombre')}">
+              ${chip}
+              <span class="pinfo"><strong>${esc(p.t || 'Sin nombre')}</strong>${p.win || /sin premio/i.test(p.t) ? '' : '<em>sin premio</em>'}</span>
+            </button>
+            ${side}
+          </div>
+          <div class="pslide">
+            <input type="range" min="0" max="${MAX_PCT}" step="1" value="${Math.round(pct)}" data-k="${p._k}" aria-label="Cuánto sale ${esc(p.t)}" aria-valuetext="${likeLabel(pct)}" style="--v:${(pct / MAX_PCT) * 100}%">
+            <output class="plike">${meter(levelOfPct(pct))}<span>${likeLabel(pct)}</span></output>
+          </div>
         </li>`;
       }).join('');
       const add = $('#prize-add');
       add.disabled = n >= MAX_SEG;
       add.querySelector('span').textContent = n >= MAX_SEG ? `Máximo ${MAX_SEG} premios` : 'Añadir premio';
+      paintOdds();
+    }
+
+    function paintOdds() {
+      const ps = draft.premios;
       const t = total();
       const winW = ps.reduce((s, p) => s + (p.win ? W(p) : 0), 0);
       $('#odds').innerHTML = t > 0
         ? `De cada 10 personas que giran, unas <strong>${Math.round((winW / t) * 10)}</strong> se llevan premio.`
-        : 'Ahora mismo no puede salir nada: sube cuánto sale algún premio.';
+        : 'Ahora mismo no puede salir nada: sube algún premio.';
+    }
+
+    // al mover un deslizador se actualizan los % de todos sin redibujar la lista
+    function paintShares(except) {
+      $$('#plist .pcard').forEach((li) => {
+        const p = find(li.dataset.k);
+        if (!p) return;
+        const pct = pctOf(p);
+        const r = $('input[type=range]', li);
+        if (r !== except) r.value = Math.round(pct);
+        r.style.setProperty('--v', `${(pct / MAX_PCT) * 100}%`);
+        r.setAttribute('aria-valuetext', likeLabel(pct));
+        $('.plike', li).innerHTML = `${meter(levelOfPct(pct))}<span>${likeLabel(pct)}</span>`;
+        li.classList.toggle('is-never', !(pct > 0));
+      });
+      paintOdds();
     }
 
     function renderWheel() {
@@ -412,7 +444,11 @@
         const nb = $(`[data-k="${p._k}"] [data-act="${act}"]`);
         (nb && !nb.disabled ? nb : $(`[data-k="${p._k}"] .pmain`)).focus();
       } else if (act === 'more') {
-        menu(b, [{ label: 'Generar código', icon: 'ticket', run: () => generar(p) }]);
+        const items = [];
+        if (p.win) items.push({ label: 'Generar código', icon: 'ticket', run: () => generar(p) });
+        items.push({ label: 'Cambiar nombre, dibujo y color', icon: 'pen', run: () => openEditor(p._k) });
+        items.push({ label: 'Eliminar premio', icon: 'trash', danger: true, run: () => confirmRemove(p) });
+        menu(b, items);
       }
     }
 
@@ -431,7 +467,8 @@
       if (ps.length >= MAX_SEG) { toast(`Máximo ${MAX_SEG} premios: si no, no se leen en la ruleta.`, { type: 'error' }); return; }
       const used = ps.map((p) => String(p.c).toLowerCase());
       const pair = PAIRS.find((x) => !used.includes(x[0])) || PAIRS[ps.length % PAIRS.length];
-      const p = { _k: 'p' + keySeq++, t: '', emoji: '🎁', win: 1, c: pair[0], f: pair[1], w: LEVELS[2].w };
+      const p = { _k: 'p' + keySeq++, t: '', emoji: '🎁', win: 1, c: pair[0], f: pair[1], w: 0 };
+      setPct(p, LEVELS[2].pct);
       ps.push(p);
       renderList();
       renderWheel();
@@ -461,7 +498,7 @@
             </div>
           </fieldset>
           <fieldset class="pe-block"><legend>¿Cuánto sale?</legend>
-            <div class="levels" id="pe-levels">${LEVELS.map((L) => `<button type="button" data-pe-level="${L.k}">${meter(L)}<span>${L.label}</span><small data-pct></small></button>`).join('')}</div>
+            <div class="levels" id="pe-levels">${LEVELS.map((L) => `<button type="button" data-pe-level="${L.k}">${meter(L)}<span>${L.label}</span><small>${fmtPct(L.pct)}</small></button>`).join('')}</div>
             <p class="hint" id="pe-never" hidden>Ahora mismo <strong>nunca sale</strong>, aunque se vea en la ruleta.</p>
           </fieldset>
           <fieldset class="pe-block"><legend>Color de la casilla</legend>
@@ -472,7 +509,7 @@
             <div class="adv-in">
               <div class="field">
                 <label for="pe-pct">Porcentaje exacto</label>
-                <div class="pct-row"><input id="pe-pct" class="input" type="number" min="0" max="99" step="0.5" inputmode="decimal"><span>%</span></div>
+                <div class="pct-row"><input id="pe-pct" class="input" type="number" min="0" max="95" step="0.5" inputmode="decimal"><span>%</span></div>
                 <p class="hint">De cada 100 tiradas, cuántas veces sale este premio. Los demás se ajustan solos.</p>
               </div>
               <div class="field">
@@ -505,15 +542,13 @@
       name.addEventListener('input', () => { p.t = name.value; name.classList.remove('invalid'); renderList(); renderWheel(); updateDirty(); });
       name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); name.blur(); } });
       $('#pe-pct', body).addEventListener('change', (e) => {
-        const x = clamp(parseFloat(String(e.target.value).replace(',', '.')) || 0, 0, 99);
-        const others = total() - W(p);
-        p.w = round2(others > 0 ? (x / (100 - x)) * others : x);
+        setPct(p, parseFloat(String(e.target.value).replace(',', '.')) || 0);
         changed();
       });
       $$('[data-pe-color]', body).forEach((inp) => inp.addEventListener('input', () => { p[inp.dataset.peColor] = inp.value.toLowerCase(); changed(); }));
       body.addEventListener('click', async (e) => {
         const lv = e.target.closest('[data-pe-level]');
-        if (lv) { p.w = LEVELS.find((L) => L.k === +lv.dataset.peLevel).w; changed(); return; }
+        if (lv) { setPct(p, LEVELS.find((L) => L.k === +lv.dataset.peLevel).pct); changed(); return; }
         const wn = e.target.closest('[data-pe-win]');
         if (wn) { p.win = +wn.dataset.peWin; changed(); return; }
         const pr = e.target.closest('[data-pe-pair]');
@@ -562,13 +597,8 @@
       chip.style.setProperty('--f', p.f);
       chip.innerHTML = p.emoji ? `<span class="emo">${esc(p.emoji)}</span>` : icon(p.win ? 'gift' : 'none');
       $$('[data-pe-win]', body).forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.peWin === (p.win ? 1 : 0))));
-      const L = levelOf(p.w);
-      const others = total() - W(p);
-      $$('[data-pe-level]', body).forEach((b) => {
-        const lv = LEVELS.find((x) => x.k === +b.dataset.peLevel);
-        b.setAttribute('aria-pressed', String(!!L && L.k === lv.k));
-        $('[data-pct]', b).textContent = '≈ ' + fmtPct((lv.w / (others + lv.w)) * 100);
-      });
+      const L = levelOfPct(pctOf(p));
+      $('[data-pe-level]', body).forEach((b) => b.setAttribute('aria-pressed', String(!!L && L.k === +b.dataset.peLevel)));
       $('#pe-never', body).hidden = W(p) > 0;
       $$('[data-pe-pair]', body).forEach((b) => {
         const [c, f] = b.dataset.pePair.split('|');
@@ -604,6 +634,16 @@
         li.classList.add('flash');
         if (!ctx.isPhone()) $('.pmain', li).focus({ preventScroll: true });
       }
+    }
+
+    async function confirmRemove(p) {
+      if (draft.premios.length <= MIN_SEG) { toast(`La ruleta necesita al menos ${MIN_SEG} casillas.`, { type: 'error' }); return; }
+      const r = await ask({
+        title: `¿Eliminar «${p.t || 'este premio'}»?`,
+        text: 'Desaparece de la ruleta cuando guardes. Puedes deshacerlo.',
+        options: [{ value: '', label: 'No', kind: 'ghost' }, { value: 'ok', label: 'Eliminar', kind: 'danger' }]
+      });
+      if (r === 'ok') removePrize(p);
     }
 
     function removePrize(p) {

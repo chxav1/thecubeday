@@ -1,0 +1,45 @@
+spritekiln: 1
+name: budare
+kind: prop
+view: side
+directions: [s]
+size: 96
+palette: "props"
+camera: {scale: 0.0208, center: [0.05, 0.4, 0], pitch: 14}
+shadow: null
+brief: {summary: budare}
+
+ramps:
+  iron: ["#0d0b10", "#1d1a22", "#2f2b36", "#474250", "#6d6678"]
+  masa: ["#3a1d10", "#b06a2a", "#dd9c4c", "#f4c87c", "#fde6b0", "#fff6dc"]
+  tost: ["#3a1d10", "#6e3514", "#8f4a1c", "#b5672a", "#cf8238"]
+  wood: ["#2e160c", "#6b3a1c", "#94562a", "#bc7a3f", "#dba262"]
+  fue1: ["#ff5a10", "#ff5a10"]
+  fue2: ["#ffb020", "#ffb020"]
+  fue3: ["#fff2a0", "#fff2a0"]
+materials:
+  iron: {ramp: iron}
+  masa: {ramp: masa}
+  tost: {ramp: tost}
+  wood: {ramp: wood}
+  fue1: {ramp: fue1, emissive: true, band: 0, outline: false}
+  fue2: {ramp: fue2, emissive: true, band: 0, outline: false}
+  fue3: {ramp: fue3, emissive: true, band: 0, outline: false}
+channels: {root: [0,0,0]}
+parts:
+  plancha: {material: iron, space: root, prims: [{cylinder: {a: [0,0.27,0], b: [0,0.31,0], r: 0.50, round: 0.012}}, {box: {c: [0.60,0.30,0], half: [0.12,0.02,0.04], round: 0.01}}]}
+  patas: {material: iron, space: root, prims: [{cone: {a: [-0.36,0.27,0.2], b: [-0.42,0.0,0.22], r: [0.03,0.025]}}, {cone: {a: [0.36,0.27,0.2], b: [0.42,0.0,0.22], r: [0.03,0.025]}}, {cone: {a: [0,0.27,-0.3], b: [0,0.0,-0.33], r: [0.03,0.025]}}]}
+  lena: {material: wood, space: root, prims: [{cone: {a: [-0.24,0.04,0.05], b: [0.22,0.06,0.0], r: [0.045,0.045]}}, {cone: {a: [0.24,0.04,0.1], b: [-0.18,0.07,-0.05], r: [0.045,0.04]}}]}
+  a1: {material: masa, space: root, prims: [{ellipsoid: {c: [-0.24,0.34,0.05], r: [0.17,0.055,0.17]}}], paint: [{material: tost, spots: {scale: 0.07, density: 0.25, seed: 1}}]}
+  a2: {material: masa, space: root, prims: [{ellipsoid: {c: [0.16,0.34,0.12], r: [0.17,0.055,0.17]}}], paint: [{material: tost, spots: {scale: 0.07, density: 0.25, seed: 5}}]}
+  fue11: {material: fue1, space: root, prims: [{tube: {pts: [[-0.22,0.0,0.12],["-0.22+0.04*sin(p+0)",0.13,0.12],["-0.22+0.05*sin(p+0+1)","0.26*(1+0.22*sin(2*p+0))",0.12]], r: [0.085, 0.012]}}]}
+  fue21: {material: fue2, space: root, prims: [{tube: {pts: [[-0.22,0.0,0.1744],["-0.22+0.04*sin(p+0)",0.0884,0.1744],["-0.22+0.05*sin(p+0+1)","0.1768*(1+0.22*sin(2*p+0))",0.1744]], r: [0.05780000000000001, 0.012]}}]}
+  fue31: {material: fue3, space: root, prims: [{tube: {pts: [[-0.22,0.0,0.2254],["-0.22+0.04*sin(p+0)",0.0494,0.2254],["-0.22+0.05*sin(p+0+1)","0.0988*(1+0.22*sin(2*p+0))",0.2254]], r: [0.0323, 0.012]}}]}
+  fue12: {material: fue1, space: root, prims: [{tube: {pts: [[0.0,0.0,0.12],["0.0+0.04*sin(p+2)",0.15,0.12],["0.0+0.05*sin(p+2+1)","0.3*(1+0.22*sin(2*p+2))",0.12]], r: [0.085, 0.012]}}]}
+  fue22: {material: fue2, space: root, prims: [{tube: {pts: [[0.0,0.0,0.1744],["0.0+0.04*sin(p+2)",0.10200000000000001,0.1744],["0.0+0.05*sin(p+2+1)","0.20400000000000001*(1+0.22*sin(2*p+2))",0.1744]], r: [0.05780000000000001, 0.012]}}]}
+  fue32: {material: fue3, space: root, prims: [{tube: {pts: [[0.0,0.0,0.2254],["0.0+0.04*sin(p+2)",0.056999999999999995,0.2254],["0.0+0.05*sin(p+2+1)","0.11399999999999999*(1+0.22*sin(2*p+2))",0.2254]], r: [0.0323, 0.012]}}]}
+  fue13: {material: fue1, space: root, prims: [{tube: {pts: [[0.2,0.0,0.12],["0.2+0.04*sin(p+4)",0.125,0.12],["0.2+0.05*sin(p+4+1)","0.25*(1+0.22*sin(2*p+4))",0.12]], r: [0.085, 0.012]}}]}
+  fue23: {material: fue2, space: root, prims: [{tube: {pts: [[0.2,0.0,0.1744],["0.2+0.04*sin(p+4)",0.085,0.1744],["0.2+0.05*sin(p+4+1)","0.17*(1+0.22*sin(2*p+4))",0.1744]], r: [0.05780000000000001, 0.012]}}]}
+  fue33: {material: fue3, space: root, prims: [{tube: {pts: [[0.2,0.0,0.2254],["0.2+0.04*sin(p+4)",0.0475,0.2254],["0.2+0.05*sin(p+4+1)","0.095*(1+0.22*sin(2*p+4))",0.2254]], r: [0.0323, 0.012]}}]}
+animations:
+  arde: {frames: 8, ms: 70, channels: {root: "[0,0,0]"}}

@@ -1,0 +1,51 @@
+spritekiln: 1
+name: lancha2
+kind: prop
+view: side
+directions: [s]
+size: 144
+palette: "props"
+camera: {scale: 0.0156, center: [0, 0.52, 0], pitch: 16}
+shadow: null
+brief: {summary: lancha2}
+render: {outline: selective, shading: soft}
+ramps:
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  turq: ["#0c2a30", "#13757c", "#1fa3a4", "#49cfc4", "#a2f0df"]
+  nara: ["#3a1408", "#b8480c", "#e8701a", "#ff9a3c", "#ffc68a"]
+  wood: ["#2e160c", "#6b3a1c", "#94562a", "#bc7a3f", "#dba262"]
+  coco: ["#24120a", "#4e2b17", "#6f4124", "#925c34", "#b57d4c"]
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+  iron: ["#0d0b10", "#1d1a22", "#2f2b36", "#474250", "#6d6678"]
+  piel: ["#2a1a14", "#9a5e46", "#c98d6c", "#e6b08c", "#f5cca8"]
+  pelo: ["#120b09", "#1d1310", "#2b1d17", "#3d2a20", "#52392a"]
+  palm: ["#2a1a0c", "#7a5c2c", "#a5823e", "#caa95a", "#e8cf88"]
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+  luz: ["#fff0b0", "#fff0b0"]
+materials:
+  blan: {ramp: blan}
+  turq: {ramp: turq}
+  nara: {ramp: nara}
+  wood: {ramp: wood}
+  coco: {ramp: coco}
+  amar: {ramp: amar}
+  iron: {ramp: iron}
+  piel: {ramp: piel}
+  pelo: {ramp: pelo}
+  palm: {ramp: palm}
+  rojo: {ramp: rojo}
+  luz: {ramp: luz, emissive: true, band: 0, outline: false}
+channels: {root: [0,0,0], r: 0}
+bones: {b: {parent: root, pos: [0,0,0], rot: "[0,0,r]"}}
+parts:
+  casco: {material: blan, space: b, prims: [{extrude: {c: [0,0.20,0], rot: [1.5708,0,0], profile: {polygon: [[-0.40,-1.0],[0.40,-1.0],[0.50,-0.2],[0.42,0.55],[0.20,1.05],[0,1.32],[-0.20,1.05],[-0.42,0.55],[-0.50,-0.2]], round: 0.03}, depth: 0.44}}], cut: [{extrude: {c: [0,0.36,0], rot: [1.5708,0,0], profile: {polygon: [[-0.32,-0.92],[0.32,-0.92],[0.41,-0.2],[0.34,0.5],[0.15,0.95],[0,1.12],[-0.15,0.95],[-0.34,0.5],[-0.41,-0.2]], round: 0.02}, depth: 0.44}}], paint: [{material: turq, prims: [{box: {c: [0,0.03,0], half: [2,0.09,2]}}]}, {material: nara, prims: [{box: {c: [0,0.20,0], half: [2,0.05,2]}}]}, {material: amar, prims: [{box: {c: [0,0.30,0], half: [2,0.045,2]}}]}]}
+  piso: {material: wood, space: b, prims: [{extrude: {c: [0,0.13,0], rot: [1.5708,0,0], profile: {polygon: [[-0.32,-0.92],[0.32,-0.92],[0.41,-0.2],[0.34,0.5],[0.15,0.95],[0,1.12],[-0.15,0.95],[-0.34,0.5],[-0.41,-0.2]], round: 0.02}, depth: 0.05}}], paint: [{material: coco, stripes: {axis: x, period: 0.12, width: 0.02}}]}
+  bancos: {material: wood, space: b, prims: [{box: {c: [0,0.32,0.62], half: [0.36,0.025,0.10]}}, {box: {c: [0,0.32,-0.30], half: [0.44,0.025,0.10]}}]}
+  torso: {material: rojo, space: b, blend: 0.05, prims: [{ellipsoid: {c: [0,0.62,-0.40], r: [0.19,0.26,0.14]}}]}
+  brazo_L: {material: piel, space: b, prims: [{cone: {a: [0.18,0.72,-0.38], b: [0.24,0.44,-0.18], r: [0.06,0.05]}}]}
+  cara: {material: piel, space: b, prims: [{ellipsoid: {c: [0,1.0,-0.38], r: [0.15,0.16,0.15]}}]}
+  barba: {material: pelo, space: b, prims: [{ellipsoid: {c: [0,0.93,-0.27], r: [0.10,0.05,0.05]}}]}
+  som: {material: palm, space: b, prims: [{revolve: {c: [0,1.10,-0.38], profile: {polygon: [[0,0.20],[0.11,0.16],[0.15,0.03],[0.36,-0.02],[0.36,-0.05],[0,0.0]]}}}]}
+  farol: {material: luz, space: b, prims: [{ellipsoid: {c: [0,0.60,1.12], r: [0.09,0.11,0.09]}}]}
+animations:
+  va: {frames: 4, ms: 140, channels: {r: "0.06*sin(p)"}}

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a1a14">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="/img/logo-day.webp">
+<title>Carrera de arepas · The Cube Games</title>
+<meta name="description" content="Cruza Venezuela con Chigüi: coge monedas y arepas, pisa iguanas y esquiva lo que venga. Un juego de The Cube Day.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/games/carrera/carrera.css?v=3">
+</head>
+<body>
+<div class="app" id="app">
+  <main class="box" id="box">
+    <canvas id="game" role="img" aria-label="Chigüi corre por Venezuela. Toca para saltar y desliza hacia abajo para agacharte."></canvas>
+
+    <div class="hud" id="hud">
+      <div class="hud-top">
+        <div class="hud-left">
+          <a class="hbtn" href="/games/" aria-label="Volver a The Cube Games">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg>
+          </a>
+          <div class="score">
+            <div class="hud-dist" id="hudDist"><b id="hudM">0</b><span>m</span></div>
+            <div class="hud-rec">Récord <span id="hudRec">0</span> m</div>
+          </div>
+        </div>
+        <div class="hud-right">
+          <div class="counts">
+            <span class="cnt" aria-label="Monedas"><canvas data-icon="coin" aria-hidden="true"></canvas><b id="hudC">0</b></span>
+            <span class="cnt" aria-label="Arepas"><canvas data-icon="arepa" aria-hidden="true"></canvas><b id="hudA">0</b></span>
+          </div>
+          <div class="hud-tools">
+            <button class="hbtn" id="btnSfx" type="button" aria-pressed="true" aria-label="Efectos de sonido">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path class="on" d="M2 6h3l4-3v10l-4-3H2zM11 5.5c1 .8 1.5 1.6 1.5 2.5s-.5 1.7-1.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path class="off" d="M2 6h3l4-3v10l-4-3H2zM11 6l4 4M15 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="hbtn" id="btnMusic" type="button" aria-pressed="true" aria-label="Música">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12V3l7-1.5v9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="4.3" cy="12.3" r="2" fill="currentColor"/><circle cx="11.3" cy="10.8" r="2" fill="currentColor"/><path class="off" d="M2 2l12 12" stroke="currentColor" stroke-width="1.8"/></svg>
+            </button>
+            <button class="hbtn" id="btnPause" type="button" aria-label="Pausa" hidden>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip" data-power="iman" hidden><canvas data-icon="iman"></canvas>Imán<i></i></span>
+        <span class="chip" data-power="escudo" hidden><canvas data-icon="escudo"></canvas>Escudo<i></i></span>
+        <span class="chip" data-power="doble" hidden><canvas data-icon="doble"></canvas>x2<i></i></span>
+        <span class="chip" data-power="turbo" hidden><canvas data-icon="turbo"></canvas>Turbo<i></i></span>
+      </div>
+      <div class="combo" id="combo" hidden><b id="comboX">x1</b><span>racha <span id="comboN">0</span></span><em><i id="comboBar"></i></em></div>
+      <div class="banner" id="banner" hidden><b id="bannerT"></b><span id="bannerS"></span></div>
+    </div>
+
+    <section class="panel" id="pStart" aria-labelledby="startTitle">
+      <div class="card card-start">
+        <div class="start-head">
+          <p class="kicker">The Cube Games · beta</p>
+          <h1 id="startTitle">Carrera de arepas</h1>
+          <p class="lead">De Caracas a los Andes con Chigüi. Esquiva, pisa iguanas y no sueltes la racha.</p>
+        </div>
+        <div class="controls">
+          <div class="ctl">
+            <svg class="ctl-ico" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="2" opacity=".35"/>
+              <circle cx="24" cy="20" r="9" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".6"/>
+              <circle cx="24" cy="20" r="4" fill="currentColor"/>
+              <path d="M24 26v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <div><b class="touch-only">Toca</b><b class="keys-only">Clic o Espacio</b><span>saltar</span><small>Mantén para saltar más alto</small></div>
+          </div>
+          <div class="ctl">
+            <svg class="ctl-ico" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="9" r="5" fill="currentColor"/>
+              <path d="M24 15v22" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 4"/>
+              <path d="M15 31l9 9 9-9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div><b class="touch-only">Desliza abajo</b><b class="keys-only">Flecha ↓</b><span>agacharte</span><small>En el aire, bajas antes</small></div>
+          </div>
+        </div>
+        <ul class="legend">
+          <li><canvas data-icon="coin"></canvas><span>+2 m</span></li>
+          <li><canvas data-icon="arepa"></canvas><span>+10 m</span></li>
+          <li><canvas data-icon="dorada"></canvas><span>+50 m</span></li>
+          <li class="wide"><canvas data-icon="iguana"></canvas><span>písala: +25 m</span></li>
+          <li><canvas data-icon="iman"></canvas><span>imán</span></li>
+          <li><canvas data-icon="escudo"></canvas><span>escudo</span></li>
+          <li><canvas data-icon="doble"></canvas><span>x2</span></li>
+          <li><canvas data-icon="turbo"></canvas><span>turbo</span></li>
+        </ul>
+        <p class="rule">Encadena premios sin parar y la racha multiplica (x2, x3). 1 punto por cada 100 m, máximo 300 al día. <span id="startHoy"></span></p>
+        <button class="btn btn-big" id="btnStart" type="button"><span class="touch-only">Toca para empezar</span><span class="keys-only">Empezar <small>(espacio)</small></span></button>
+        <p class="best" id="startBest" hidden>Tu récord: <b id="startBestM">0</b> m</p>
+      </div>
+    </section>
+
+    <section class="panel" id="pOver" role="dialog" aria-labelledby="overTitle" hidden>
+      <div class="card card-over">
+        <h2 id="overTitle">Fin de la carrera</h2>
+        <p class="reason" id="overReason"></p>
+        <dl class="stats">
+          <div class="big"><dt>Metros</dt><dd id="overM">0</dd></div>
+          <div><dt>Arepas</dt><dd id="overA">0</dd></div>
+          <div><dt>Monedas</dt><dd id="overC">0</dd></div>
+          <div><dt>Mejor racha</dt><dd id="overR">0</dd></div>
+        </dl>
+        <p class="rec-line">Récord: <b id="overRec">0</b> m <span class="new-rec" id="overNew" hidden>Nuevo récord</span></p>
+        <p class="pts" id="overPts"></p>
+        <p class="pts-note" id="overNote"></p>
+        <button class="btn btn-big" id="btnAgain" type="button">Otra vez</button>
+        <a class="btn btn-ghost" href="/games/">Volver a los juegos</a>
+      </div>
+    </section>
+
+    <section class="panel" id="pPause" role="dialog" aria-labelledby="pauseTitle" hidden>
+      <div class="card card-pause">
+        <h2 id="pauseTitle">Pausa</h2>
+        <button class="btn btn-big" id="btnResume" type="button">Seguir</button>
+        <a class="btn btn-ghost" href="/games/">Volver a los juegos</a>
+      </div>
+    </section>
+  </main>
+  <p class="sr-only" id="live" aria-live="polite"></p>
+</div>
+
+<script src="/cube-config.js?v=2"></script>
+<script src="/games/comun/puntos.js?v=3"></script>
+<script src="/games/comun/motor.js"></script>
+<script src="/games/carrera/escena.js"></script>
+<script src="/games/comun/sonido.js"></script>
+<script src="/games/carrera/audio.js?v=3"></script>
+<script src="/games/carrera/carrera.js?v=4"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+/* Catatumbo · solo lo que cambia respecto a la carrera (carrera.css pone botones, tarjetas y marcador) */
+body { background: #0c0824; }
+.box { background: #0c0824; cursor: default; }
+#canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.hud-dist { display: flex; align-items: center; gap: 6px; }
+.hud-dist canvas { height: 28px; width: auto; image-rendering: pixelated; }
+.panel { background: rgba(10, 6, 30, .38); }
+
+.barras { display: none; position: absolute; left: calc(12px + var(--safe-l)); right: calc(12px + var(--safe-r)); top: calc(88px + var(--safe-t)); }
+.is-playing .barras { display: grid; gap: 8px; }
+.calor { display: flex; align-items: center; gap: 6px; }
+.calor canvas { height: 26px; width: auto; image-rendering: pixelated; }
+.calor i { flex: 1; height: 14px; border: 3px solid var(--cacao-2); border-radius: 4px; background: rgba(20, 12, 40, .7); overflow: hidden; box-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+.calor u { display: block; height: 100%; background: linear-gradient(#ffd24a 0 40%, #ff8a1e 40% 75%, #e2461b 75%); transform-origin: left center; }
+.calor.frio u { background: linear-gradient(#d4f1ff 0 40%, #7cc4f0 40% 75%, #3f7fd0 75%); }
+.calor.frio { animation: tirita .18s linear infinite; }
+@keyframes tirita { 0%, 100% { transform: none; } 50% { transform: translateX(2px); } }
+.abajo { display: flex; align-items: center; gap: 12px; }
+.vidas { display: inline-flex; gap: 3px; }
+.vidas svg { flex: none; width: 24px; height: 21px; shape-rendering: crispEdges; }
+.vidas .no .c { fill: #4a3f5c; }
+.carga { --k: 0; position: relative; display: inline-flex; align-items: center; gap: 4px; }
+.carga canvas { height: 22px; width: auto; image-rendering: pixelated; }
+.carga i { width: 70px; height: 11px; border: 3px solid var(--cacao-2); border-radius: 4px; background: linear-gradient(90deg, #b79bff calc(var(--k) * 100%), rgba(20, 12, 40, .7) 0); }
+.carga.on i { background: linear-gradient(90deg, #fff calc(var(--k) * 100%), #6a3ff0 0); }
+.racha, .aviso { font-family: var(--font-d); font-weight: 800; text-shadow: 2px 0 0 var(--cacao-2), -2px 0 0 var(--cacao-2), 0 2px 0 var(--cacao-2), 0 -2px 0 var(--cacao-2), 2px 2px 0 var(--cacao-2), -2px 2px 0 var(--cacao-2), 2px -2px 0 var(--cacao-2), -2px -2px 0 var(--cacao-2); }
+.racha { font-size: 13px; margin-left: auto; }
+.racha[hidden] { display: none; }
+.racha b { font-size: 21px; color: var(--gold); }
+
+.avisos { position: absolute; inset: 0; overflow: hidden; }
+.aviso { position: absolute; font-size: 17px; white-space: nowrap; transform: translate(-50%, -50%); animation: sube .95s var(--ease-out) both; }
+.aviso.oro { color: var(--gold); font-size: 25px; }
+.aviso.num { color: #ffe9a0; font-size: 20px; }
+.aviso.mal { color: #ff8d80; }
+.aviso.luz { color: #cbb8ff; font-size: 20px; }
+.aviso.fuego { color: #ffa53c; font-size: 20px; }
+@keyframes sube { 0% { opacity: 0; transform: translate(-50%, 10%) scale(.6); } 14% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); } 26% { transform: translate(-50%, -60%) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
+
+@media (max-height: 520px) {
+  .barras { top: calc(56px + var(--safe-t)); right: auto; width: 240px; }
+  .banner { top: 24%; }
+  .banner b { font-size: 26px; }
+}
+@media (min-width: 900px) and (min-height: 600px) { .barras { top: 100px; left: 20px; right: auto; width: 320px; } }
+@media (prefers-reduced-motion: reduce) { .calor.frio { animation: none; } .aviso { animation-duration: .95s; animation-name: quieto; } @keyframes quieto { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } }

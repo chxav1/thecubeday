@@ -1,0 +1,43 @@
+spritekiln: 1
+name: perrero
+kind: prop
+view: side
+directions: [s]
+size: 128
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.95, 0], pitch: 6}
+shadow: null
+brief: {summary: perrero}
+render: {outline: selective, shading: soft}
+ramps:
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+  azul: ["#0d1636", "#1a3a94", "#2a5ed0", "#4d8cf2", "#93c0ff"]
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  iron: ["#0d0b10", "#1d1a22", "#2f2b36", "#474250", "#6d6678"]
+  llan: ["#100d14", "#211d28", "#363040", "#58506a"]
+  frit: ["#3a1508", "#a34a10", "#d2741a", "#efa030", "#fcc763", "#ffe6a0"]
+  vidr: ["#152436", "#3c7394", "#62a8c4", "#9bd8e6", "#d8f6fa"]
+  luz: ["#fff0b0", "#fff0b0"]
+materials:
+  rojo: {ramp: rojo}
+  azul: {ramp: azul}
+  amar: {ramp: amar}
+  blan: {ramp: blan}
+  iron: {ramp: iron}
+  llan: {ramp: llan}
+  frit: {ramp: frit}
+  vidr: {ramp: vidr}
+  luz: {ramp: luz, emissive: true, band: 0, outline: false}
+parts:
+  cuerpo: {material: rojo, space: root, prims: [{box: {c: [0,0.52,0], half: [0.52,0.22,0.26], round: 0.03}}], paint: [{material: amar, prims: [{box: {c: [0,0.52,0.3], half: [0.34,0.09,0.2]}}]}]}
+  mesa: {material: blan, space: root, prims: [{box: {c: [0,0.76,0], half: [0.58,0.025,0.32], round: 0.01}}]}
+  vitr: {material: vidr, space: root, prims: [{box: {c: [-0.18,0.90,0.05], half: [0.28,0.11,0.18], round: 0.02}}]}
+  pan: {material: frit, space: root, prims: [{ellipsoid: {c: [0.28,0.83,0.12], r: [0.14,0.05,0.06]}}]}
+  palo: {material: iron, space: root, prims: [{cone: {a: [0.0,0.76,-0.1], b: [0.0,1.75,-0.1], r: 0.022}}]}
+  tela: {material: amar, space: root, prims: [{revolve: {c: [0,1.62,-0.1], profile: {polygon: [[0,0.24],[0.78,-0.05],[0.78,-0.10],[0,0.18]]}}}], paint: [{material: azul, prims: [{box: {c: [-0.42,1.6,0], half: [0.12,1,1]}}, {box: {c: [0.42,1.6,0], half: [0.12,1,1]}}]}, {material: rojo, prims: [{box: {c: [0,1.6,0], half: [0.13,1,1]}}]}]}
+  bomb: {material: luz, space: root, prims: [{sphere: {c: [0.2,1.42,0.1], r: 0.05}}]}
+  goma: {material: llan, space: root, prims: [{cylinder: {a: [-0.33,0.16,0.16999999999999998], b: [-0.33,0.16,0.27], r: 0.16, round: 0.02}},{cylinder: {a: [0.33,0.16,0.16999999999999998], b: [0.33,0.16,0.27], r: 0.16, round: 0.02}}]}
+channels: {root: [0,0,0]}
+animations:
+  fijo: {loop: false, keys: [{ms: 200, set: {root: [0,0,0]}}]}

@@ -20,6 +20,18 @@ Si `main/cube-config.js` está vacío, la web funciona como siempre (premios por
    (y el email de Quim en `adminEmail`). **Nunca** la clave `service_role` / *secret*.
 6. Publicar (push). Entrar en `/admin` con la contraseña de Quim.
 
+## The Cube Games: puntos y canjes (`juegos.sql`)
+
+Ejecutar en el SQL Editor **después** de `schema.sql`, `reservas.sql` y `empleados.sql`. Se puede repetir: no borra puntos ni premios.
+Si algún día se vuelve a ejecutar `empleados.sql`, hay que ejecutar otra vez `juegos.sql` (amplía `buscar_codigo` y `canjear_codigo`).
+
+- Cada móvil es un jugador con una clave secreta; en la base de datos solo está su huella. No se piden nombre ni email.
+- Los puntos los calcula la base de datos: una partida solo se cobra una vez, con tope diario y según lo que ha durado.
+- **Límite real de gasto**: las unidades por semana de cada premio (panel → Juegos). Los juegos corren en el móvil del cliente, así que
+  alguien con conocimientos puede hacer trampas (por ejemplo, ganar al ajedrez con otro programa); nunca sacará más premios de los que haya.
+- Los canjes empiezan **cerrados**. Se abren en el panel → Juegos.
+- Los códigos de los juegos (`CUBE-XXXXX`) se entregan igual que los de la ruleta, en `/admin` → Códigos o en `/emp`.
+
 ## Uso esperado del plan gratuito
 
 Datos pequeños (premios y posts: pocos KB). Las fotos del blog se comprimen en el panel antes de subirlas (WebP, < 300 KB).

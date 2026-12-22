@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0824">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="/img/logo-day.webp">
+<title>Catatumbo · The Cube Games</title>
+<meta name="description" content="Reparte arepas por los palafitos del lago de Maracaibo mientras cae el Relámpago del Catatumbo. Un juego de The Cube Day.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/games/carrera/carrera.css?v=3">
+<link rel="stylesheet" href="/games/catatumbo/catatumbo.css?v=1">
+</head>
+<body>
+<div class="app" id="app">
+  <main class="box" id="box">
+    <canvas id="canvas" role="img" aria-label="Quim lleva un peñero por el lago de noche. Arrastra para moverlo."></canvas>
+
+    <div class="hud" id="hud">
+      <div class="hud-top">
+        <div class="hud-left">
+          <a class="hbtn" href="/games/" aria-label="Volver a The Cube Games">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg>
+          </a>
+          <div class="score">
+            <div class="hud-dist"><canvas data-icon="arepa" aria-hidden="true"></canvas><b id="hudE">0</b></div>
+            <div class="hud-rec">Récord <span id="hudRec">0</span></div>
+          </div>
+        </div>
+        <div class="hud-right">
+          <div class="counts">
+            <span class="cnt" aria-label="Propina"><canvas data-icon="moneda" aria-hidden="true"></canvas><b id="hudP">0</b></span>
+          </div>
+          <div class="hud-tools">
+            <button class="hbtn" id="btnSfx" type="button" aria-pressed="true" aria-label="Efectos de sonido">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path class="on" d="M2 6h3l4-3v10l-4-3H2zM11 5.5c1 .8 1.5 1.6 1.5 2.5s-.5 1.7-1.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path class="off" d="M2 6h3l4-3v10l-4-3H2zM11 6l4 4M15 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="hbtn" id="btnMusic" type="button" aria-pressed="true" aria-label="Música">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12V3l7-1.5v9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="4.3" cy="12.3" r="2" fill="currentColor"/><circle cx="11.3" cy="10.8" r="2" fill="currentColor"/><path class="off" d="M2 2l12 12" stroke="currentColor" stroke-width="1.8"/></svg>
+            </button>
+            <button class="hbtn" id="btnPause" type="button" aria-label="Pausa" hidden>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="barras">
+        <div class="calor" id="calor"><canvas data-icon="brasa" aria-hidden="true"></canvas><i><u id="calorBar"></u></i></div>
+        <div class="abajo"><span class="vidas" id="vidas" aria-label="Vidas"><svg viewBox="0 0 9 8" aria-hidden="true"><path fill="#2a1a14" d="M1 0h3v1h1V0h3v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/><path class="c" fill="#ff3b3b" d="M1 1h3v1h1V1h3v3H7v1H6v1H5v1H4V6H3V5H2V4H1z"/><path class="c" fill="#fff" d="M2 2h1v1H2z"/></svg><svg viewBox="0 0 9 8" aria-hidden="true"><path fill="#2a1a14" d="M1 0h3v1h1V0h3v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/><path class="c" fill="#ff3b3b" d="M1 1h3v1h1V1h3v3H7v1H6v1H5v1H4V6H3V5H2V4H1z"/><path class="c" fill="#fff" d="M2 2h1v1H2z"/></svg><svg viewBox="0 0 9 8" aria-hidden="true"><path fill="#2a1a14" d="M1 0h3v1h1V0h3v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/><path class="c" fill="#ff3b3b" d="M1 1h3v1h1V1h3v3H7v1H6v1H5v1H4V6H3V5H2V4H1z"/><path class="c" fill="#fff" d="M2 2h1v1H2z"/></svg></span><span class="carga" id="carga" aria-label="Carga del Catatumbo"><canvas data-icon="turbo" aria-hidden="true"></canvas><i></i></span><span class="racha" id="racha" hidden></span></div>
+      </div>
+      <div class="banner" id="banner" hidden><b id="bannerT"></b><span id="bannerS"></span></div>
+      <div class="avisos" id="avisos" aria-hidden="true"></div>
+    </div>
+
+    <section class="panel" id="pStart" aria-labelledby="startTitle">
+      <div class="card card-start">
+        <div class="start-head">
+          <p class="kicker">Lago de Maracaibo, de noche</p>
+          <h1 id="startTitle">Catatumbo</h1>
+          <p class="lead">Quim reparte arepas en peñero por los palafitos. Y el cielo no para de soltar rayos.</p>
+        </div>
+        <div class="controls">
+          <div class="ctl">
+            <svg class="ctl-ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="7" fill="currentColor"/><path d="M12 15l-9 9 9 9M36 15l9 9-9 9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div><b class="touch-only">Arrastra</b><b class="keys-only">Flechas ← →</b><span>llevar el barco</span><small class="touch-only">En cualquier parte de la pantalla</small></div>
+          </div>
+          <div class="ctl">
+            <svg class="ctl-ico" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="32" rx="19" ry="8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-dasharray="7 5"/><path d="M24 6v17M17 17l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div><b>Pasa por el aro</b><span>entregar</span><small>Por el centro, propina doble</small></div>
+          </div>
+        </div>
+        <ul class="legend">
+          <li><canvas data-icon="brasa"></canvas><span>calienta las arepas</span></li>
+          <li><canvas data-icon="turbo"></canvas><span>roza los rayos y cárgate</span></li>
+          <li><canvas data-icon="caiman"></canvas><span>ni te acerques</span></li>
+        </ul>
+        <p class="rule">Si las arepas se enfrían o te dan tres veces, se acabó. 1 punto por entrega, máximo 300 al día. <span id="startHoy"></span></p>
+        <button class="btn btn-big" id="btnStart" type="button"><span class="touch-only">Toca para zarpar</span><span class="keys-only">Zarpar <small>(espacio)</small></span></button>
+        <p class="best" id="startBest" hidden>Tu récord: <b id="startBestE">0</b> entregas</p>
+      </div>
+    </section>
+
+    <section class="panel" id="pOver" role="dialog" aria-labelledby="overTitle" hidden>
+      <div class="card card-over">
+        <h2 id="overTitle">Fin del reparto</h2>
+        <p class="reason" id="overReason"></p>
+        <dl class="stats">
+          <div class="big"><dt>Entregas</dt><dd id="overE">0</dd></div>
+          <div><dt>Propina</dt><dd id="overP">0</dd></div>
+          <div><dt>Recorrido</dt><dd id="overL">0</dd></div>
+          <div><dt>Mejor racha</dt><dd id="overR">0</dd></div>
+        </dl>
+        <p class="rec-line">Récord: <b id="overRec">0</b> <span class="new-rec" id="overNew" hidden>Nuevo récord</span></p>
+        <p class="pts" id="overPts"></p>
+        <p class="pts-note" id="overNote"></p>
+        <button class="btn btn-big" id="btnAgain" type="button">Otra vez</button>
+        <a class="btn btn-ghost" href="/games/">Volver a los juegos</a>
+      </div>
+    </section>
+
+    <section class="panel" id="pPause" role="dialog" aria-labelledby="pauseTitle" hidden>
+      <div class="card card-pause">
+        <h2 id="pauseTitle">Pausa</h2>
+        <button class="btn btn-big" id="btnResume" type="button">Seguir</button>
+        <a class="btn btn-ghost" href="/games/">Volver a los juegos</a>
+      </div>
+    </section>
+  </main>
+  <p class="sr-only" id="live" aria-live="polite"></p>
+</div>
+
+<script src="/cube-config.js?v=2"></script>
+<script src="/games/comun/puntos.js?v=3"></script>
+<script src="/games/comun/motor.js"></script>
+<script src="/games/comun/sonido.js"></script>
+<script src="/games/catatumbo/escena.js"></script>
+<script src="/games/catatumbo/audio.js"></script>
+<script src="/games/catatumbo/catatumbo.js"></script>
+</body>
+</html>

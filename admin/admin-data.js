@@ -1,8 +1,12 @@
 /*
  * Panel de Quim · capa de datos.
  * Dos implementaciones con la misma interfaz:
- *   PanelData.supabase(client, config)  base de datos real (supabase/schema.sql)
- *   PanelData.demo()                    datos de mentira en memoria (sin claves todavía o con ?demo=1)
+ *   PanelData.supabase(client, config, { emp })  base de datos real (supabase/schema.sql)
+ *   PanelData.demo({ emp })                     datos de mentira en memoria (sin claves todavía o con ?demo=1)
+ *
+ * Modo equipo (emp: true, panel /emp): entra con CUBE_CONFIG.empEmail y comprueba que la cuenta es del equipo
+ * (tabla staff, o admins). Los empleados no pueden leer la tabla tiradas: buscarCodigo, canjear y descanjear
+ * usan las funciones buscar_codigo y canjear_codigo de supabase/empleados.sql.
  *
  * Interfaz (todas devuelven promesas salvo onTirada):
  *   mode                         'supabase' | 'demo'
@@ -17,6 +21,8 @@
  *   buscarCodigo(codigo)         fila de la tirada o null
  *   canjear(codigo)              { estado: 'ok' | 'ya' | 'no', row }
  *   descanjear(codigo)           deshace un canje
+ *   deleteTirada(id)             borra una tirada (y su código) de la base de datos
+ *   deleteTiradas(ids)           borra varias de golpe
  *   onTirada(cb, onStatus)       tiempo real: cb({ type: 'INSERT' | 'UPDATE', row }); devuelve función para parar
  *   listPosts()
  *   savePost(post)               inserta o actualiza; devuelve la fila guardada
@@ -27,9 +33,10 @@
  * Reservas (supabase/reservas.sql):
  *   listReservas({ fecha, desde, hasta, local })   reservas de un día (o de un rango), ordenadas por fecha y hora
  *   saveReserva(r)               inserta (con código R-XXXXX, reintenta si se repite) o actualiza; devuelve la fila
- *   setEstado(id, estado)        'nueva' | 'confirmada' | 'sentada' | 'no_vino' | 'cancelada'; devuelve la fila
- *   onReserva(cb)                tiempo real: cb({ type: 'INSERT' | 'UPDATE', row }); devuelve función para parar
- *   getReservasConfig()          [{ local, activa, aforo_franja, max_personas, cerrados[], aviso }]
+ *   setEstado(id, estado)        'confirmada' (reservada) | 'sentada' (ha llegado) | 'cancelada' | 'no_vino'; devuelve la fila
+ *   deleteReserva(id)            la borra del todo (no se puede deshacer)
+ *   onReserva(cb)                tiempo real: cb({ type: 'INSERT' | 'UPDATE' | 'DELETE', row }) (en DELETE, row solo trae id); devuelve función para parar
+ *   getReservasConfig()          [{ local, activa, aforo_franja, max_personas, cerrados[], cerrados_semana[] (0 = domingo), aviso }]
  *   saveReservasConfig(c)        guarda la fila de un local y la devuelve
  */
 (function () {
@@ -55,8 +62,15 @@
     const code = e && (e.code || e.status || e.statusCode);
     const out = new Error(raw);
     out.cause = e;
-    if (/no está en la ruleta/i.test(raw)) {
+    if ((code === '42P01' || code === 'PGRST205' || code === 'PGRST202') && /juegos_/i.test(raw)) {
+      out.friendly = 'Falta preparar la base de datos de los juegos (supabase/juegos.sql). Avisa a quien lleva la web.';
+    } else if (/no está en la ruleta/i.test(raw)) {
       out.friendly = 'Ese premio no está guardado en la ruleta. Guarda los cambios y vuelve a probar.';
+    } else if (/sin permiso/i.test(raw)) {
+      out.friendly = 'Esta cuenta no tiene permiso para esto. Sal y vuelve a entrar.';
+      out.auth = true;
+    } else if ((code === '42P01' || code === 'PGRST205' || code === 'PGRST202' || /could not find|does not exist/i.test(raw)) && /buscar_codigo|canjear_codigo|staff/i.test(raw)) {
+      out.friendly = 'Falta preparar la base de datos para el equipo (supabase/empleados.sql). Avisa a quien lleva la web.';
     } else if (/solo el panel/i.test(raw)) {
       out.friendly = 'No tienes permiso para crear códigos. Sal y vuelve a entrar.';
       out.auth = true;
@@ -88,7 +102,7 @@
 
   const RES_FIELDS = ['local', 'fecha', 'hora', 'personas', 'nombre', 'telefono', 'email', 'notas', 'estado', 'origen', 'mesa', 'nota_interna'];
   const pickRes = (r) => { const o = {}; for (const k of RES_FIELDS) if (k in r && r[k] !== undefined) o[k] = r[k]; return o; };
-  const CFG_FIELDS = ['local', 'activa', 'aforo_franja', 'max_personas', 'cerrados', 'aviso'];
+  const CFG_FIELDS = ['local', 'activa', 'aforo_franja', 'max_personas', 'cerrados', 'cerrados_semana', 'aviso'];
   const pickCfg = (c) => { const o = {}; for (const k of CFG_FIELDS) if (k in c) o[k] = c[k]; return o; };
   const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const codigoReserva = () => { let c = 'R-'; for (let i = 0; i < 5; i++) c += ALFABETO[Math.floor(Math.random() * 32)]; return c; };
@@ -109,7 +123,8 @@
   /* =================================================================== */
   /* Supabase                                                            */
   /* =================================================================== */
-  function supabaseAdapter(sb, cfg) {
+  function supabaseAdapter(sb, cfg, opts = {}) {
+    const EMP = !!opts.emp;
     const unwrap = ({ data, error }) => { if (error) throw friendly(error); return data; };
     let authLost = () => {};
 
@@ -121,6 +136,31 @@
       try { return await fn(); } catch (e) { throw friendly(e); }
     }
 
+    // Panel del equipo: la cuenta tiene que estar en staff (o ser la de Quim, en admins). Si no, fuera.
+    async function checkStaff() {
+      const { data: u } = await sb.auth.getUser();
+      const uid = u && u.user && u.user.id;
+      const own = async (table) => {
+        const { data, error } = await sb.from(table).select('user_id').eq('user_id', uid).limit(1);
+        return error ? { error } : { ok: !!(data && data.length) };
+      };
+      const st = await own('staff');
+      if (st.ok) return;
+      const ad = await own('admins');
+      if (ad.ok) return;
+      await sb.auth.signOut();
+      const e = new Error('not staff');
+      e.friendly = st.error && !ad.ok
+        ? 'Falta preparar la base de datos para el equipo (supabase/empleados.sql). Avisa a quien lleva la web.'
+        : 'Esta cuenta no es del equipo. Pide a Quim que la active.';
+      throw e;
+    }
+    // Lo que devuelve buscar_codigo, con la forma de una tirada
+    const asRow = (codigo, j) => (j && j.existe
+      ? { id: codigo, codigo, premio: j.premio, gana: true, manual: j.origen === 'juegos', origen: j.origen, caduca: j.caduca || null, caducado: !!j.caducado, created_at: j.creado, canjeado_at: j.canjeado_at || null }
+      : null);
+    const rpcBuscar = async (codigo) => asRow(codigo, unwrap(await sb.rpc('buscar_codigo', { p_codigo: codigo })));
+
     return {
       mode: 'supabase',
       async hasSession() {
@@ -128,7 +168,13 @@
         return !!(data && data.session);
       },
       async signIn(password) {
-        const { error } = await sb.auth.signInWithPassword({ email: cfg.adminEmail, password });
+        const email = EMP ? cfg.empEmail : cfg.adminEmail;
+        if (!email) {
+          const e = new Error('no email');
+          e.friendly = EMP ? 'Falta el usuario del equipo en la configuración (empEmail). Avisa a quien lleva la web.' : 'Falta el usuario del panel en la configuración (adminEmail).';
+          throw e;
+        }
+        const { error } = await sb.auth.signInWithPassword({ email, password });
         if (error) {
           const raw = error.message || '';
           const e = friendly(error);
@@ -138,6 +184,7 @@
           }
           throw e;
         }
+        if (EMP) { await checkStaff(); return; }
         // ¿Es administrador? (fila en public.admins)
         try {
           const { data: u } = await sb.auth.getUser();
@@ -170,17 +217,37 @@
       }),
       listGanadoras: ({ limit = 200 } = {}) => guard(async () =>
         unwrap(await sb.from('tiradas').select('*').eq('gana', true).order('created_at', { ascending: false }).limit(limit))),
-      buscarCodigo: (codigo) => guard(async () =>
-        unwrap(await sb.from('tiradas').select('*').eq('codigo', codigo).maybeSingle())),
+      buscarCodigo: (codigo) => guard(async () => (EMP ? rpcBuscar(codigo)
+        : unwrap(await sb.from('tiradas').select('*').eq('codigo', codigo).maybeSingle()) || rpcBuscar(codigo))),
       canjear: (codigo) => guard(async () => {
+        if (EMP) {
+          const r = unwrap(await sb.rpc('canjear_codigo', { p_codigo: codigo }));
+          const row = await rpcBuscar(codigo);
+          return !row ? { estado: 'no', row: null } : { estado: r && r.ok ? 'ok' : 'ya', row };
+        }
         const row = unwrap(await sb.from('tiradas').update({ canjeado_at: new Date().toISOString() })
           .eq('codigo', codigo).is('canjeado_at', null).select().maybeSingle());
         if (row) return { estado: 'ok', row };
         const actual = unwrap(await sb.from('tiradas').select('*').eq('codigo', codigo).maybeSingle());
-        return actual ? { estado: 'ya', row: actual } : { estado: 'no', row: null };
+        if (actual) return { estado: 'ya', row: actual };
+        const r = unwrap(await sb.rpc('canjear_codigo', { p_codigo: codigo })); // códigos de los juegos
+        const juego = await rpcBuscar(codigo);
+        return !juego ? { estado: 'no', row: null } : { estado: r && r.ok ? 'ok' : 'ya', row: juego };
       }),
-      descanjear: (codigo) => guard(async () =>
-        unwrap(await sb.from('tiradas').update({ canjeado_at: null }).eq('codigo', codigo).select().maybeSingle())),
+      descanjear: (codigo) => guard(async () => {
+        if (EMP) {
+          unwrap(await sb.rpc('canjear_codigo', { p_codigo: codigo, p_deshacer: true }));
+          return rpcBuscar(codigo);
+        }
+        const row = unwrap(await sb.from('tiradas').update({ canjeado_at: null }).eq('codigo', codigo).select().maybeSingle());
+        if (row) return row;
+        unwrap(await sb.rpc('canjear_codigo', { p_codigo: codigo, p_deshacer: true }));
+        return rpcBuscar(codigo);
+      }),
+      deleteTirada: (id) => guard(async () => { unwrap(await sb.from('tiradas').delete().eq('id', id)); }),
+      deleteTiradas: (ids) => guard(async () => {
+        for (let i = 0; i < ids.length; i += 100) unwrap(await sb.from('tiradas').delete().in('id', ids.slice(i, i + 100)));
+      }),
 
       onTirada(cb, onStatus = () => {}) {
         onStatus('connecting');
@@ -239,6 +306,23 @@
 
       generarCodigo: (premio) => guard(async () => unwrap(await sb.rpc('generar_codigo', { p_premio: premio }))),
 
+      /* ---------- juegos ---------- */
+      getJuegos: () => guard(async () => {
+        const [a, p, c, r] = await Promise.all([
+          sb.from('juegos_ajustes').select('*').eq('id', 1).single(),
+          sb.from('juegos_premios').select('*').order('orden').order('coste'),
+          sb.from('juegos_canjes').select('premio,codigo,creado,caduca,canjeado_at').order('creado', { ascending: false }).limit(20),
+          sb.rpc('juegos_resumen')
+        ]);
+        return { ajustes: unwrap(a), premios: unwrap(p), canjes: unwrap(c), resumen: unwrap(r) };
+      }),
+      saveJuegosAjustes: (cambio) => guard(async () => unwrap(await sb.from('juegos_ajustes').update(cambio).eq('id', 1).select().single())),
+      savePremioJuego: (p) => guard(async () => {
+        const { id, ...fila } = p;
+        return unwrap(await (id ? sb.from('juegos_premios').update(fila).eq('id', id) : sb.from('juegos_premios').insert(fila)).select().single());
+      }),
+      deletePremioJuego: (id) => guard(async () => { unwrap(await sb.from('juegos_premios').delete().eq('id', id)); }),
+
       /* ---------- reservas ---------- */
       listReservas: ({ fecha, desde, hasta, local } = {}) => guard(async () => {
         let q = sb.from('reservas').select('*');
@@ -263,10 +347,15 @@
       }),
       setEstado: (id, estado) => guard(async () =>
         unwrap(await sb.from('reservas').update({ estado }).eq('id', id).select().single())),
+      deleteReserva: (id) => guard(async () => {
+        const rows = unwrap(await sb.from('reservas').delete().eq('id', id).select('id'));
+        if (!rows || !rows.length) throw friendly({ code: '42501', message: 'permission denied' });
+      }),
       onReserva(cb) {
         const ch = sb.channel('panel-reservas')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'reservas' }, (p) => {
             if (p.eventType === 'INSERT' || p.eventType === 'UPDATE') cb({ type: p.eventType, row: p.new });
+            else if (p.eventType === 'DELETE' && p.old && p.old.id != null) cb({ type: 'DELETE', row: { id: p.old.id } });
           })
           .subscribe();
         return () => { sb.removeChannel(ch); };
@@ -281,7 +370,10 @@
   /* =================================================================== */
   /* Demo (en memoria)                                                   */
   /* =================================================================== */
-  function demoAdapter() {
+  function demoAdapter(opts = {}) {
+    const EMP = !!opts.emp;
+    // en el panel del equipo, el código se ve igual que lo devuelve buscar_codigo (sin datos de más)
+    const asEmp = (t) => (t && EMP ? { id: t.codigo, codigo: t.codigo, premio: t.premio, gana: true, manual: false, created_at: t.created_at, canjeado_at: t.canjeado_at } : t);
     const wait = (ms = 220) => new Promise((r) => setTimeout(r, ms + Math.random() * 180));
     const ALFA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const used = new Set();
@@ -345,6 +437,19 @@
 
     tiradas.forEach((t) => { t.manual = false; });
 
+    const juegos = {
+      ajustes: { abierto: false, canjes_semana: 1, caduca_dias: 30 },
+      premios: [
+        { id: 1, nombre: 'Ración de tequeños', detalle: 'Seis tequeños con su salsa', dibujo: 'tequenos', coste: 1500, por_semana: 5, activo: true, orden: 1 },
+        { id: 2, nombre: 'Arepa a elegir', detalle: 'La que quieras de la carta', dibujo: 'arepa', coste: 3000, por_semana: 5, activo: true, orden: 2 },
+        { id: 3, nombre: 'Menú para dos', detalle: 'Dos platos y dos bebidas', dibujo: 'menu', coste: 6000, por_semana: 1, activo: true, orden: 3 }
+      ],
+      canjes: [
+        { premio: 'Ración de tequeños', codigo: 'CUBE-H4XQ9', creado: iso(DAY / 4), caduca: iso(-29 * DAY), canjeado_at: null },
+        { premio: 'Arepa a elegir', codigo: 'CUBE-T8WMK', creado: iso(3 * DAY), caduca: iso(-27 * DAY), canjeado_at: iso(DAY) }
+      ]
+    };
+
     /* ---------- reservas de ejemplo (hoy, mañana y los próximos días) ---------- */
     const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
     const dayOff = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return ymd(d); };
@@ -356,8 +461,8 @@
       const created = o.created_at || new Date(now - (2 + Math.random() * 70) * 36e5).toISOString();
       return Object.assign({
         id: 'demo-r' + resSeq++, codigo: newResCode(), created_at: created, updated_at: created,
-        email: '', notas: '', estado: 'nueva', origen: 'web', mesa: '', nota_interna: ''
-      }, o, { hora: o.hora.length === 5 ? o.hora + ':00' : o.hora });
+        email: '', notas: '', estado: 'confirmada', origen: 'web', mesa: '', nota_interna: ''
+      }, o, { hora: o.hora.length === 5 ? o.hora + ':00' : o.hora, estado: o.estado && o.estado !== 'nueva' ? o.estado : 'confirmada' });
     };
     // estado de hoy según la hora: lo que ya pasó, casi todo "ha llegado"
     const hoyEstado = (hora, fallback) => {
@@ -402,7 +507,7 @@
       }
     }
     reservas.push(mkRes({ local: 'day', fecha: dayOff(-1), hora: '21:00', personas: 4, nombre: 'Pedro Alcalá', telefono: '612 000 341', estado: 'sentada' }));
-    const resCfg = ['day', 'fusion', 'font'].map((local) => ({ local, activa: true, aforo_franja: local === 'font' ? 24 : 30, max_personas: 12, cerrados: [], aviso: '', updated_at: new Date(now - 5 * DAY).toISOString() }));
+    const resCfg = ['day', 'fusion', 'font'].map((local) => ({ local, activa: true, aforo_franja: local === 'font' ? 24 : 30, max_personas: 12, cerrados: [], cerrados_semana: local === 'font' ? [1] : [], aviso: '', updated_at: new Date(now - 5 * DAY).toISOString() }));
     const resListeners = new Set();
     const emitRes = (evt) => resListeners.forEach((l) => { try { l(evt); } catch (e) { console.warn(e); } });
     // una reserva nueva por la web de vez en cuando, para ver cómo llegan
@@ -450,22 +555,26 @@
         return clone(tiradas.filter((t) => t.created_at >= d).slice(0, limit));
       },
       async listGanadoras({ limit = 200 } = {}) { await wait(); return clone(tiradas.filter((t) => t.gana).slice(0, limit)); },
-      async buscarCodigo(codigo) { await wait(300); const t = tiradas.find((x) => x.codigo === codigo); return t ? clone(t) : null; },
+      async buscarCodigo(codigo) { await wait(300); const t = tiradas.find((x) => x.codigo === codigo && x.gana); return t ? asEmp(clone(t)) : null; },
+      // solo demo: códigos sin canjear para probar el panel del equipo
+      demoCodes() { return tiradas.filter((t) => t.gana && !t.canjeado_at).slice(0, 2).map((t) => t.codigo); },
       async canjear(codigo) {
         await wait(400);
         const t = tiradas.find((x) => x.codigo === codigo);
         if (!t) return { estado: 'no', row: null };
-        if (t.canjeado_at) return { estado: 'ya', row: clone(t) };
+        if (t.canjeado_at) return { estado: 'ya', row: asEmp(clone(t)) };
         t.canjeado_at = new Date().toISOString();
         emit({ type: 'UPDATE', row: clone(t) });
-        return { estado: 'ok', row: clone(t) };
+        return { estado: 'ok', row: asEmp(clone(t)) };
       },
       async descanjear(codigo) {
         await wait(300);
         const t = tiradas.find((x) => x.codigo === codigo);
         if (t) { t.canjeado_at = null; emit({ type: 'UPDATE', row: clone(t) }); }
-        return t ? clone(t) : null;
+        return t ? asEmp(clone(t)) : null;
       },
+      async deleteTirada(id) { await wait(150); const i = tiradas.findIndex((x) => x.id === id); if (i >= 0) tiradas.splice(i, 1); },
+      async deleteTiradas(ids) { await wait(300); const set = new Set(ids); for (let i = tiradas.length - 1; i >= 0; i--) if (set.has(tiradas[i].id)) tiradas.splice(i, 1); },
       onTirada(cb, onStatus = () => {}) {
         onStatus('connecting');
         listeners.add(cb);
@@ -506,6 +615,19 @@
         return row.codigo;
       },
 
+      /* ---------- juegos ---------- */
+      async getJuegos() {
+        await wait();
+        return clone({ ajustes: juegos.ajustes, premios: juegos.premios, canjes: juegos.canjes, resumen: { jugadores: 48, partidas_semana: 213, pendientes: 1, canjeados: 1, quedan: { 1: 3, 2: 5, 3: 1 } } });
+      },
+      async saveJuegosAjustes(c) { await wait(250); Object.assign(juegos.ajustes, c); return clone(juegos.ajustes); },
+      async savePremioJuego(p) {
+        await wait(300);
+        const v = juegos.premios.find((x) => x.id === p.id);
+        if (v) Object.assign(v, p); else juegos.premios.push(Object.assign({}, p, { id: Date.now() }));
+      },
+      async deletePremioJuego(id) { await wait(250); juegos.premios = juegos.premios.filter((x) => x.id !== id); },
+
       /* ---------- reservas ---------- */
       async listReservas({ fecha, desde, hasta, local } = {}) {
         await wait(160);
@@ -537,6 +659,13 @@
         r.updated_at = new Date().toISOString();
         emitRes({ type: 'UPDATE', row: clone(r) });
         return clone(r);
+      },
+      async deleteReserva(id) {
+        await wait(200);
+        const i = reservas.findIndex((x) => x.id === id);
+        if (i < 0) throw friendly(new Error('Esa reserva ya no existe'));
+        reservas.splice(i, 1);
+        emitRes({ type: 'DELETE', row: { id } });
       },
       onReserva(cb) { resListeners.add(cb); return () => resListeners.delete(cb); },
       async getReservasConfig() { await wait(); return clone(resCfg); },

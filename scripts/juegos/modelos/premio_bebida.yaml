@@ -1,0 +1,38 @@
+spritekiln: 1
+name: premio_bebida
+kind: prop
+view: side
+directions: [s]
+size: 120
+palette: "props"
+camera: {scale: 0.0118, center: [0, 0.5, 0], pitch: 14}
+shadow: null
+brief: {summary: premio_bebida}
+
+ramps:
+  vidr: ["#152436", "#3c7394", "#62a8c4", "#9bd8e6", "#d8f6fa"]
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+  verde: ["#0f2a18", "#1e5e2a", "#2f8a36", "#55b545", "#92d95c", "#cdf28a"]
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  masa: ["#3a1d10", "#b06a2a", "#dd9c4c", "#f4c87c", "#fde6b0", "#fff6dc"]
+materials:
+  vidr: {ramp: vidr}
+  amar: {ramp: amar}
+  verde: {ramp: verde}
+  rojo: {ramp: rojo}
+  blan: {ramp: blan}
+  masa: {ramp: masa}
+channels: {root: [0,0,0], g: 0}
+bones: {b: {parent: root, pos: [0, 0, 0], rot: "[0, g, 0]"}}
+parts:
+  posa: {material: masa, space: b, prims: [{cylinder: {a: [0,0,0], b: [0,0.03,0], r: 0.26, round: 0.01}}]}
+  jugo: {material: amar, space: b, prims: [{cone: {a: [0,0.05,0], b: [0,0.40,0], r: [0.165,0.215]}}]}
+  borde: {material: vidr, space: b, prims: [{torus: {c: [0,0.66,0], R: 0.232, r: 0.022, axis: y}}, {torus: {c: [0,0.05,0], R: 0.165, r: 0.03, axis: y}}]}
+  hielo: {material: vidr, space: b, prims: [{box: {c: [-0.07,0.63,0.06], half: [0.07,0.06,0.07], round: 0.02, rot: [0.3,0.5,0.2]}}, {box: {c: [0.08,0.62,-0.07], half: [0.07,0.06,0.07], round: 0.02, rot: [0.2,0.1,0.4]}}]}
+  pajita: {material: rojo, space: b, prims: [{cone: {a: [0.03,0.5,0.0], b: [-0.16,0.96,0.02], r: [0.026,0.026]}}], paint: [{material: blan, stripes: {axis: y, period: 0.11, width: 0.05}}]}
+  limon: {material: verde, space: b, prims: [{cylinder: {a: [0.22,0.70,-0.02], b: [0.22,0.70,0.02], r: 0.13, round: 0.01}}]}
+  pulpa: {material: amar, space: b, prims: [{cylinder: {a: [0.22,0.70,-0.03], b: [0.22,0.70,0.03], r: 0.095}}]}
+
+animations:
+  gira: {frames: 16, ms: 90, channels: {g: "p"}}

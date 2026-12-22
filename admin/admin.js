@@ -6,6 +6,10 @@
  *   admin-ruleta.js    Ruleta (premios y vista previa) window.PanelRuleta(ctx)
  *   admin-blog.js      Blog y pop-up                   window.PanelBlog(ctx)
  * Datos: admin-data.js (Supabase real o modo demo en memoria).
+ *
+ * Panel del equipo (/emp = emp.html): el mismo código en "modo equipo" (<html data-panel="emp">).
+ * Solo Reservas y Canjear códigos, con otra sesión (cube-emp-auth) y la cuenta CUBE_CONFIG.empEmail.
+ * Nada de tiradas, estadísticas, ruleta ni blog. La pantalla de inicio y las frases están en admin-emp.js.
  */
 (function () {
   'use strict';
@@ -15,6 +19,8 @@
     '🥤', '🧃', '🍺', '🍷', '🍸', '☕', '🍩', '🍪', '🍫', '🍦', '🥑', '🌽', '🥩', '🍗', '🍤', '🥟',
     '🍌', '🥥', '🍍', '🌶️', '🔥', '🏆', '🎟️', '🏷️', '💯', '❤️', '🍀', '🎲', '✨', '🙈'];
   const DAY = 864e5;
+  const EMP = document.documentElement.dataset.panel === 'emp' || window.PANEL_MODE === 'emp';
+  const PANEL_NAME = EMP ? 'Equipo The Cube' : 'Panel de Quim';
 
   /* ------------------------------------------------------------------ */
   /* Utilidades                                                          */
@@ -65,7 +71,9 @@
   function toast(msg, opts = {}) {
     const { type = 'ok', action, onAction } = opts;
     const box = $('#toasts');
-    while (box.children.length >= 3) box.firstElementChild.remove();
+    // como mucho 2 a la vez: el más viejo se va
+    const live = $$('.toast:not(.out)', box);
+    live.slice(0, Math.max(0, live.length - 1)).forEach((t) => t.remove());
     const el = document.createElement('div');
     el.className = `toast toast-${type}`;
     el.setAttribute('role', type === 'error' ? 'alert' : 'status');
@@ -74,7 +82,7 @@
     const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 260); };
     if (action) $('button', el).addEventListener('click', () => { kill(); onAction && onAction(); });
     box.appendChild(el);
-    setTimeout(kill, opts.duration || (action ? 7000 : type === 'error' ? 6500 : 3600));
+    setTimeout(kill, opts.duration || (action ? 5000 : type === 'error' ? 4000 : 2500));
     return el;
   }
 
@@ -299,8 +307,8 @@
     db: null,
     demo: false,
     started: false,
-    tiradas: [],          // últimos 7 días, más recientes primero (incluye las manuales: se filtran al contar)
-    ganadoras: [],        // últimas tiradas con premio (y códigos manuales)
+    tiradas: [],          // últimos 7 días, más recientes primero (sin códigos manuales)
+    ganadoras: [],        // últimas tiradas con premio (sin códigos manuales)
     lastLoad: 0,
     view: 'inicio',
     filtro: 'todos',
@@ -312,7 +320,9 @@
     ruleta: null,
     reservas: null
   };
-  const spins = () => state.tiradas.filter((t) => !t.manual);
+  const hiddenIds = new Set();   // borradas, a la espera de que pase el "Deshacer"
+  const spins = () => state.tiradas.filter((t) => !t.manual && !hiddenIds.has(t.id));
+  const winsList = () => state.ganadoras.filter((t) => !hiddenIds.has(t.id));
 
   function handleError(e, retry) {
     const err = window.PanelData.friendly(e);
@@ -340,14 +350,14 @@
     }
     state.demo = demo;
     if (demo) {
-      state.db = window.PanelData.demo();
+      state.db = window.PanelData.demo({ emp: EMP });
     } else {
       try {
         if (!window.supabase) await loadScript(SUPABASE_CDN);
         const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
-          auth: { persistSession: true, autoRefreshToken: true, storageKey: 'cube-panel-auth' }
+          auth: { persistSession: true, autoRefreshToken: true, storageKey: EMP ? 'cube-emp-auth' : 'cube-panel-auth' }
         });
-        state.db = window.PanelData.supabase(sb, cfg);
+        state.db = window.PanelData.supabase(sb, cfg, { emp: EMP });
       } catch (e) {
         $('#boot p').textContent = 'No se ha podido conectar. Revisa internet y recarga la página.';
         $('#boot').classList.add('boot-error');
@@ -439,15 +449,16 @@
       db: state.db, demo: state.demo, toast, ask, esc, icon, timeAgo, fullDate, handleError, DTF, cap, sheet, menu, savebar, pickEmoji,
       reducedMotion, isPhone, setNavDot,
       onRuletaSaved: () => { renderInicio(); renderWins(); },
-      onCodigo: () => refreshData(true),
       reload: () => refreshData()
     };
+    if (EMP) { enterEmp(ctx); return; }
     initNav();
     initTyping();
     initInicio();
     initCodigos();
     state.ruleta = window.PanelRuleta(Object.assign({ root: $('#ruleta-root') }, ctx));
     state.reservas = window.PanelReservas(Object.assign({ root: $('#reservas-root'), homeCard: $('#home-res') }, ctx));
+    state.juegos = window.PanelJuegos(Object.assign({ root: $('#juegos-root') }, ctx));
     state.blog = window.PanelBlog(Object.assign({ root: $('#blog-root'), setNavDot: (on) => setNavDot('blog', on) }, ctx));
     route();
     refreshData();
@@ -459,11 +470,37 @@
     window.addEventListener('beforeunload', beforeUnload);
   }
 
+  // Panel del equipo: inicio (elegir), Reservas y Canjear códigos. Sin tiradas en directo ni estadísticas.
+  function enterEmp(ctx) {
+    state.emp = window.PanelEmp(Object.assign({ root: $('#v-inicio') }, ctx));
+    if (state.demo && state.db.demoCodes) {
+      const codes = state.db.demoCodes();
+      if (codes.length) $('.demo-note').textContent = `Modo demo: nada se guarda de verdad. Para probar el canje, usa ${codes.join(' o ')}.`;
+    }
+    initNav();
+    initTyping();
+    initCodigos();
+    state.reservas = window.PanelReservas(Object.assign({ root: $('#reservas-root'), homeCard: $('#emp-res') }, ctx));
+    route();
+    refreshData();
+    setInterval(() => { if (state.view === 'inicio') state.emp.render(); }, 60000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Date.now() - state.lastLoad > 60000) refreshData(true);
+    });
+  }
+
   function beforeUnload(e) {
     if (anyDirty()) { e.preventDefault(); e.returnValue = ''; }
   }
 
   async function refreshData(quiet) {
+    if (EMP) {
+      state.lastLoad = Date.now();
+      if (state.reservas) state.reservas.refresh(true);
+      // los premios de la ruleta son públicos: solo para pintar el dibujo de cada premio
+      if (!state.premios) state.db.getRuleta().then((r) => { state.premios = (r && r.premios) || []; }).catch(() => {});
+      return;
+    }
     const desde = new Date(startOfDay().getTime() - 6 * DAY);
     const [r, t, g] = await Promise.allSettled([
       state.db.getRuleta(),
@@ -473,8 +510,9 @@
     state.lastLoad = Date.now();
     if (r.status === 'fulfilled') state.ruleta.load(r.value);
     else state.ruleta.loadError(r.reason);
-    if (t.status === 'fulfilled') state.tiradas = t.value;
-    if (g.status === 'fulfilled') state.ganadoras = g.value;
+    // los códigos creados a mano (manual) no salen en ninguna lista ni estadística: solo al buscarlos en Códigos
+    if (t.status === 'fulfilled') state.tiradas = t.value.filter((x) => !x.manual);
+    if (g.status === 'fulfilled') state.ganadoras = g.value.filter((x) => !x.manual);
     const failed = [r, t, g].find((x) => x.status === 'rejected');
     if (failed && !quiet) handleError(failed.reason, () => refreshData());
     renderInicio();
@@ -486,7 +524,9 @@
   /* ------------------------------------------------------------------ */
   /* Navegación                                                          */
   /* ------------------------------------------------------------------ */
-  const TITLES = { inicio: 'Inicio', reservas: 'Reservas', ruleta: 'Ruleta', codigos: 'Códigos', blog: 'Blog' };
+  const TITLES = EMP
+    ? { inicio: 'Equipo', reservas: 'Reservas', codigos: 'Canjear códigos' }
+    : { inicio: 'Inicio', reservas: 'Reservas', ruleta: 'Ruleta', juegos: 'Juegos', codigos: 'Códigos', blog: 'Blog' };
   let currentHash = '';
   let ignoreHash = false;
 
@@ -528,10 +568,12 @@
       if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     $('#topbar-title').textContent = TITLES[v];
-    document.title = `${TITLES[v]} · Panel de Quim`;
+    document.title = `${TITLES[v]} · ${PANEL_NAME}`;
+    if (EMP && state.emp) { if (v === 'inicio') state.emp.render(); else state.emp.remember(v); }
     if (v === 'inicio') renderInicio();
     if (v === 'codigos') renderWins();
     if (v === 'ruleta' && state.ruleta) state.ruleta.route();
+    if (v === 'juegos' && state.juegos) state.juegos.route();
     if (v === 'reservas' && state.reservas) state.reservas.route(rest.join('/'));
     if (v === 'blog' && state.blog) state.blog.route(rest.join('/'));
     paintSavebarSpace();
@@ -570,6 +612,10 @@
   }
 
   function onTirada({ type, row }) {
+    if (row.manual) {
+      if (codeShown && codeShown.codigo === row.codigo) { codeShown = row; renderCodeResult(row); }
+      return;
+    }
     if (type === 'INSERT') {
       upsertRow(state.tiradas, row, true);
       if (row.gana) upsertRow(state.ganadoras, row, true);
@@ -611,7 +657,8 @@
   /* ------------------------------------------------------------------ */
   function prizeStyle(nombre, gana) {
     const saved = state.ruleta && state.ruleta.saved();
-    const p = saved && saved.premios.find((x) => x.t === nombre);
+    const premios = saved ? saved.premios : state.premios || [];
+    const p = premios.find((x) => x.t === nombre);
     if (p) return p;
     return { t: nombre, emoji: gana ? '🎁' : '', c: gana ? '#ff9500' : '#3e1f1f', f: gana ? '#191a1c' : '#fbeee0', win: gana ? 1 : 0 };
   }
@@ -637,13 +684,15 @@
       toast(state.sound ? 'Sonará un aviso con cada tirada nueva.' : 'Sonido desactivado.', { type: 'info' });
     });
     $('#feed').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-del]');
+      if (del) { tapDelete(del); return; }
       const chip = e.target.closest('[data-code]');
       if (chip) { location.hash = 'codigos'; openCode(chip.dataset.code); }
     });
   }
 
   function renderInicio() {
-    if (!state.started) return;
+    if (!state.started || EMP) return;
     const now = new Date();
     const h = now.getHours();
     const saludo = h < 6 ? 'Buenas noches' : h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
@@ -664,7 +713,7 @@
     const all = new Map();
     state.ganadoras.concat(state.tiradas).forEach((t) => all.set(t.id, t));
     const canjHoy = Array.from(all.values()).filter((t) => t.canjeado_at && new Date(t.canjeado_at).getTime() >= today).length;
-    const pendientes = state.ganadoras.filter((t) => !t.canjeado_at).length;
+    const pendientes = winsList().filter((t) => !t.canjeado_at).length;
 
     const set = (k, v) => { const el = $(`[data-stat="${k}"]`); if (el && el.textContent !== String(v)) { el.textContent = v; bump(el); } };
     set('hoy', `${hoy.length} ${hoy.length === 1 ? 'tirada' : 'tiradas'} hoy`);
@@ -724,8 +773,9 @@
       const status = t.codigo ? (t.canjeado_at ? '<span class="pill pill-done">Canjeado</span>' : `<button type="button" class="code-chip" data-code="${esc(t.codigo)}" title="Comprobar este código">${esc(t.codigo)}</button>`) : '';
       return `<li class="feed-item${t.gana ? ' is-win' : ''}${isNew ? ' is-new' : ''}">
         ${prizeBadge(t.premio, t.gana)}
-        <div class="feed-main"><strong>${esc(t.premio)}</strong><small>${esc(timeAgo(t.created_at))}</small></div>
+        <div class="feed-main"><strong>${esc(t.premio)}</strong><small>${esc(timeAgo(t.created_at))}<span class="feed-code">${t.codigo ? ` · ${esc(t.codigo)}${t.canjeado_at ? " (canjeado)" : ""}` : ""}</span></small></div>
         ${status}
+        ${delBtn(t, 'Borrar esta tirada')}
       </li>`;
     }).join('');
     state.newIds.clear();
@@ -766,6 +816,7 @@
       if (b.dataset.act === 'descanjear') descanjear(codeShown.codigo);
       if (b.dataset.act === 'otro') { input.value = ''; codeShown = null; $('#code-result').innerHTML = ''; input.focus(); }
     });
+    if (!$('#wins')) return;   // panel del equipo: sin lista de premios
     $$('#win-filter button').forEach((b) => {
       b.addEventListener('click', () => {
         state.filtro = b.dataset.f;
@@ -775,6 +826,8 @@
       });
     });
     $('#wins').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-del]');
+      if (del) { tapDelete(del); return; }
       const more = e.target.closest('[data-act="more"]');
       if (more) { state.winsShown += 40; renderWins(); return; }
       const c = e.target.closest('[data-act="canjear-row"]');
@@ -782,6 +835,102 @@
       const chip = e.target.closest('[data-code]');
       if (chip) openCode(chip.dataset.code);
     });
+  }
+
+  if ($('#wins-clear')) $('#wins-clear').addEventListener('click', clearWins);
+
+  /* ---------- borrar tiradas: doble toque en la papelera (sin ventana de confirmar) ---------- */
+  // 1.er toque: la papelera se pone roja con "Otra vez" unos 2 s. 2.º toque: se borra (con "Deshacer").
+  const ARM_MS = 2200;
+  let armed = null;                // { id, timer }
+  const isArmed = (id) => !!armed && armed.id === String(id);
+  function paintArmed(id, on) {
+    $$('.row-del').filter((b) => b.dataset.del === String(id)).forEach((b) => {
+      b.classList.toggle('armed', on);
+      b.setAttribute('aria-label', on ? 'Toca otra vez para borrar' : b.dataset.label);
+    });
+  }
+  function disarm() {
+    if (!armed) return;
+    clearTimeout(armed.timer);
+    const id = armed.id;
+    armed = null;
+    paintArmed(id, false);
+  }
+  function tapDelete(btn) {
+    const id = btn.dataset.del;
+    if (isArmed(id)) { disarm(); removeTirada(id); return; }
+    disarm();
+    armed = { id, timer: setTimeout(disarm, ARM_MS) };
+    paintArmed(id, true);
+  }
+  const delBtn = (t, label) => `<button type="button" class="row-del${isArmed(t.id) ? ' armed' : ''}" data-del="${esc(t.id)}" data-label="${esc(label)}" aria-label="${esc(isArmed(t.id) ? 'Toca otra vez para borrar' : label)}" title="Borrar (dos toques)">${icon('trash')}<span class="del-hint" aria-hidden="true">Otra vez</span></button>`;
+
+  const findTirada = (id) => state.tiradas.concat(state.ganadoras).find((t) => String(t.id) === String(id));
+  const pendingDel = new Map();   // id → temporizador
+  function dropTirada(id) {
+    state.tiradas = state.tiradas.filter((t) => String(t.id) !== String(id));
+    state.ganadoras = state.ganadoras.filter((t) => String(t.id) !== String(id));
+  }
+  async function commitDelete(id) {
+    pendingDel.delete(String(id));
+    try {
+      await state.db.deleteTirada(id);
+      hiddenIds.delete(id);
+      dropTirada(id);
+    } catch (e) {
+      hiddenIds.delete(id);
+      handleError(e);
+    }
+    renderInicio();
+    renderWins();
+  }
+  function removeTirada(id) {
+    const t = findTirada(id);
+    if (!t) return;
+    const key = String(t.id);
+    hiddenIds.add(t.id);
+    renderInicio();
+    renderWins();
+    // se borra de verdad al acabar el aviso, para poder deshacer
+    pendingDel.set(key, { id: t.id, timer: setTimeout(() => commitDelete(t.id), 5200) });
+    toast(t.codigo ? `Borrada: ${t.premio} · ${t.codigo}.` : 'Tirada borrada.', {
+      type: 'info', action: 'Deshacer', duration: 5000,
+      onAction: () => {
+        const p = pendingDel.get(key);
+        if (p) { clearTimeout(p.timer); pendingDel.delete(key); }
+        hiddenIds.delete(t.id);
+        renderInicio();
+        renderWins();
+      }
+    });
+  }
+  // si se cierra la página con borrados pendientes, se hacen ya
+  window.addEventListener('pagehide', () => {
+    pendingDel.forEach((p) => { clearTimeout(p.timer); try { state.db.deleteTirada(p.id); } catch (e) { /* nada */ } });
+    pendingDel.clear();
+  });
+
+  async function clearWins() {
+    const all = winsList();
+    const list = state.filtro === 'pendientes' ? all.filter((t) => !t.canjeado_at) : state.filtro === 'canjeados' ? all.filter((t) => t.canjeado_at) : all;
+    if (!list.length) { toast('No hay nada que borrar en esta lista.', { type: 'info' }); return; }
+    const nombre = state.filtro === 'pendientes' ? 'sin canjear' : state.filtro === 'canjeados' ? 'canjeados' : '';
+    // borrar muchos de golpe no se puede deshacer: una sola confirmación
+    const r1 = await ask({
+      title: `¿Borrar los ${list.length} premios ${nombre} de la lista?`.replace('  ', ' '),
+      text: 'Se borran de la base de datos y sus códigos dejan de valer. No se puede deshacer.',
+      options: [{ value: '', label: 'No', kind: 'ghost' }, { value: 'ok', label: 'Borrar para siempre', kind: 'danger' }]
+    });
+    if (r1 !== 'ok') return;
+    const ids = list.map((t) => t.id);
+    try {
+      await state.db.deleteTiradas(ids);
+      ids.forEach((id) => dropTirada(id));
+      toast(`Borrados ${ids.length} premios.`);
+    } catch (e) { handleError(e); }
+    renderInicio();
+    renderWins();
   }
 
   function openCode(codigo) {
@@ -808,7 +957,7 @@
       if (seq !== codeSeq) return;
       codeShown = row;
       if (!row) {
-        out.innerHTML = `<div class="code-msg bad">${icon('x')}<div><strong>No existe ${esc(codigo)}</strong><p>Revisa que esté bien escrito. Los códigos solo existen cuando la ruleta da premio.</p></div></div>`;
+        out.innerHTML = `<div class="code-msg bad">${icon('x')}<div><strong>No existe ${esc(codigo)}</strong><p>Revisa que esté bien escrito. Los códigos salen de la ruleta y del puesto de los juegos.</p></div></div>`;
         return;
       }
       renderCodeResult(row);
@@ -823,21 +972,24 @@
     const out = $('#code-result');
     const p = prizeStyle(row.premio, row.gana);
     const done = !!row.canjeado_at;
-    out.innerHTML = `<div class="ticket ${done ? 'is-done' : 'is-valid'}${justNow ? ' just' : ''}" style="--c:${esc(p.c)};--f:${esc(p.f)}">
+    const cad = !done && !!row.caducado;
+    out.innerHTML = `<div class="ticket ${done || cad ? 'is-done' : 'is-valid'}${justNow ? ' just' : ''}" style="--c:${esc(p.c)};--f:${esc(p.f)}">
       <div class="ticket-prize">
         <span class="ticket-emoji" aria-hidden="true">${p.emoji ? esc(p.emoji) : icon('gift')}</span>
         <div>
-          <p class="ticket-code">${esc(row.codigo)}${row.manual ? ' · <span class="chip">creado a mano</span>' : ''}</p>
+          <p class="ticket-code">${esc(row.codigo)}</p>
           <h3>${esc(row.premio)}</h3>
-          <p class="ticket-when">${row.manual ? 'Creado' : 'Ganado'} el ${esc(fullDate(row.created_at))}</p>
+          <p class="ticket-when">${row.origen === 'juegos' ? 'Canjeado con puntos de los juegos' : row.manual ? 'Creado' : 'Ganado'} el ${esc(fullDate(row.created_at))}</p>
         </div>
       </div>
       <div class="ticket-state">
         ${done
           ? `<p class="pill pill-done big">${icon('check')}Ya canjeado</p><p class="ticket-note">Se canjeó el ${esc(fullDate(row.canjeado_at))}. No lo entregues otra vez.</p>
              <div class="ticket-actions"><button type="button" class="btn btn-ghost btn-sm" data-act="descanjear">Deshacer canje</button><button type="button" class="btn btn-soft" data-act="otro">Comprobar otro</button></div>`
+          : cad ? `<p class="pill pill-done big">${icon('clock')}Caducado</p><p class="ticket-note">Se podía recoger hasta el ${esc(fullDate(row.caduca))}.</p>
+             <div class="ticket-actions"><button type="button" class="btn btn-soft" data-act="otro">Comprobar otro</button></div>`
           : `<p class="pill pill-ok big">${icon('spark')}Válido · sin canjear</p>
-             <button type="button" class="btn btn-primary btn-xl btn-block" data-act="canjear">${icon('check')}Entregar el premio</button>`}
+             <button type="button" class="btn btn-primary btn-xl btn-block${EMP ? ' btn-canjear' : ''}" data-act="canjear">${icon('check')}${EMP ? 'Canjear' : 'Entregar el premio'}</button>`}
       </div>
     </div>`;
   }
@@ -847,9 +999,9 @@
     try {
       const r = await state.db.canjear(codigo);
       if (r.estado === 'no') { toast(`No existe ${codigo}.`, { type: 'error' }); return; }
-      if (r.row) { upsertRow(state.tiradas, r.row, false); upsertRow(state.ganadoras, r.row, true); }
-      if (r.estado === 'ya') toast('Ese código ya estaba canjeado.', { type: 'error' });
-      else toast(`Entregado: ${r.row.premio}.`, { action: 'Deshacer', onAction: () => descanjear(codigo) });
+      if (!EMP && r.row && !r.row.manual) { upsertRow(state.tiradas, r.row, false); upsertRow(state.ganadoras, r.row, true); }
+      if (r.estado === 'ya') toast(r.row && r.row.caducado ? 'Ese código ha caducado.' : 'Ese código ya estaba canjeado.', { type: 'error' });
+      else toast(`${EMP ? 'Canjeado' : 'Entregado'}: ${r.row.premio}.`, { action: 'Deshacer', onAction: () => descanjear(codigo) });
       if (codeShown && codeShown.codigo === codigo) { codeShown = r.row; renderCodeResult(r.row, r.estado === 'ok'); }
       renderWins();
       renderInicio();
@@ -862,7 +1014,7 @@
   async function descanjear(codigo) {
     try {
       const row = await state.db.descanjear(codigo);
-      if (row) { upsertRow(state.tiradas, row, false); upsertRow(state.ganadoras, row, true); }
+      if (!EMP && row && !row.manual) { upsertRow(state.tiradas, row, false); upsertRow(state.ganadoras, row, true); }
       if (codeShown && codeShown.codigo === codigo && row) { codeShown = row; renderCodeResult(row); }
       toast('Canje deshecho: el código vuelve a estar sin canjear.', { type: 'info' });
       renderWins();
@@ -873,8 +1025,8 @@
   }
 
   function renderWins() {
-    if (!state.started) return;
-    const all = state.ganadoras;
+    if (!state.started || EMP) return;
+    const all = winsList();
     const pend = all.filter((t) => !t.canjeado_at);
     const done = all.filter((t) => t.canjeado_at);
     const counts = { todos: all.length, pendientes: pend.length, canjeados: done.length };
@@ -888,11 +1040,12 @@
     }
     el.innerHTML = list.slice(0, state.winsShown).map((t) => `<li class="win-row${t.canjeado_at ? ' done' : ''}">
         ${prizeBadge(t.premio, true)}
-        <div class="win-main"><strong>${esc(t.premio)}</strong><small>${esc(timeAgo(t.created_at))}${t.manual ? ' · <span class="chip chip-manual">manual</span>' : ''}</small></div>
+        <div class="win-main"><strong>${esc(t.premio)}</strong><small>${esc(timeAgo(t.created_at))}</small></div>
         <button type="button" class="code-chip" data-code="${esc(t.codigo || '')}" title="Ver este código">${esc(t.codigo || 'sin código')}</button>
         ${t.canjeado_at
           ? `<span class="pill pill-done" title="${esc(fullDate(t.canjeado_at))}">${icon('check')}Canjeado</span>`
           : `<button type="button" class="btn btn-soft btn-sm" data-act="canjear-row" data-code="${esc(t.codigo)}">Entregar</button>`}
+        ${delBtn(t, `Borrar ${t.premio} ${t.codigo || ''}`.trim())}
       </li>`).join('') +
       (list.length > state.winsShown ? `<li class="more"><button type="button" class="btn btn-ghost" data-act="more">Ver más (${list.length - state.winsShown})</button></li>` : '');
   }

@@ -1,0 +1,23 @@
+spritekiln: 1
+name: iman
+kind: prop
+view: side
+directions: [s]
+size: 48
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.5, 0], pitch: 4}
+shadow: null
+brief: {summary: iman}
+
+ramps:
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+materials:
+  rojo: {ramp: rojo}
+  blan: {ramp: blan}
+channels: {root: [0,0,0], g: 0}
+bones: {b: {parent: root, pos: [0,0.5,0], rot: "[0, g, 0]"}}
+parts:
+  h: {material: rojo, space: b, prims: [{tube: {pts: [[-0.15,0.17,0],[-0.17,-0.30,0],[0.17,-0.30,0],[0.15,0.17,0]], r: 0.062}}], paint: [{material: blan, prims: [{box: {c: [0,0.16,0], half: [0.5,0.07,0.5]}}]}]}
+animations:
+  gira: {frames: 8, ms: 90, channels: {g: "0.55*sin(p)"}}

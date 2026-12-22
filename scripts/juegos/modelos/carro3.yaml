@@ -1,0 +1,39 @@
+spritekiln: 1
+name: carro3
+kind: prop
+view: side
+directions: [s]
+size: 96
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.6, 0], pitch: 6}
+shadow: null
+brief: {summary: carro3}
+render: {outline: selective, shading: soft}
+ramps:
+  flor: ["#3a0a22", "#b01c5a", "#e63a7e", "#ff74a4", "#ffb4cc"]
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  vidr: ["#152436", "#3c7394", "#62a8c4", "#9bd8e6", "#d8f6fa"]
+  llan: ["#100d14", "#211d28", "#363040", "#58506a"]
+  gris: ["#1c1a24", "#4e4a5a", "#74707f", "#a09cab", "#ccc9d4"]
+  luz: ["#fff0b0", "#fff0b0"]
+  luzr: ["#ff4030", "#ff4030"]
+materials:
+  flor: {ramp: flor}
+  blan: {ramp: blan}
+  vidr: {ramp: vidr}
+  llan: {ramp: llan}
+  gris: {ramp: gris}
+  luz: {ramp: luz, emissive: true, band: 0, outline: false}
+  luzr: {ramp: luzr, emissive: true, band: 0, outline: false}
+channels: {root: [0,0,0], bob: 0}
+bones: {b: {parent: root, pos: "[0, bob, 0]"}}
+parts:
+  casco: {material: flor, space: b, blend: 0.04, prims: [{box: {c: [0,0.28,0], half: [0.74,0.13,0.28], round: 0.08}}], paint: [{material: blan, prims: [{box: {c: [0,0.23,0], half: [1,0.022,0.6]}}]}]}
+  cabina: {material: flor, space: b, prims: [{extrude: {c: [0,0,0], profile: {polygon: [[-0.42,0.36],[-0.28,0.62],[0.20,0.62],[0.42,0.36]], round: 0.03}, depth: 0.44}}], paint: [{material: vidr, prims: [{extrude: {c: [-0.17,0,0.2], profile: {polygon: [[-0.17,0.40],[-0.08,0.58],[0.10,0.58],[0.10,0.40]]}, depth: 0.3}}, {extrude: {c: [0.12,0,0.2], profile: {polygon: [[-0.13,0.40],[-0.13,0.58],[0.06,0.58],[0.20,0.40]]}, depth: 0.3}}]}]}
+  para: {material: gris, space: b, prims: [{box: {c: [0.74,0.21,0], half: [0.03,0.035,0.27], round: 0.01}}, {box: {c: [-0.74,0.21,0], half: [0.03,0.035,0.27], round: 0.01}}]}
+  faro: {material: luz, space: b, prims: [{sphere: {c: [0.73,0.31,0.2], r: 0.05}}]}
+  pilo: {material: luzr, space: b, prims: [{box: {c: [-0.73,0.31,0.22], half: [0.03,0.035,0.05]}}]}
+  goma: {material: llan, space: root, prims: [{cylinder: {a: [-0.44,0.13,0.2], b: [-0.44,0.13,0.3], r: 0.13, round: 0.02}},{cylinder: {a: [0.46,0.13,0.2], b: [0.46,0.13,0.3], r: 0.13, round: 0.02}}]}
+  tapa: {material: gris, space: root, prims: [{cylinder: {a: [-0.44,0.13,0.28], b: [-0.44,0.13,0.31], r: 0.06}}, {cylinder: {a: [0.46,0.13,0.28], b: [0.46,0.13,0.31], r: 0.06}}]}
+animations:
+  va: {frames: 2, ms: 120, channels: {bob: "0.02*f"}}

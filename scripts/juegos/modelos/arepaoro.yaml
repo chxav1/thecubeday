@@ -1,0 +1,32 @@
+spritekiln: 1
+name: arepaoro
+kind: prop
+view: side
+directions: [s]
+size: 48
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.5, 0], pitch: 4}
+shadow: null
+brief: {summary: arepaoro}
+
+ramps:
+  gold: ["#3a1a08", "#a85f00", "#dc9200", "#ffc51a", "#ffe566", "#fff8c8"]
+  frit: ["#3a1508", "#a34a10", "#d2741a", "#efa030", "#fcc763", "#ffe6a0"]
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+materials:
+  gold: {ramp: gold}
+  frit: {ramp: frit}
+  blan: {ramp: blan}
+  amar: {ramp: amar}
+channels: {root: [0,0,0], g: 0, bob: 0}
+bones: {b: {parent: root, pos: "[0, 0.5, 0]", rot: "[0.25, g, 0]"}}
+
+parts:
+  abajo: {material: gold, space: b, blend: 0.03, prims: [{ellipsoid: {c: [0,0,-0.075], r: [0.275,0.275,0.085]}}], paint: [{material: frit, spots: {scale: 0.07, density: 0.22, seed: 3}}]}
+  arriba: {material: gold, space: b, prims: [{ellipsoid: {c: [0,0.0,0.085], r: [0.275,0.275,0.085]}}], paint: [{material: frit, prims: [{box: {c: [0.0,0.06,0.1], half: [0.16,0.018,0.2], rot: [0,0,0.5]}}, {box: {c: [0.03,-0.05,0.1], half: [0.16,0.018,0.2], rot: [0,0,0.5]}}]}]}
+  queso: {material: blan, space: b, prims: [{cylinder: {a: [0,0,-0.02], b: [0,0,0.045], r: 0.262}}]}
+  relleno: {material: amar, space: b, prims: [{torus: {c: [0,0,0.0], R: 0.235, r: 0.042}}]}
+
+animations:
+  gira: {frames: 8, ms: 70, channels: {g: "p"}}

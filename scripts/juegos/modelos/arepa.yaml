@@ -1,0 +1,32 @@
+spritekiln: 1
+name: arepa
+kind: prop
+view: side
+directions: [s]
+size: 48
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.5, 0], pitch: 4}
+shadow: null
+brief: {summary: arepa}
+
+ramps:
+  masa: ["#3a1d10", "#b06a2a", "#dd9c4c", "#f4c87c", "#fde6b0", "#fff6dc"]
+  tost: ["#3a1d10", "#6e3514", "#8f4a1c", "#b5672a", "#cf8238"]
+  queso: ["#3a1d10", "#e8dcc0", "#fff6e0", "#ffffff"]
+  verde: ["#0f2a18", "#1e5e2a", "#2f8a36", "#55b545", "#92d95c", "#cdf28a"]
+materials:
+  masa: {ramp: masa}
+  tost: {ramp: tost}
+  queso: {ramp: queso}
+  verde: {ramp: verde}
+channels: {root: [0,0,0], g: 0, bob: 0}
+bones: {b: {parent: root, pos: "[0, 0.5, 0]", rot: "[0.25, g, 0]"}}
+
+parts:
+  abajo: {material: masa, space: b, blend: 0.03, prims: [{ellipsoid: {c: [0,0,-0.075], r: [0.275,0.275,0.085]}}], paint: [{material: tost, spots: {scale: 0.07, density: 0.22, seed: 3}}]}
+  arriba: {material: masa, space: b, prims: [{ellipsoid: {c: [0,0.0,0.085], r: [0.275,0.275,0.085]}}], paint: [{material: tost, prims: [{box: {c: [0.0,0.06,0.1], half: [0.16,0.018,0.2], rot: [0,0,0.5]}}, {box: {c: [0.03,-0.05,0.1], half: [0.16,0.018,0.2], rot: [0,0,0.5]}}]}]}
+  queso: {material: queso, space: b, prims: [{cylinder: {a: [0,0,-0.02], b: [0,0,0.045], r: 0.262}}]}
+  relleno: {material: verde, space: b, prims: [{torus: {c: [0,0,0.0], R: 0.235, r: 0.042}}]}
+
+animations:
+  gira: {frames: 8, ms: 70, channels: {g: "p"}}

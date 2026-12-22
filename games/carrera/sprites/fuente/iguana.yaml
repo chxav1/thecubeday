@@ -1,0 +1,137 @@
+spritekiln: 1
+# yaml-language-server: $schema=https://raw.githubusercontent.com/LucasJRamos/spritekiln/main/spritekiln/data/spec.schema.json
+name: iguana
+kind: character
+view: side
+mirror: true
+size: 64
+palette: "props"
+camera: {"scale": 0.04167, "center": [-0.25, 1.17, 0], "pitch": 0}
+
+# Enemy of "Carrera de arepas": a green iguana that walks toward the runner. Chigüi can stomp it by landing
+# on its back (the `aplastada` clip). Rendered facing e; the game flips it to walk left.
+brief:
+  summary: chunky green iguana with a spiky crest, a banded long tail and a pale dewlap
+  head: short wedge head, big dewlap under the jaw, one dark eye with an orange ring; no mouth line
+  must_keep: [spiky crest along the back, long banded tail, dewlap]
+  simplify: [no toes, no scales]
+
+ramps:
+  skin:   ["#1a2410", "#2c5a2a", "#3f8f4a", "#6cc27a", "#9ed97f"]
+  band:   ["#1a2410", "#22401e", "#2c5a2a", "#3a7036"]
+  belly:  ["#1a2410", "#8fb85c", "#b5d47c", "#d9eaa2"]
+  crest:  ["#1a2410", "#a87a00", "#d9a400", "#ffcf00"]
+  ink:    ["#140c08", "#140c08"]
+  iris:   ["#1a2410", "#c2561a", "#ff8a00", "#ffb347"]
+
+materials:
+  skin:  {ramp: skin}
+  band:  {ramp: band}
+  belly: {ramp: belly}
+  crest: {ramp: crest}
+  iris:  {ramp: iris}
+  ink:   {ramp: ink, emissive: true, band: 0, outline: false}
+
+channels:
+  root: [0, 0, 0]
+  bob: 0
+  squash: 1
+  wag: 0
+  head_pitch: 0
+  legF_L: 0
+  legB_L: 0
+
+bones:
+  rig:      {parent: root, scale: "[1.15, 1.15*squash, 1.15*(1 + (1 - squash)*0.12)]"}
+  torso:    {parent: rig, pos: "[0, 0.25 + bob, 0]"}
+  head:     {parent: torso, pos: [0, 0.03, 0.36], rot: "[head_pitch, 0, 0]"}
+  hipF_L:   {parent: torso, pos: [0.13, -0.05, 0.22], rot: "[-legF_L, 0, 0]"}
+  hipB_L:   {parent: torso, pos: [0.13, -0.05, -0.24], rot: "[-legB_L, 0, 0]"}
+
+parts:
+  body:
+    material: skin
+    space: torso
+    blend: 0.08
+    prims:
+      - ellipsoid: {c: [0, 0, 0], r: [0.15, 0.13, 0.38]}
+    paint:
+      - material: belly
+        prims:
+          - ellipsoid: {c: [0, -0.13, 0.02], r: [0.3, 0.06, 0.34]}
+  tail:
+    material: skin
+    space: torso
+    prims:
+      - tube: {pts: ["[0, 0.0, -0.30]", "[0, -0.06, -0.60]", "[0, -0.10 + wag*0.06, -0.86]", "[0, -0.12 + wag*0.12, -1.16]"], r: [0.10, 0.03]}
+    paint:
+      - material: band
+        prims:
+          - box: {c: [0, 0, -0.66], half: [0.3, 0.3, 0.035]}
+          - box: {c: [0, 0, -0.84], half: [0.3, 0.3, 0.035]}
+          - box: {c: [0, 0, -1.00], half: [0.3, 0.3, 0.035]}
+  head:
+    material: skin
+    space: head
+    blend: 0.05
+    prims:
+      - box: {c: [0, 0.06, 0.06], half: [0.10, 0.08, 0.10], round: 0.04}
+      - box: {c: [0, 0.03, 0.18], half: [0.07, 0.055, 0.07], round: 0.035}
+  dewlap:
+    material: belly
+    space: head
+    prims:
+      - ellipsoid: {c: [0, -0.06, 0.06], r: [0.05, 0.08, 0.09]}
+  iris_L:
+    material: iris
+    space: head
+    prims:
+      - ellipsoid: {c: [0.10, 0.10, 0.10], r: [0.03, 0.04, 0.04]}
+  eye_L:
+    material: ink
+    space: head
+    prims:
+      - ellipsoid: {c: [0.125, 0.10, 0.11], r: [0.02, 0.025, 0.02]}
+  crest:
+    material: crest
+    space: torso
+    min_cover: 1
+    prims:
+      - cone: {a: [0, 0.11, 0.30], b: [0, 0.21, 0.27], r: [0.04, 0.012]}
+      - cone: {a: [0, 0.12, 0.17], b: [0, 0.23, 0.13], r: [0.045, 0.012]}
+      - cone: {a: [0, 0.12, 0.03], b: [0, 0.23, -0.01], r: [0.045, 0.012]}
+      - cone: {a: [0, 0.11, -0.11], b: [0, 0.21, -0.15], r: [0.04, 0.012]}
+      - cone: {a: [0, 0.08, -0.24], b: [0, 0.17, -0.28], r: [0.035, 0.012]}
+  legF_L:
+    material: skin
+    space: hipF_L
+    blend: 0.03
+    prims:
+      - cone: {a: [0, 0.02, 0], b: [0, -0.16, 0.03], r: [0.05, 0.04]}
+      - ellipsoid: {c: [0, -0.17, 0.06], r: [0.04, 0.025, 0.07]}
+  legB_L:
+    material: skin
+    space: hipB_L
+    blend: 0.03
+    prims:
+      - cone: {a: [0, 0.02, 0], b: [0, -0.16, 0.03], r: [0.055, 0.04]}
+      - ellipsoid: {c: [0, -0.17, 0.06], r: [0.04, 0.025, 0.07]}
+
+snap: [root, torso]
+
+animations:
+  walk:
+    frames: 4
+    ms: 110
+    channels:
+      bob: "0.02*sin(2*p)"
+      wag: "sin(p)"
+      head_pitch: "0.05*sin(2*p)"
+      legF_L: "0.5*sin(p)"
+      legF_R: "0.5*sin(p + 3.14159)"
+      legB_L: "0.5*sin(p + 3.14159)"
+      legB_R: "0.5*sin(p)"
+  aplastada:
+    loop: false
+    keys:
+      - {ms: 300, set: {squash: 0.5, bob: 0.0, legF_L: 0.9, legF_R: 0.9, legB_L: -0.9, legB_R: -0.9, head_pitch: 0.2}}

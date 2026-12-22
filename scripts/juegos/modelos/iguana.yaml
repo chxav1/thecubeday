@@ -1,0 +1,98 @@
+spritekiln: 1
+name: iguana
+kind: character
+view: side
+directions: [w]
+size: 96
+palette: "props"
+camera: {scale: 0.0208, center: [0.2, 0.72, 0], pitch: 8}
+shadow: null
+brief: {summary: grumpy crested green iguana walking low to the ground}
+ramps:
+  sk:   ["#10261a", "#1d5a34", "#2f8342", "#4eae4e", "#82d361", "#c0ee84"]
+  bel:  ["#10261a", "#86a14a", "#b8c96a", "#dde58f", "#f3f5b8"]
+  cre:  ["#10261a", "#c2571a", "#ee7f1f", "#ffa83a", "#ffd074"]
+  str:  ["#10261a", "#163f2b", "#1f5a38", "#2d7544"]
+  ink:  ["#0c1510", "#0c1510"]
+  yel:  ["#ffe14a", "#ffe14a"]
+materials:
+  sk: {ramp: sk, gamma: 1.1}
+  bel: {ramp: bel}
+  cre: {ramp: cre}
+  str: {ramp: str, line: false}
+  ink: {ramp: ink, emissive: true, band: 0, outline: false}
+  yel: {ramp: yel, emissive: true, band: 0, outline: false}
+channels: {root: [0,0,0], bob: 0, wag: 0, legF_L: 0, legB_L: 0, head: 0, flat: 1, dizzy: 0}
+bones:
+  body: {parent: root, pos: "[0, 0.27*flat + bob, 0]", scale: "[1, flat, 1]"}
+  headb: {parent: body, pos: [0, 0.08, 0.36], rot: "[head, 0, 0]"}
+  hF_L: {parent: body, pos: [0.13, -0.04, 0.24], rot: "[-legF_L, 0, 0]"}
+  hB_L: {parent: body, pos: [0.13, -0.04, -0.20], rot: "[-legB_L, 0, 0]"}
+parts:
+  body:
+    material: sk
+    space: body
+    blend: 0.08
+    prims:
+      - ellipsoid: {c: [0, 0, 0.02], r: [0.17, 0.15, 0.36]}
+      - tube: {pts: ["[0, 0.02, -0.22]", "[0.0, 0.0, -0.5]", "[0, -0.16 + 0.12*sin(wag), -0.72]", "[0, 0.02 + 0.12*sin(wag+1.2), -1.0]"], r: [0.12, 0.025]}
+    paint:
+      - {material: str, stripes: {axis: z, period: 0.17, width: 0.055}}
+      - {material: bel, prims: [{ellipsoid: {c: [0, -0.15, 0.05], r: [0.3, 0.09, 0.4]}}]}
+  head:
+    material: sk
+    space: headb
+    blend: 0.05
+    prims:
+      - ellipsoid: {c: [0, 0.05, 0.06], r: [0.13, 0.12, 0.17]}
+      - box: {c: [0, 0.01, 0.20], half: [0.085, 0.065, 0.10], round: 0.05}
+  dew:
+    material: bel
+    space: headb
+    prims: [{ellipsoid: {c: [0, -0.10, 0.06], r: [0.03, 0.09, 0.09]}}]
+  eye_L:
+    material: yel
+    space: headb
+    when: "dizzy < 0.5"
+    prims: [{ellipsoid: {c: [0.115, 0.09, 0.10], r: [0.03, 0.042, 0.042]}}]
+  pup_L:
+    material: ink
+    space: headb
+    min_cover: 2
+    prims: [{ellipsoid: {c: [0.14, 0.09, 0.112], r: [0.014, "0.03 if dizzy < 0.5 else 0.012", "0.016 if dizzy < 0.5 else 0.04"]}}]
+  brow_L:
+    material: ink
+    space: headb
+    min_cover: 2
+    prims: [{tube: {pts: [[0.12, 0.155, 0.04], [0.13, 0.145, 0.10], [0.12, 0.115, 0.165]], r: 0.014}}]
+  crest:
+    material: cre
+    space: body
+    prims:
+      - tri: {a: [0, 0.10, 0.34], b: [0, 0.10, 0.20], c: [0, 0.29, 0.20], th: 0.02}
+      - tri: {a: [0, 0.11, 0.22], b: [0, 0.11, 0.08], c: [0, 0.30, 0.08], th: 0.02}
+      - tri: {a: [0, 0.11, 0.10], b: [0, 0.11, -0.04], c: [0, 0.29, -0.04], th: 0.02}
+      - tri: {a: [0, 0.10, -0.02], b: [0, 0.10, -0.16], c: [0, 0.26, -0.16], th: 0.02}
+      - tri: {a: [0, 0.07, -0.14], b: [0, 0.06, -0.27], c: [0, 0.21, -0.28], th: 0.02}
+      - tri: {a: [0, 0.05, -0.26], b: [0, 0.03, -0.38], c: [0, 0.16, -0.40], th: 0.02}
+  legF_L:
+    material: sk
+    space: hF_L
+    prims:
+      - cone: {a: [0, 0.02, 0], b: [0.05, -0.19, 0.02], r: [0.06, 0.035]}
+      - ellipsoid: {c: [0.05, -0.20, 0.05], r: [0.045, 0.025, 0.07]}
+  legB_L:
+    material: sk
+    space: hB_L
+    prims:
+      - cone: {a: [0, 0.03, 0], b: [0.05, -0.19, -0.02], r: [0.08, 0.04]}
+      - ellipsoid: {c: [0.05, -0.20, 0.03], r: [0.045, 0.025, 0.07]}
+snap: [root]
+animations:
+  walk:
+    frames: 8
+    ms: 70
+    channels: {bob: "0.012*sin(2*p)", wag: "p", legF_L: "0.6*sin(p)", legF_R: "-0.6*sin(p)", legB_L: "-0.6*sin(p)", legB_R: "0.6*sin(p)", head: "0.08*sin(p)"}
+  flat:
+    loop: false
+    keys: [{ms: 200, set: {flat: 0.42, dizzy: 1, legF_L: 1.0, legB_L: -1.0, legF_R: 1.0, legB_R: -1.0}}]

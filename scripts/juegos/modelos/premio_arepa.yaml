@@ -1,0 +1,39 @@
+spritekiln: 1
+name: premio_arepa
+kind: prop
+view: side
+directions: [s]
+size: 120
+palette: "props"
+camera: {scale: 0.0118, center: [0, 0.28, 0], pitch: 22}
+shadow: null
+brief: {summary: premio_arepa}
+
+ramps:
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  azul: ["#0d1636", "#1a3a94", "#2a5ed0", "#4d8cf2", "#93c0ff"]
+  masa: ["#3a1d10", "#b06a2a", "#dd9c4c", "#f4c87c", "#fde6b0", "#fff6dc"]
+  tost: ["#3a1d10", "#6e3514", "#8f4a1c", "#b5672a", "#cf8238"]
+  queso: ["#3a1d10", "#e8dcc0", "#fff6e0", "#ffffff"]
+  verde: ["#0f2a18", "#1e5e2a", "#2f8a36", "#55b545", "#92d95c", "#cdf28a"]
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+materials:
+  blan: {ramp: blan}
+  azul: {ramp: azul}
+  masa: {ramp: masa}
+  tost: {ramp: tost}
+  queso: {ramp: queso}
+  verde: {ramp: verde}
+  rojo: {ramp: rojo}
+channels: {root: [0,0,0], g: 0}
+bones: {b: {parent: root, pos: [0, 0, 0], rot: "[0, g, 0]"}}
+parts:
+  plato: {material: blan, space: b, prims: [{cylinder: {a: [0,0.0,0], b: [0,0.05,0], r: 0.44, round: 0.02}}], cut: [{cylinder: {a: [0,0.035,0], b: [0,0.2,0], r: 0.370}}], paint: [{material: azul, rings: {axis: y, at: [0.405], width: 0.03}}]}
+  abajo: {material: masa, space: b, blend: 0.03, prims: [{ellipsoid: {c: [0,0.13,0], r: [0.34,0.10,0.34]}}], paint: [{material: tost, spots: {scale: 0.08, density: 0.2, seed: 3}}]}
+  hoja: {material: verde, space: b, prims: [{torus: {c: [0,0.2,0], R: 0.29, r: 0.045, axis: y}}]}
+  queso: {material: queso, space: b, prims: [{cylinder: {a: [0,0.2,0], b: [0,0.27,0], r: 0.315, round: 0.02}}, {box: {c: [0.22,0.2,0.2], half: [0.05,0.09,0.05], round: 0.02}}, {box: {c: [-0.24,0.19,0.16], half: [0.04,0.09,0.05], round: 0.02}}]}
+  tomate: {material: rojo, space: b, prims: [{cylinder: {a: [0,0.27,0], b: [0,0.31,0], r: 0.30, round: 0.015}}]}
+  arriba: {material: masa, space: b, prims: [{ellipsoid: {c: [0,0.38,0], r: [0.34,0.11,0.34]}}], paint: [{material: tost, prims: [{box: {c: [0.0,0.45,0.10], half: [0.2,0.1,0.022], rot: [0,0.5,0]}}, {box: {c: [0,0.45,-0.05], half: [0.24,0.1,0.022], rot: [0,0.5,0]}}, {box: {c: [0,0.45,-0.19], half: [0.16,0.1,0.022], rot: [0,0.5,0]}}]}]}
+
+animations:
+  gira: {frames: 16, ms: 90, channels: {g: "p"}}

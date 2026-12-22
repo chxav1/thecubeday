@@ -1,0 +1,23 @@
+spritekiln: 1
+name: farola
+kind: prop
+view: side
+directions: [s]
+size: 128
+palette: "props"
+camera: {scale: 0.0208, center: [0.1, 1.2, 0], pitch: 4}
+shadow: null
+brief: {summary: farola}
+render: {outline: selective, shading: soft}
+ramps:
+  iron: ["#0d0b10", "#1d1a22", "#2f2b36", "#474250", "#6d6678"]
+  luz: ["#fff0b0", "#fff0b0"]
+materials:
+  iron: {ramp: iron}
+  luz: {ramp: luz, emissive: true, band: 0, outline: false}
+parts:
+  palo: {material: iron, space: root, prims: [{cone: {a: [0,0,0], b: [0,1.9,0], r: [0.05,0.032]}}, {cylinder: {a: [0,0,0], b: [0,0.12,0], r: 0.10, round: 0.02}}, {tube: {pts: [[0,1.85,0],[0,2.15,0],[0.28,2.12,0],[0.34,1.98,0]], r: 0.026}}, {revolve: {c: [0.34,1.92,0], profile: {polygon: [[0,0.08],[0.13,-0.02],[0,-0.02]]}}}]}
+  foco: {material: luz, space: root, prims: [{ellipsoid: {c: [0.34,1.875,0], r: [0.075,0.06,0.075]}}]}
+channels: {root: [0,0,0]}
+animations:
+  fijo: {loop: false, keys: [{ms: 200, set: {root: [0,0,0]}}]}

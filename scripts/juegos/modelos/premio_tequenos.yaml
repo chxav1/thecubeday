@@ -1,0 +1,40 @@
+spritekiln: 1
+name: premio_tequenos
+kind: prop
+view: side
+directions: [s]
+size: 120
+palette: "props"
+camera: {scale: 0.0118, center: [0, 0.26, 0], pitch: 26}
+shadow: null
+brief: {summary: premio_tequenos}
+
+ramps:
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  azul: ["#0d1636", "#1a3a94", "#2a5ed0", "#4d8cf2", "#93c0ff"]
+  frit: ["#3a1508", "#a34a10", "#d2741a", "#efa030", "#fcc763", "#ffe6a0"]
+  tost: ["#3a1d10", "#6e3514", "#8f4a1c", "#b5672a", "#cf8238"]
+  verde: ["#0f2a18", "#1e5e2a", "#2f8a36", "#55b545", "#92d95c", "#cdf28a"]
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+materials:
+  blan: {ramp: blan}
+  azul: {ramp: azul}
+  frit: {ramp: frit}
+  tost: {ramp: tost}
+  verde: {ramp: verde}
+  amar: {ramp: amar}
+channels: {root: [0,0,0], g: 0}
+bones: {b: {parent: root, pos: [0, 0, 0], rot: "[0, g, 0]"}}
+parts:
+  plato: {material: blan, space: b, prims: [{cylinder: {a: [0,0.0,0], b: [0,0.05,0], r: 0.46, round: 0.02}}], cut: [{cylinder: {a: [0,0.035,0], b: [0,0.2,0], r: 0.390}}], paint: [{material: azul, rings: {axis: y, at: [0.425], width: 0.03}}]}
+  t0: {material: frit, space: b, prims: [{cone: {a: [-0.324,0.1,-0.189], b: [0.064,0.1,-0.091], r: [0.062,0.062]}}], paint: [{material: tost, stripes: {axis: x, period: 0.085, width: 0.022}}]}
+  t1: {material: frit, space: b, prims: [{cone: {a: [-0.326,0.1,-0.020], b: [0.066,0.1,0.060], r: [0.062,0.062]}}], paint: [{material: tost, stripes: {axis: x, period: 0.085, width: 0.022}}]}
+  t2: {material: frit, space: b, prims: [{cone: {a: [-0.314,0.1,0.131], b: [0.074,0.1,0.229], r: [0.062,0.062]}}], paint: [{material: tost, stripes: {axis: x, period: 0.085, width: 0.022}}]}
+  t3: {material: frit, space: b, prims: [{cone: {a: [-0.321,0.21,-0.119], b: [0.061,0.21,-0.001], r: [0.062,0.062]}}], paint: [{material: tost, stripes: {axis: x, period: 0.085, width: 0.022}}]}
+  t4: {material: frit, space: b, prims: [{cone: {a: [-0.318,0.21,0.070], b: [0.078,0.21,0.130], r: [0.062,0.062]}}], paint: [{material: tost, stripes: {axis: x, period: 0.085, width: 0.022}}]}
+  t5: {material: frit, space: b, prims: [{cone: {a: [-0.236,0.32,-0.143], b: [-0.004,0.32,0.183], r: [0.062,0.062]}}], paint: [{material: tost, stripes: {axis: x, period: 0.085, width: 0.022}}]}
+  bol: {material: amar, space: b, prims: [{cone: {a: [0.27,0.04,0.0], b: [0.27,0.19,0.0], r: [0.09,0.135]}}], cut: [{cylinder: {a: [0.27,0.15,0], b: [0.27,0.4,0], r: 0.105}}]}
+  salsa: {material: verde, space: b, prims: [{cylinder: {a: [0.27,0.1,0], b: [0.27,0.165,0], r: 0.108}}]}
+
+animations:
+  gira: {frames: 16, ms: 90, channels: {g: "p"}}

@@ -1,0 +1,47 @@
+/* Carrera de arepas · sonido: efectos y música en 3/4 con aire de joropo (motor en comun/sonido.js). */
+(function () {
+  'use strict';
+  const efectos = (s) => ({
+    jump(t) { s.tono(s.sfx, 'square', 290, t, 0.12, 0.16, 610); },
+    land(t) { s.ruido(s.sfx, t, 0.05, 0.12, 900, 300); },
+    duck(t) { s.tono(s.sfx, 'triangle', 240, t, 0.07, 0.2, 150); },
+    arepa(t) { s.tono(s.sfx, 'triangle', 988, t, 0.06, 0.35); s.tono(s.sfx, 'triangle', 1480, t + 0.05, 0.11, 0.3); },
+    dorada(t) {
+      [784, 988, 1175, 1568, 1976].forEach((f, i) => s.tono(s.sfx, 'square', f, t + i * 0.045, 0.09, 0.12));
+      s.tono(s.sfx, 'triangle', 2349, t + 0.22, 0.3, 0.18);
+    },
+    hit(t) { s.ruido(s.sfx, t, 0.3, 0.5, 2400, 160); s.tono(s.sfx, 'square', 220, t, 0.34, 0.2, 52); },
+    meta(t) { [587, 740, 880, 1175].forEach((f, i) => s.tono(s.sfx, 'triangle', f, t + i * 0.08, i === 3 ? 0.3 : 0.1, 0.3)); },
+    start(t) { s.tono(s.sfx, 'triangle', 523, t, 0.08, 0.28); s.tono(s.sfx, 'triangle', 784, t + 0.08, 0.16, 0.28); },
+    // moneda: sube de tono con la racha (arg = racha)
+    coin(t, k) { const f = 1320 * Math.pow(2, Math.min(12, k || 0) / 24); s.tono(s.sfx, 'square', f, t, 0.05, 0.1); s.tono(s.sfx, 'square', f * 1.5, t + 0.04, 0.07, 0.08); },
+    stomp(t) { s.tono(s.sfx, 'square', 180, t, 0.09, 0.22, 90); s.ruido(s.sfx, t, 0.08, 0.25, 1600, 300); s.tono(s.sfx, 'triangle', 660, t + 0.06, 0.1, 0.25, 990); },
+    power(t) { [523, 659, 784, 1047, 1319].forEach((f, i) => s.tono(s.sfx, 'triangle', f, t + i * 0.05, 0.12, 0.28)); },
+    shield(t) { s.tono(s.sfx, 'triangle', 300, t, 0.25, 0.3, 900); s.ruido(s.sfx, t, 0.2, 0.2, 3000, 800); },
+    smash(t) { s.ruido(s.sfx, t, 0.16, 0.35, 2600, 400); s.tono(s.sfx, 'square', 260, t, 0.1, 0.12, 120); },
+    racha(t, k) { s.tono(s.sfx, 'triangle', 880 * Math.pow(2, (k || 0) / 12), t, 0.14, 0.25); },
+    boom(t) { s.ruido(s.sfx, t, 0.35, 0.18, 1200, 120); },
+    swoop(t) { s.tono(s.sfx, 'sawtooth', 900, t, 0.25, 0.05, 300); },
+    pause(t) { s.tono(s.sfx, 'triangle', 660, t, 0.06, 0.2); s.tono(s.sfx, 'triangle', 440, t + 0.06, 0.08, 0.2); },
+  });
+  // Re mayor: D - A7 - A7 - D - D - G - A7 - D, bajo en el 1 y el 3, cuatro rasgueado en 2 y 3, arpa en corcheas
+  const BARS = [
+    { root: 50, tones: [62, 66, 69] },
+    { root: 45, tones: [61, 64, 67] },
+    { root: 45, tones: [61, 64, 67] },
+    { root: 50, tones: [62, 66, 69] },
+    { root: 50, tones: [62, 66, 69] },
+    { root: 43, tones: [62, 67, 71] },
+    { root: 45, tones: [61, 64, 67] },
+    { root: 50, tones: [62, 66, 69] },
+  ];
+  const HARP = [1, 2, 0, 2, 1, 2]; // índices de tones para las 6 corcheas del compás (una octava arriba)
+  function pulso(s, b, t, spb) {
+    const bar = BARS[Math.floor(b / 3) % BARS.length], k = b % 3;
+    if (k === 0) s.tono(s.mus, 'triangle', s.nota(bar.root), t, spb * 1.6, 0.9);
+    if (k === 2) s.tono(s.mus, 'triangle', s.nota(bar.root + 7), t, spb * 0.9, 0.7);
+    if (k > 0) bar.tones.forEach((m, i) => s.tono(s.mus, 'square', s.nota(m), t + i * 0.012, 0.12, 0.13));
+    for (let h = 0; h < 2; h++) s.tono(s.mus, 'triangle', s.nota(bar.tones[HARP[k * 2 + h]] + 12), t + h * spb / 2, spb * 0.45, 0.34);
+  }
+  window.CarreraAudio = window.CubeSonido.crear({ clave: 'carrera', tempo: 150, efectos, pulso });
+})();

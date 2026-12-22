@@ -1,0 +1,24 @@
+spritekiln: 1
+name: doble
+kind: prop
+view: side
+directions: [s]
+size: 48
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.5, 0], pitch: 4}
+shadow: null
+brief: {summary: doble}
+
+ramps:
+  flor: ["#3a0a22", "#b01c5a", "#e63a7e", "#ff74a4", "#ffb4cc"]
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+materials:
+  flor: {ramp: flor}
+  blan: {ramp: blan}
+channels: {root: [0,0,0], g: 0}
+bones: {b: {parent: root, pos: [0,0.5,0], rot: "[0, g, 0]"}}
+parts:
+  a: {material: blan, space: b, prims: [{box: {c: [-0.13,-0.05,0], half: [0.15,0.035,0.05], rot: [0,0,0.9]}}, {box: {c: [-0.13,-0.05,0], half: [0.15,0.035,0.05], rot: [0,0,-0.9]}}]}
+  d: {material: flor, space: b, prims: [{tube: {pts: [[0.05,0.10,0],[0.09,0.24,0],[0.28,0.22,0],[0.26,0.04,0],[0.05,-0.17,0]], r: 0.045}}, {cone: {a: [0.05,-0.17,0], b: [0.26,-0.17,0], r: 0.045}}]}
+animations:
+  gira: {frames: 8, ms: 90, channels: {g: "0.55*sin(p)"}}

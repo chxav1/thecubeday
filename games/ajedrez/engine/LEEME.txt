@@ -1,0 +1,12 @@
+Motor de ajedrez de The Cube Games
+==================================
+
+stockfish-19-lite-single.js / .wasm
+  Stockfish 19 compilado a WebAssembly (Stockfish.js 19.0.2, edición "lite single-threaded").
+  Licencia: GNU General Public License v3 (texto completo en Copying.txt).
+  Código fuente:
+    https://github.com/nmrugg/stockfish.js  (versión 19.0.2)
+    https://github.com/official-stockfish/Stockfish
+  Los archivos se usan tal cual, sin modificar (paquete npm "stockfish@19.0.2", carpeta bin/).
+
+El resto del juego (tablero, piezas, sonidos) es código propio de The Cube.

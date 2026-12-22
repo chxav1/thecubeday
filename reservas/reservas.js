@@ -33,6 +33,20 @@
   };
 
   const TAGS = ["Celíaco", "Vegetariano", "Vegano", "Alergia a frutos secos", "Carrito de bebé", "Trona", "Silla de ruedas", "Cumpleaños"];
+  // Iconos de los botones rápidos: mismo tamaño y trazo (24 px, línea 1.9, puntas redondas)
+  const tagSvg = (d) => `<svg class="tag__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const grain = (y) => `<path d="M12 ${y}c-2.1-.4-3.3-1.8-3.3-3.9 2.1.4 3.3 1.8 3.3 3.9zM12 ${y}c2.1-.4 3.3-1.8 3.3-3.9-2.1.4-3.3 1.8-3.3 3.9z"/>`;
+  const TAG_ICON = {
+    "Celíaco": tagSvg(`<path d="M12 21v-9.5"/>${grain(10.5)}${grain(15.5)}<path d="M12 7.6c-.9-.9-.9-2.6 0-3.8.9 1.2.9 2.9 0 3.8z"/><path d="M4.5 4.5l15 15"/>`),
+    "Vegetariano": tagSvg('<path d="M5 19.5c-.4-8.2 4.6-14 14.5-14.5.4 9.6-5.4 14.6-14.5 14.5z"/><path d="M5 19.5c2.8-4.2 6-7.3 10-9.6"/>'),
+    "Vegano": tagSvg('<path d="M12 21v-8"/><path d="M12 13c0-3.6-2.5-6.2-7.2-6.2 0 3.6 2.5 6.2 7.2 6.2z"/><path d="M12 11c0-3.9 2.6-6.6 7.4-6.6 0 3.9-2.6 6.6-7.4 6.6z"/>'),
+    "Alergia a frutos secos": tagSvg('<path d="M12 5V2.8"/><path d="M4.8 10.5c0-3.3 3.2-5.6 7.2-5.6s7.2 2.3 7.2 5.6z"/><path d="M6.5 10.5c0 5 2.6 8.6 5.5 10.2 2.9-1.6 5.5-5.2 5.5-10.2"/>'),
+    "Carrito de bebé": tagSvg('<path d="M13 3.8a6.7 6.7 0 0 1 6.7 6.7H13z"/><path d="M3 6.5h2l1.3 4h13.4a5 5 0 0 1-5 5h-4.6a5 5 0 0 1-4.8-3.6"/><path d="M9 15.5l-1 2.2M15 15.5l1 2.2"/><circle cx="7.6" cy="19.4" r="1.6"/><circle cx="16.4" cy="19.4" r="1.6"/>'),
+    "Trona": tagSvg('<path d="M8 3v8.5h8"/><path d="M12 7.5h6.5M16.5 7.5v4"/><path d="M9.2 11.5 6.5 21M14.8 11.5 17.5 21M7.6 16.8h8.8"/>'),
+    "Silla de ruedas": tagSvg('<circle cx="10.5" cy="4.3" r="1.8"/><path d="M10.5 7.6v6.2h5.3l2.6 5.2"/><path d="M10.5 10.6h4.6"/><path d="M7.6 11.2a5.1 5.1 0 1 0 7.6 6.4"/>'),
+    "Cumpleaños": tagSvg('<path d="M3.8 20.5h16.4"/><path d="M5 20.5v-6.3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6.3"/><path d="M5 16.3c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 2.3-1 3.5 0"/><path d="M8.5 12.2V9.6M12 12.2V9.6M15.5 12.2V9.6"/><path d="M8.5 7.3c-.8-.6-.8-1.5 0-2.6.8 1.1.8 2 0 2.6zM12 7.3c-.8-.6-.8-1.5 0-2.6.8 1.1.8 2 0 2.6zM15.5 7.3c-.8-.6-.8-1.5 0-2.6.8 1.1.8 2 0 2.6z"/>'),
+  };
+  const TAG_CHECK = '<svg class="tag__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg>';
   const DAYS_AHEAD = 21;
   const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
   const DIAS_C = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
@@ -160,7 +174,7 @@
   };
 
   const realApi = {
-    config: () => request("reservas_config?select=local,activa,aforo_franja,max_personas,cerrados,aviso"),
+    config: () => request("reservas_config?select=local,activa,aforo_franja,max_personas,cerrados,cerrados_semana,aviso"),
     availability: (loc, date) => request("rpc/disponibilidad", { p_local: loc, p_fecha: date }),
     book: (p) => request("rpc/reservar", p),
     cancel: (code, tel) => request("rpc/cancelar_reserva", { p_codigo: code, p_telefono: tel }),
@@ -201,7 +215,7 @@
   const api = DEMO ? demoApi : realApi;
 
   /* ------------------------------------------------------------------ estado */
-  const DEFAULT_CFG = { activa: true, aforo_franja: 30, max_personas: 12, cerrados: [], aviso: "" };
+  const DEFAULT_CFG = { activa: true, aforo_franja: 30, max_personas: 12, cerrados: [], cerrados_semana: [], aviso: "" };
   const config = { loaded: false, byLoc: {} };
   const cfgFor = (loc) => config.byLoc[loc] || DEFAULT_CFG;
   const maxPeople = () => Math.max(1, Number(cfgFor(S.loc).max_personas) || 12);
@@ -308,6 +322,8 @@
     const c = cfgFor(S.loc);
     if (!c.activa) return true;
     if ((c.cerrados || []).includes(iso)) return true;
+    // días de la semana cerrados siempre (0 = domingo … 6 = sábado)
+    if ((c.cerrados_semana || []).includes(new Date(iso + "T12:00:00").getDay())) return true;
     if (iso < today() || iso > maxDate()) return true;
     if (iso === today()) return !staticHours(S.loc).some((h) => !isPast(iso, h));
     return false;
@@ -571,7 +587,7 @@
     return { ok: !firstBad, firstBad };
   };
   const renderTags = () => {
-    tagsEl.innerHTML = TAGS.map((t) => `<button type="button" class="tag" data-tag="${esc(t)}" aria-pressed="${S.tags.has(t)}">${ICON.plus}${esc(t)}</button>`).join("");
+    tagsEl.innerHTML = TAGS.map((t) => `<button type="button" class="tag" data-tag="${esc(t)}" aria-pressed="${S.tags.has(t)}">${TAG_ICON[t] || ICON.plus}<span>${esc(t)}</span>${TAG_CHECK}</button>`).join("");
   };
   const notesText = () => {
     const free = fNotas.value.trim();

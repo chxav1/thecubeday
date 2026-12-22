@@ -1,0 +1,29 @@
+spritekiln: 1
+name: tronco
+kind: prop
+view: side
+directions: [s]
+size: 96
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.25, 0], pitch: 14}
+shadow: null
+brief: {summary: tronco}
+render: {outline: selective, shading: soft}
+ramps:
+  tron: ["#2a1710", "#6a4a32", "#8e6746", "#b38a5e", "#d4ae7e"]
+  coco: ["#24120a", "#4e2b17", "#6f4124", "#925c34", "#b57d4c"]
+  musg: ["#16200e", "#3a5a22", "#5a8230", "#86ac44", "#b8d46c"]
+  verde: ["#0f2a18", "#1e5e2a", "#2f8a36", "#55b545", "#92d95c", "#cdf28a"]
+materials:
+  tron: {ramp: tron}
+  coco: {ramp: coco}
+  musg: {ramp: musg}
+  verde: {ramp: verde}
+channels: {root: [0,0,0], g: 0}
+bones: {b: {parent: root, pos: [0,0.10,0], rot: "[0.12*sin(g), 0.12, 0.05*sin(g)]"}}
+parts:
+  t: {material: tron, space: b, blend: 0.04, prims: [{cone: {a: [-0.72,0,0], b: [0.74,0.02,0], r: [0.22,0.17]}}, {cone: {a: [0.20,0.10,0], b: [0.36,0.46,0.05], r: [0.07,0.045]}}, {cone: {a: [-0.35,0.10,0.05], b: [-0.50,0.36,0.12], r: [0.06,0.035]}}], paint: [{material: coco, stripes: {axis: x, period: 0.26, width: 0.05}}, {material: musg, prims: [{ellipsoid: {c: [-0.1,0.22,0], r: [0.34,0.10,0.3]}}]}]}
+  corte: {material: coco, space: b, prims: [{cylinder: {a: [-0.74,0,0], b: [-0.71,0,0], r: 0.18}}]}
+  hojas: {material: verde, space: b, prims: [{ellipsoid: {c: [0.42,0.52,0.05], r: [0.13,0.07,0.09], rot: [0,0,0.4]}}, {ellipsoid: {c: [0.28,0.54,0.05], r: [0.11,0.06,0.08], rot: [0,0,-0.5]}}]}
+animations:
+  flota: {frames: 4, ms: 200, channels: {g: "p"}}

@@ -1,0 +1,36 @@
+spritekiln: 1
+name: empanadas4
+kind: prop
+view: side
+directions: [s]
+size: 64
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.5, 0], pitch: 10}
+shadow: null
+brief: {summary: empanadas4}
+
+ramps:
+  frit: ["#3a1508", "#a34a10", "#d2741a", "#efa030", "#fcc763", "#ffe6a0"]
+  tost: ["#3a1d10", "#6e3514", "#8f4a1c", "#b5672a", "#cf8238"]
+  blan: ["#2a2430", "#a8a2b4", "#d2cdd9", "#f2eff4", "#ffffff"]
+  azul: ["#0d1636", "#1a3a94", "#2a5ed0", "#4d8cf2", "#93c0ff"]
+materials:
+  frit: {ramp: frit}
+  tost: {ramp: tost}
+  blan: {ramp: blan}
+  azul: {ramp: azul}
+parts:
+  plato: {material: blan, space: root, prims: [{cylinder: {a: [0,0.0,0], b: [0,0.035,0], r: 0.40, round: 0.01}}], paint: [{material: azul, rings: {axis: y, at: [0.37], width: 0.03}}]}
+  e1: {material: frit, space: root, blend: 0.03, prims: [{ellipsoid: {c: [-0.15,0.13,0.04], r: [0.23,0.19,0.085], rot: [0,0,0]}}], cut: [{plane: {n: [-0.0,-1,0], c: [-0.15,0.055,0.04]}}], paint: [{material: tost, spots: {scale: 0.08, density: 0.14, seed: 1}}]}
+  r1: {material: frit, space: root, prims: [{tube: {pts: [[-0.385,0.06,0.04],[-0.39,0.29,0.04],[-0.15,0.39999999999999997,0.04],[0.09,0.29,0.04],[0.08499999999999999,0.06,0.04]], r: 0.034}}], paint: [{material: tost, stripes: {axis: x, period: 0.075, width: 0.022}}]}
+  e2: {material: frit, space: root, blend: 0.03, prims: [{ellipsoid: {c: [0.15,0.13,0.12], r: [0.23,0.19,0.085], rot: [0,0,0]}}], cut: [{plane: {n: [-0.0,-1,0], c: [0.15,0.055,0.12]}}], paint: [{material: tost, spots: {scale: 0.08, density: 0.14, seed: 2}}]}
+  r2: {material: frit, space: root, prims: [{tube: {pts: [[-0.08499999999999999,0.06,0.12],[-0.09,0.29,0.12],[0.15,0.39999999999999997,0.12],[0.39,0.29,0.12],[0.385,0.06,0.12]], r: 0.034}}], paint: [{material: tost, stripes: {axis: x, period: 0.075, width: 0.022}}]}
+  e3: {material: frit, space: root, blend: 0.03, prims: [{ellipsoid: {c: [0.0,0.29000000000000004,0.06], r: [0.23,0.19,0.085], rot: [0,0,0]}}], cut: [{plane: {n: [-0.0,-1,0], c: [0.0,0.21500000000000002,0.06]}}], paint: [{material: tost, spots: {scale: 0.08, density: 0.14, seed: 3}}]}
+  r3: {material: frit, space: root, prims: [{tube: {pts: [[-0.235,0.22000000000000003,0.06],[-0.24,0.45,0.06],[0.0,0.56,0.06],[0.24,0.45,0.06],[0.235,0.22000000000000003,0.06]], r: 0.034}}], paint: [{material: tost, stripes: {axis: x, period: 0.075, width: 0.022}}]}
+  e4: {material: frit, space: root, blend: 0.03, prims: [{ellipsoid: {c: [-0.06,0.44,0.0], r: [0.23,0.19,0.085], rot: [0,0,0]}}], cut: [{plane: {n: [-0.0,-1,0], c: [-0.06,0.365,0.0]}}], paint: [{material: tost, spots: {scale: 0.08, density: 0.14, seed: 4}}]}
+  r4: {material: frit, space: root, prims: [{tube: {pts: [[-0.295,0.37,0.0],[-0.3,0.6,0.0],[-0.06,0.71,0.0],[0.18,0.6,0.0],[0.175,0.37,0.0]], r: 0.034}}], paint: [{material: tost, stripes: {axis: x, period: 0.075, width: 0.022}}]}
+  e5: {material: frit, space: root, blend: 0.03, prims: [{ellipsoid: {c: [0.08,0.54,0.05], r: [0.23,0.19,0.085], rot: [0,0,0]}}], cut: [{plane: {n: [-0.0,-1,0], c: [0.08,0.465,0.05]}}], paint: [{material: tost, spots: {scale: 0.08, density: 0.14, seed: 5}}]}
+  r5: {material: frit, space: root, prims: [{tube: {pts: [[-0.15499999999999997,0.47000000000000003,0.05],[-0.15999999999999998,0.7,0.05],[0.08,0.81,0.05],[0.32,0.7,0.05],[0.315,0.47000000000000003,0.05]], r: 0.034}}], paint: [{material: tost, stripes: {axis: x, period: 0.075, width: 0.022}}]}
+channels: {root: [0,0,0]}
+animations:
+  fijo: {loop: false, keys: [{ms: 200, set: {root: [0,0,0]}}]}

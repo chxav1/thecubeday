@@ -7,4 +7,5 @@ window.CUBE_CONFIG = {
   supabaseUrl: 'https://cjgqdhhkispkevskogbd.supabase.co',
   supabaseKey: 'sb_publishable_wBXEMJha6fS3I_iTu1qCxA_GLtGuSBF',
   adminEmail: 'panel.thecube@gmail.com', // usuario del panel (Supabase → Authentication → Users); en /admin solo se pide la contraseña
+  empEmail: 'equipo.thecube@example.com', // usuario de empleados (/emp): solo reservas y canjear códigos
 };

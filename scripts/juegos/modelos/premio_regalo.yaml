@@ -1,0 +1,28 @@
+spritekiln: 1
+name: premio_regalo
+kind: prop
+view: side
+directions: [s]
+size: 120
+palette: "props"
+camera: {scale: 0.0118, center: [0, 0.38, 0], pitch: 18}
+shadow: null
+brief: {summary: premio_regalo}
+
+ramps:
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+  amar: ["#3a1d08", "#c07a00", "#eea500", "#ffcd1c", "#ffe97a"]
+  azul: ["#0d1636", "#1a3a94", "#2a5ed0", "#4d8cf2", "#93c0ff"]
+materials:
+  rojo: {ramp: rojo}
+  amar: {ramp: amar}
+  azul: {ramp: azul}
+channels: {root: [0,0,0], g: 0}
+bones: {b: {parent: root, pos: [0, 0, 0], rot: "[0, g, 0]"}}
+parts:
+  caja: {material: rojo, space: b, prims: [{box: {c: [0,0.23,0], half: [0.30,0.21,0.30], round: 0.02}}], paint: [{material: amar, prims: [{box: {c: [0,0.2,0], half: [0.06,0.5,0.5]}}, {box: {c: [0,0.2,0], half: [0.5,0.5,0.06]}}]}]}
+  tapa: {material: rojo, space: b, prims: [{box: {c: [0,0.50,0], half: [0.34,0.07,0.34], round: 0.02}}], paint: [{material: amar, prims: [{box: {c: [0,0.5,0], half: [0.06,0.5,0.5]}}, {box: {c: [0,0.5,0], half: [0.5,0.5,0.06]}}]}]}
+  lazo: {material: amar, space: b, blend: 0.02, prims: [{ellipsoid: {c: [-0.13,0.67,0], r: [0.14,0.09,0.07], rot: [0,0,0.4]}}, {ellipsoid: {c: [0.13,0.67,0], r: [0.14,0.09,0.07], rot: [0,0,-0.4]}}, {sphere: {c: [0,0.62,0], r: 0.07}}]}
+
+animations:
+  gira: {frames: 16, ms: 90, channels: {g: "p"}}

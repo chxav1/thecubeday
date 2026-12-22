@@ -1,0 +1,28 @@
+spritekiln: 1
+name: manglar
+kind: prop
+view: side
+directions: [s]
+size: 144
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.85, 0], pitch: 10}
+shadow: null
+brief: {summary: manglar}
+render: {outline: selective, shading: soft}
+ramps:
+  tron: ["#2a1710", "#6a4a32", "#8e6746", "#b38a5e", "#d4ae7e"]
+  coco: ["#24120a", "#4e2b17", "#6f4124", "#925c34", "#b57d4c"]
+  verde: ["#0f2a18", "#1e5e2a", "#2f8a36", "#55b545", "#92d95c", "#cdf28a"]
+  musg: ["#16200e", "#3a5a22", "#5a8230", "#86ac44", "#b8d46c"]
+materials:
+  tron: {ramp: tron}
+  coco: {ramp: coco}
+  verde: {ramp: verde}
+  musg: {ramp: musg}
+channels: {root: [0,0,0], v: 0}
+bones: {c: {parent: root, pos: [0,1.25,0], rot: "[0,0,0.03*sin(v)]"}}
+parts:
+  raices: {material: tron, space: root, prims: [{tube: {pts: [[0,1.0,0],[-0.35,0.6,0.1],[-0.62,-0.1,0.15]], r: [0.06,0.035]}}, {tube: {pts: [[0,0.9,0],[0.32,0.55,0.12],[0.60,-0.1,0.2]], r: [0.06,0.035]}}, {tube: {pts: [[0,0.8,0],[-0.12,0.5,0.25],[-0.22,-0.1,0.36]], r: [0.05,0.03]}}, {tube: {pts: [[0,0.8,0],[0.12,0.4,0.2],[0.20,-0.1,0.3]], r: [0.05,0.03]}}, {tube: {pts: [[0,1.0,0],[-0.6,0.7,-0.1],[-0.95,-0.1,-0.1]], r: [0.05,0.03]}}, {tube: {pts: [[0,1.0,0],[0.6,0.7,-0.1],[0.95,-0.1,-0.1]], r: [0.05,0.03]}}, {cone: {a: [0,0.7,0], b: [0,1.5,0], r: [0.10,0.07]}}]}
+  copa: {material: verde, space: c, prims: [{sphere: {c: [0,0.35,0], r: 0.48}}, {sphere: {c: [-0.55,0.15,0.05], r: 0.36}}, {sphere: {c: [0.56,0.18,0.05], r: 0.38}}, {sphere: {c: [-0.25,0.05,0.35], r: 0.30}}, {sphere: {c: [0.25,0.08,0.36], r: 0.32}}, {sphere: {c: [-0.90,0.02,0], r: 0.24}}, {sphere: {c: [0.92,0.04,0], r: 0.24}}], paint: [{material: musg, prims: [{sphere: {c: [0.30,0.30,0.55], r: 0.20}}, {sphere: {c: [-0.55,0.38,0.35], r: 0.18}}, {sphere: {c: [0,0.72,0.35], r: 0.2}}]}]}
+animations:
+  viento: {frames: 4, ms: 260, channels: {v: "p"}}

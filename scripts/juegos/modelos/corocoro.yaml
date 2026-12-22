@@ -1,0 +1,32 @@
+spritekiln: 1
+name: corocoro
+kind: prop
+view: side
+directions: [w]
+size: 96
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.62, 0], pitch: 6}
+shadow: null
+brief: {summary: corocoro}
+render: {outline: selective, shading: soft}
+ramps:
+  rojo: ["#2e0a10", "#8f1220", "#c71f2a", "#f03a34", "#ff7a5a"]
+  llan: ["#100d14", "#211d28", "#363040", "#58506a"]
+  ink: ["#1c0f0c", "#1c0f0c"]
+  flor: ["#3a0a22", "#b01c5a", "#e63a7e", "#ff74a4", "#ffb4cc"]
+materials:
+  rojo: {ramp: rojo}
+  llan: {ramp: llan}
+  ink: {ramp: ink, emissive: true, band: 0, outline: false}
+  flor: {ramp: flor}
+channels: {root: [0,0,0], up: 0, n: 0}
+bones: {b: {parent: root, pos: [0,0.62,0]}, sh_L: {parent: b, pos: [0.06,0.05,0], rot: "[0,0,up]"}}
+parts:
+  cuerpo: {material: rojo, space: b, blend: 0.05, prims: [{ellipsoid: {c: [0,0,0], r: [0.09,0.10,0.22]}}, {tube: {pts: [[0,0.04,0.16],[0,0.12,0.34],[0,0.06,0.44]], r: [0.05,0.04]}}]}
+  cab: {material: rojo, space: b, prims: [{sphere: {c: [0,0.075,0.47], r: 0.06}}]}
+  pico: {material: llan, space: b, prims: [{tube: {pts: [[0,0.07,0.50],[0,0.05,0.66],[0,-0.10,0.74]], r: [0.026,0.012]}}]}
+  ojo_L: {material: ink, space: b, min_cover: 2, prims: [{sphere: {c: [0.055,0.09,0.485], r: 0.016}}]}
+  pata: {material: flor, space: b, min_cover: 2, prims: [{cone: {a: [0,-0.02,-0.18], b: [0,-0.06,-0.50], r: 0.016}}]}
+  ala_L: {material: rojo, space: sh_L, prims: [{extrude: {c: [0.22,0,-0.02], rot: [1.5708,0,0], profile: {polygon: [[-0.24,0.12],[0.12,0.13],[0.34,0.0],[0.14,-0.12],[-0.24,-0.14]], round: 0.02}, depth: 0.03}}], paint: [{material: llan, prims: [{box: {c: [0.5,0,0], half: [0.09,1,1]}}]}]}
+animations:
+  vuela: {frames: 8, ms: 70, channels: {up: "0.1 + 0.8*sin(p)"}}

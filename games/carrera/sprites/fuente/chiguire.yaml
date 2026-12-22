@@ -1,0 +1,215 @@
+spritekiln: 1
+# yaml-language-server: $schema=https://raw.githubusercontent.com/LucasJRamos/spritekiln/main/spritekiln/data/spec.schema.json
+name: chiguire
+kind: character
+view: side                      # profile camera (pitch 0), directions e and w, no ground shadow
+mirror: true
+size: 64
+palette: "props"
+camera: {"scale": 0.04167, "center": [0.16, 1.17, 0], "pitch": 0}
+
+# Chigüi, the capybara mascot of "Carrera de arepas" (The Cube Day). A quadruped modelled from scratch:
+# a long barrel body, a big blunt boxy head, four short legs with a knee, a tricolour headband
+# (yellow / blue / red, the Venezuelan flag) with two ribbons flying back. Front = +z (screen right in e).
+brief:
+  summary: cheerful chubby capybara runner with a Venezuelan tricolour headband and flying ribbons
+  head: big blunt rectangular capybara head, flat top, square snout with a dark nose, small round ear at the back, one dark eye high on the face; a sweatband around the crown in three stripes; no mouth
+  must_keep: [tricolour headband, ribbons flying behind, blunt capybara snout, small ear]
+  simplify: [no tail, no toes, no whiskers]
+
+ramps:
+  fur:   ["#2a1a14", "#5e3b22", "#7a4b2a", "#a8703f", "#c9925a"]
+  belly: ["#2a1a14", "#a8703f", "#c9925a", "#e3b27a"]
+  snout: ["#2a1a14", "#3a2418", "#4e3020", "#6b4430", "#80553c"]
+  ink:   ["#140c08", "#140c08"]
+  ear:   ["#2a1a14", "#6e4029", "#9a5f3f", "#d98c7c", "#f2a596"]
+  ylw:   ["#2a1a14", "#a87a00", "#d39a00", "#ffcf00", "#ffe36a"]
+  blu:   ["#2a1a14", "#142c70", "#1b3a8c", "#2b5bd1", "#5584f0"]
+  rd:    ["#2a1a14", "#6e0a10", "#a8121a", "#e21b1b", "#ff5a4a"]
+
+materials:
+  fur:   {ramp: fur}
+  belly: {ramp: belly}
+  snout: {ramp: snout}
+  ear:   {ramp: ear}
+  ink:   {ramp: ink, emissive: true, band: 0, outline: false}
+  ylw:   {ramp: ylw}
+  blu:   {ramp: blu}
+  rd:    {ramp: rd}
+
+channels:
+  root: [0, 0, 0]
+  bob: 0            # body height offset
+  pitch: 0          # body pitch (+ = nose down)
+  squash: 1         # body height scale (duck < 1)
+  head_drop: 0      # head lowered and pushed forward (duck)
+  head_pitch: 0
+  legF_L: 0         # leg swing at the shoulder/hip (+ = foot forward)
+  legB_L: 0
+  kneeF_L: 0        # knee bend (+ = foot back under the body)
+  kneeB_L: 0
+  flap: 0           # ribbons: + lifts them
+  dizzy: 0          # 1: X eyes (hit)
+
+bones:
+  rig:      {parent: root, scale: 0.8}          # the mascot is a bit smaller than a human of the style
+  torso:    {parent: rig, pos: "[0, 0.64 + bob, 0]", rot: "[pitch, 0, 0]"}
+  body:     {parent: torso, scale: "[1, squash, 1]"}
+  headbase: {parent: torso, pos: "[0, 0.18 - head_drop*0.33, 0.50 + head_drop*0.22]"}
+  head:     {parent: headbase, rot: "[head_pitch, 0, 0]", scale: 1.15}
+  knot:     {parent: head, pos: [0, 0.30, -0.20]}
+  hipF_L:   {parent: torso, pos: "[0.17, -0.12 - (1 - squash)*0.25, 0.36]", rot: "[-legF_L, 0, 0]"}
+  kneeFb_L: {parent: hipF_L, pos: [0, -0.21, 0], rot: "[kneeF_L, 0, 0]"}
+  hipB_L:   {parent: torso, pos: "[0.17, -0.10 - (1 - squash)*0.25, -0.36]", rot: "[-legB_L, 0, 0]"}
+  kneeBb_L: {parent: hipB_L, pos: [0, -0.21, 0], rot: "[-kneeB_L, 0, 0]"}
+
+parts:
+  body:
+    material: fur
+    space: body
+    blend: 0.10
+    prims:
+      - ellipsoid: {c: [0, 0, -0.02], r: [0.30, 0.30, 0.60]}
+      - ellipsoid: {c: [0, 0.06, 0.30], r: [0.26, 0.26, 0.34]}      # chest rising to the neck
+    paint:
+      - material: belly
+        prims:
+          - ellipsoid: {c: [0, -0.30, 0.0], r: [0.40, 0.14, 0.50]}
+  head:
+    material: fur
+    space: head
+    blend: 0.07
+    prims:
+      - box: {c: [0, 0.12, 0.10], half: [0.20, 0.20, 0.24], round: 0.12}   # cranium
+      - box: {c: [0, 0.04, 0.32], half: [0.17, 0.16, 0.14], round: 0.08}   # long square snout
+  nose:
+    material: snout
+    space: head
+    prims:
+      - box: {c: [0, 0.08, 0.455], half: [0.10, 0.055, 0.03], round: 0.02}
+  ear_L:
+    material: ear
+    space: head
+    prims:
+      - ellipsoid: {c: [0.12, 0.34, -0.06], r: [0.05, 0.07, 0.06]}
+  eye_L:
+    material: ink
+    space: head
+    when: "dizzy < 0.5"
+    prims:
+      - ellipsoid: {c: [0.20, 0.09, 0.16], r: [0.03, 0.045, 0.03]}
+  xeye_L:
+    material: ink
+    space: head
+    when: "dizzy >= 0.5"
+    prims:
+      - box: {c: [0.20, 0.09, 0.16], half: [0.02, 0.07, 0.016], rot: [0.785, 0, 0]}
+      - box: {c: [0.20, 0.09, 0.16], half: [0.02, 0.07, 0.016], rot: [-0.785, 0, 0]}
+  band:
+    material: blu
+    space: head
+    prims:
+      - box: {c: [0, 0.20, 0.10], half: [0.215, 0.10, 0.255], round: 0.10}
+    cut:
+      - plane: {n: [0, 1, 0], c: [0, 0.27, 0]}
+      - plane: {n: [0, -1, 0], c: [0, 0.14, 0]}
+    paint:
+      - material: ylw
+        prims:
+          - box: {c: [0, 0.255, 0.10], half: [0.5, 0.022, 0.6]}
+      - material: rd
+        prims:
+          - box: {c: [0, 0.155, 0.10], half: [0.5, 0.022, 0.6]}
+  ribbon_y:
+    material: ylw
+    space: head
+    min_cover: 2
+    prims:
+      - tube: {pts: ["[0, 0.25, -0.14]", "[0, 0.36 + flap*0.04, -0.30]", "[0, 0.20 + flap*0.08, -0.46]", "[0, 0.30 + flap*0.18, -0.66]"], r: [0.027, 0.024]}
+  ribbon_r:
+    material: rd
+    space: head
+    min_cover: 2
+    prims:
+      - tube: {pts: ["[0, 0.17, -0.14]", "[0, 0.10 + flap*0.04, -0.32]", "[0, 0.18 + flap*0.08, -0.48]", "[0, 0.04 + flap*0.16, -0.62]"], r: [0.027, 0.024]}
+  legF_L:
+    material: fur
+    space: hipF_L
+    blend: 0.03
+    prims:
+      - cone: {a: [0, 0.06, 0], b: [0, -0.21, 0], r: [0.085, 0.065]}
+  shinF_L:
+    material: snout
+    space: kneeFb_L
+    blend: 0.03
+    prims:
+      - cone: {a: [0, 0, 0], b: [0, -0.17, 0.01], r: [0.06, 0.055]}
+      - ellipsoid: {c: [0, -0.18, 0.03], r: [0.06, 0.035, 0.075]}
+  legB_L:
+    material: fur
+    space: hipB_L
+    blend: 0.03
+    prims:
+      - cone: {a: [0, 0.06, 0], b: [0, -0.21, 0], r: [0.10, 0.07]}
+  shinB_L:
+    material: snout
+    space: kneeBb_L
+    blend: 0.03
+    prims:
+      - cone: {a: [0, 0, 0], b: [0, -0.17, 0.01], r: [0.06, 0.055]}
+      - ellipsoid: {c: [0, -0.18, 0.03], r: [0.06, 0.035, 0.075]}
+
+snap: [root, torso]
+
+animations:
+  idle:
+    frames: 4
+    ms: 160
+    channels:
+      bob: "0.02*sin(p)"
+      flap: "0.2*sin(p)"
+  run:              # in-place gallop: front pair and back pair half a cycle apart
+    frames: 6
+    ms: 75
+    events: {0: step_l, 3: step_r}
+    channels:
+      bob: "0.045*sin(2*p)"
+      pitch: "0.07*sin(p)"
+      head_pitch: "-0.06*sin(p)"
+      legF_L: "0.65*sin(p)"
+      legF_R: "0.65*sin(p + 0.6)"
+      legB_L: "0.65*sin(p + 3.14159)"
+      legB_R: "0.65*sin(p + 3.74)"
+      kneeF_L: "0.6*pos(-cos(p))"
+      kneeF_R: "0.6*pos(-cos(p + 0.6))"
+      kneeB_L: "0.6*pos(cos(p))"
+      kneeB_R: "0.6*pos(cos(p + 0.6))"
+      flap: "0.5 + 0.5*sin(2*p)"
+  jump:             # key 0: rising (stretched), key 1: falling (legs reaching down)
+    loop: false
+    keys:
+      - {ms: 100, set: {pitch: -0.18, head_pitch: -0.1, legF_L: 0.9, legF_R: 0.75, legB_L: -0.9, legB_R: -0.75, kneeF_L: 0.2, kneeF_R: 0.2, flap: -0.6}}
+      - {ms: 100, set: {pitch: 0.12, head_pitch: 0.05, legF_L: 0.35, legF_R: 0.2, legB_L: -0.15, legB_R: -0.3, kneeF_L: 0.1, kneeB_L: 0.1, flap: 1.0}}
+  duck:             # belly-down dash: body flat, head low and forward, legs stretched fore and aft
+    frames: 4
+    ms: 70
+    channels:
+      squash: 0.56
+      bob: "-0.11 + 0.015*sin(2*p)"
+      pitch: 0.02
+      head_drop: 1
+      head_pitch: -0.05
+      legF_L: "1.0 + 0.1*sin(p)"
+      legF_R: "1.0 - 0.1*sin(p)"
+      legB_L: "-1.0 + 0.1*sin(p)"
+      legB_R: "-1.0 - 0.1*sin(p)"
+      kneeF_L: "0.25 + 0.15*sin(p)"
+      kneeF_R: "0.25 - 0.15*sin(p)"
+      kneeB_L: "0.25 - 0.15*sin(p)"
+      kneeB_R: "0.25 + 0.15*sin(p)"
+      flap: "0.6 + 0.3*sin(2*p)"
+  hit:              # knocked back: head thrown up, legs splayed, X eyes
+    loop: false
+    keys:
+      - {ms: 90, set: {pitch: -0.35, head_pitch: -0.3, legF_L: 1.0, legF_R: 0.8, legB_L: 0.6, legB_R: 0.4, dizzy: 1, flap: 1.2}}
+      - {ms: 400, set: {pitch: 0.05, bob: -0.12, squash: 0.9, head_pitch: 0.15, legF_L: 1.2, legF_R: 1.1, legB_L: -1.1, legB_R: -1.0, kneeF_L: 0, kneeB_L: 0, dizzy: 1, flap: -1.0}}

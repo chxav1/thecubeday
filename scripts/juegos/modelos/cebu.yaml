@@ -1,0 +1,35 @@
+spritekiln: 1
+name: cebu
+kind: prop
+view: side
+directions: [e]
+size: 96
+palette: "props"
+camera: {scale: 0.0208, center: [0, 0.8, 0], pitch: 4}
+shadow: null
+brief: {summary: cebu}
+render: {outline: selective, shading: soft}
+ramps:
+  cebu: ["#2a201c", "#9c8f84", "#c4b8ab", "#e6ddd1", "#faf6ee"]
+  ink: ["#1c0f0c", "#1c0f0c"]
+  gris: ["#1c1a24", "#4e4a5a", "#74707f", "#a09cab", "#ccc9d4"]
+  flor: ["#3a0a22", "#b01c5a", "#e63a7e", "#ff74a4", "#ffb4cc"]
+materials:
+  cebu: {ramp: cebu}
+  ink: {ramp: ink, emissive: true, band: 0, outline: false}
+  gris: {ramp: gris}
+  flor: {ramp: flor}
+channels: {root: [0,0,0], h: 0, t: 0}
+bones: {cab: {parent: root, pos: [0,0.80,0.46], rot: "[h,0,0]"}}
+parts:
+  cuerpo: {material: cebu, space: root, blend: 0.10, prims: [{ellipsoid: {c: [0,0.66,0], r: [0.22,0.25,0.52]}}, {ellipsoid: {c: [0,0.94,0.24], r: [0.10,0.14,0.15]}}, {cone: {a: [0,0.76,0.35], b: [0,0.84,0.52], r: [0.17,0.12]}}]}
+  papada: {material: cebu, space: root, prims: [{ellipsoid: {c: [0,0.56,0.44], r: [0.04,0.16,0.14]}}]}
+  cabeza: {material: cebu, space: cab, blend: 0.05, prims: [{ellipsoid: {c: [0,0.06,0.10], r: [0.11,0.12,0.13]}}, {cone: {a: [0,0.02,0.14], b: [0,-0.12,0.30], r: [0.09,0.07]}}]}
+  hocico: {material: gris, space: cab, prims: [{ellipsoid: {c: [0,-0.14,0.33], r: [0.07,0.055,0.05]}}]}
+  ojo_L: {material: ink, space: cab, min_cover: 2, prims: [{sphere: {c: [0.105,0.05,0.15], r: 0.022}}]}
+  oreja_L: {material: cebu, space: cab, prims: [{ellipsoid: {c: [0.15,0.05,0.02], r: [0.08,0.045,0.07], rot: [0.5,0,-0.4]}}]}
+  cuerno_L: {material: gris, space: cab, prims: [{tube: {pts: [[0.06,0.14,0.05],[0.16,0.22,0.03],[0.13,0.36,0.0]], r: [0.032,0.012]}}]}
+  pata_L: {material: cebu, space: root, prims: [{cone: {a: [0.12,0.52,0.30], b: [0.12,0.03,0.30], r: [0.07,0.045]}}, {cone: {a: [0.12,0.52,-0.34], b: [0.12,0.03,-0.36], r: [0.09,0.045]}}]}
+  cola: {material: cebu, space: root, prims: [{tube: {pts: [[0,0.80,-0.50],[0,0.74,-0.62],["0.08*sin(t)",0.36,-0.60]], r: [0.03,0.02]}}]}
+animations:
+  pasta: {frames: 8, ms: 180, channels: {h: "0.35 + 0.35*sin(p)", t: "2*p"}}

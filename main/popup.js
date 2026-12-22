@@ -22,20 +22,20 @@
 
   const css = document.createElement('style');
   css.textContent = `
-  .cp{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:20px;background:rgba(6,24,14,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .35s ease}
+  .cp{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:20px;background:rgba(42,26,20,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .35s ease}
   .cp.open{opacity:1}
-  .cp-card{position:relative;width:min(420px,100%);max-height:calc(100dvh - 40px);overflow:auto;border-radius:28px;background:#06180e;color:#fbeee0;box-shadow:0 40px 80px -20px rgba(0,0,0,.6);transform:translateY(30px) scale(.94);transition:transform .55s cubic-bezier(.2,1.3,.3,1)}
+  .cp-card{position:relative;width:min(420px,100%);max-height:calc(100dvh - 40px);overflow:auto;border-radius:28px;background:#2a1a14;color:#fbeee0;box-shadow:0 40px 80px -20px rgba(0,0,0,.6);transform:translateY(30px) scale(.94);transition:transform .55s cubic-bezier(.2,1.3,.3,1)}
   .cp.open .cp-card{transform:none}
-  .cp-img{aspect-ratio:16/11;overflow:hidden;background:#0d2416}
+  .cp-img{aspect-ratio:16/11;overflow:hidden;background:#3a251c}
   .cp-img img{width:100%;height:100%;object-fit:cover}
   .cp-txt{padding:22px 24px 24px;display:flex;flex-direction:column;gap:12px}
-  .cp-tag{align-self:flex-start;padding:5px 11px;border-radius:999px;background:#ffcf00;color:#06180e;font:800 11px/1.2 'Unbounded',sans-serif;letter-spacing:.02em}
+  .cp-tag{align-self:flex-start;padding:5px 11px;border-radius:999px;background:#ffcf00;color:#2a1a14;font:800 11px/1.2 'Unbounded',sans-serif;letter-spacing:.02em}
   .cp-txt h2{font:900 clamp(22px,6vw,28px)/1.05 'Unbounded',sans-serif;letter-spacing:-.03em}
   .cp-txt p{font:500 16px/1.5 'Hanken Grotesk',system-ui,sans-serif;color:#f1dcc8}
   .cp-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
   .cp-btn{flex:1 1 auto;text-align:center;padding:14px 18px;border-radius:999px;background:#e21b1b;color:#fff;font:800 15px/1.2 'Hanken Grotesk',system-ui,sans-serif;text-decoration:none}
   .cp-alt{background:transparent;color:#fbeee0;box-shadow:inset 0 0 0 2px rgba(251,238,224,.4)}
-  .cp-x{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(6,24,14,.75);color:#fbeee0;cursor:pointer;display:grid;place-items:center}
+  .cp-x{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(42,26,20,.75);color:#fbeee0;cursor:pointer;display:grid;place-items:center}
   .cp-x::before,.cp-x::after{content:"";position:absolute;width:16px;height:2.5px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
   .cp-x::after{transform:rotate(-45deg)}
   @media (prefers-reduced-motion:reduce){.cp,.cp-card{transition:none}}`;
