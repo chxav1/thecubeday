@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Finalizar pedido · The Cube del Alma</title>
+  <meta name="description" content="Completa tus datos y confirma tu pedido en The Cube del Alma.">
+  <meta name="theme-color" content="#191a1c">
+  <link rel="icon" href="/img/logo-alma-emblema.webp" type="image/webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/checkout.css?v=3">
+  <script>try{if(sessionStorage.getItem("cube_flag_in")==="1"){sessionStorage.removeItem("cube_flag_in");document.documentElement.classList.add("flag-enter")}}catch(e){}</script>
+</head>
+<body>
+  <!-- Fondos temáticos por restaurante (igual que /domicilio) -->
+  <div class="bg-themes" aria-hidden="true">
+    <i class="bg-day"></i>
+    <i class="bg-fusion"></i>
+    <i class="bg-font"></i>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Cortina de la bandera venezolana -->
+  <div class="fx" id="fx" aria-hidden="true">
+    <i class="fx-y"></i><i class="fx-b"></i><i class="fx-r"></i>
+    <div class="fx-stars" id="fxStars"></div>
+  </div>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      if (!root.classList.contains("flag-enter")) return;
+      var fx = document.getElementById("fx"), stars = document.getElementById("fxStars");
+      if (!fx || !stars) return;
+      var r = Math.min(innerWidth * 0.3, innerHeight * 0.14), html = "";
+      for (var i = 0; i < 8; i++) {
+        var a = (20 * i - 70) * Math.PI / 180;
+        html += '<b style="--sx:' + (Math.sin(a) * r).toFixed(1) + 'px;--sy:' + (-Math.cos(a) * r + 0.55 * r).toFixed(1) + 'px">★</b>';
+      }
+      stars.innerHTML = html;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        root.classList.remove("flag-enter");
+        fx.style.display = "none";
+        return;
+      }
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          fx.classList.add("fx--out");
+          root.classList.remove("flag-enter");
+          clearTimeout(window.__cubeFlagTimer);
+          window.__cubeFlagTimer = setTimeout(function () {
+            fx.classList.remove("fx--out");
+            if (document.body.dataset.flagNav !== "1") stars.innerHTML = "";
+          }, 950);
+        });
+      });
+    })();
+  </script>
+
+  <!-- Cabecera -->
+  <header class="ck-top">
+    <a class="ck-back" href="/domicilio/pedir.html" data-flag-link="/domicilio/pedir.html" aria-label="Volver a la carta">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Volver a la carta</span>
+    </a>
+    <a class="ck-logo" href="/" aria-label="The Cube del Alma">
+      <img src="/img/logo-alma-emblema.webp" alt="">
+    </a>
+  </header>
+
+  <main class="ck-page">
+    <div class="ck-head" data-anim>
+      <p class="ck-kicker"><span class="kicker-dot" aria-hidden="true"></span>Último paso</p>
+      <h1 class="ck-title">Finaliza tu<br>pedido</h1>
+    </div>
+
+    <!-- Rectángulo con información de entrega/recogida + botón editar -->
+    <section class="ck-info" id="ckInfo" aria-label="Datos de entrega o recogida" data-anim>
+      <div class="ck-info__ico" id="ckInfoIco" aria-hidden="true"></div>
+      <div class="ck-info__body">
+        <div class="ck-info__tag" id="ckInfoTag">Entrega a domicilio</div>
+        <div class="ck-info__place" id="ckInfoPlace">—</div>
+        <div class="ck-info__meta">
+          <span class="ck-meta-item" id="ckInfoTime">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="ckInfoTimeTxt">—</span>
+          </span>
+          <span class="ck-meta-item" id="ckInfoStore">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            <span id="ckInfoStoreTxt">—</span>
+          </span>
+        </div>
+      </div>
+      <a class="ck-info__edit" href="/domicilio/index.html" data-flag-link="/domicilio/index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m13.5 6.5 4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        <span>Editar</span>
+      </a>
+    </section>
+
+    <!-- Estado carrito vacío -->
+    <section class="ck-empty" id="ckEmpty" hidden data-anim>
+      <h2>Tu pedido está vacío</h2>
+      <p>Añade algo rico de la carta antes de completar tus datos.</p>
+      <a class="ck-empty__btn" href="/domicilio/pedir.html" data-flag-link="/domicilio/pedir.html">Ir a la carta</a>
+    </section>
+
+    <!-- Cuerpo en 2 columnas: formulario + resumen -->
+    <div class="ck-grid" id="ckGrid">
+      <form class="ck-card" id="ckForm" novalidate data-anim>
+        <div class="ck-card__head">
+          <h2>Tus datos</h2>
+          <p>Para avisarte cuando tu pedido esté listo o en camino.</p>
+        </div>
+
+        <div class="ck-field">
+          <label for="ckName">Nombre</label>
+          <div class="ck-input-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input id="ckName" name="name" type="text" autocomplete="name" placeholder="Ej. Sofía García" required>
+          </div>
+          <small class="ck-err" data-err="name" hidden></small>
+        </div>
+
+        <div class="ck-field">
+          <label for="ckEmail">Correo electrónico</label>
+          <div class="ck-input-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <input id="ckEmail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="nombre@correo.com" required>
+          </div>
+          <small class="ck-err" data-err="email" hidden></small>
+        </div>
+
+        <div class="ck-field">
+          <label for="ckPhone">Móvil</label>
+          <div class="ck-input-wrap ck-phone-wrap">
+            <span class="ck-prefix" aria-hidden="true">
+              <span class="ck-flag-es"><i></i><i></i><i></i></span>
+              <b>+34</b>
+            </span>
+            <input id="ckPhone" name="phone" type="tel" autocomplete="tel-national" inputmode="numeric" maxlength="11" placeholder="600 000 000" required>
+          </div>
+          <small class="ck-err" data-err="phone" hidden></small>
+        </div>
+
+        <div class="ck-checks">
+          <label class="ck-check" for="ckPrivacy">
+            <input type="checkbox" id="ckPrivacy" name="privacy" required>
+            <span class="ck-check__box" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="m5 12.5 4.8 4.8L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="ck-check__txt">He leído la <button type="button" class="ck-link" data-legal="privacy">política de privacidad</button></span>
+          </label>
+          <small class="ck-err" data-err="privacy" hidden></small>
+
+          <label class="ck-check" for="ckTerms">
+            <input type="checkbox" id="ckTerms" name="terms" required>
+            <span class="ck-check__box" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="m5 12.5 4.8 4.8L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="ck-check__txt">Acepto los <button type="button" class="ck-link" data-legal="terms">términos y condiciones</button></span>
+          </label>
+          <small class="ck-err" data-err="terms" hidden></small>
+        </div>
+
+        <p class="ck-legal">
+          <span><b>Responsable tratamiento:</b> Quijam 2022 S.L.</span>
+          <span><b>Finalidad:</b> Atender la solicitud de tramitación y alta para el registro del usuario en la app para poder prestarle el servicio contratado y realizar los pedidos deseados.</span>
+          <span><b>Legitimación:</b> Consentimiento del interesado.</span>
+          <span><b>Cesiones y Transferencias:</b> No se prevén cesiones, excepto por obligación legal o requerimiento judicial.</span>
+          <span><b>Derechos:</b> Acceso, rectificación, supresión, oposición, limitación, portabilidad, revocación del consentimiento. Si considera que el tratamiento de sus datos no se ajusta a la normativa, puede acudir a la Autoridad de Control (<a class="ck-link" href="https://www.aepd.es" target="_blank" rel="noopener">www.aepd.es</a>).</span>
+          <span><b>Información adicional:</b> Para más información, mira nuestra <button type="button" class="ck-link" data-legal="privacy">Política de privacidad</button>.</span>
+        </p>
+
+        <button type="submit" class="ck-pay" id="ckPay">
+          <span class="ck-pay__shine" aria-hidden="true"></span>
+          <span class="ck-pay__spinner" aria-hidden="true"></span>
+          <span class="ck-pay__label" id="ckPayLabel">Pagar 0,00 €</span>
+          <svg class="ck-pay__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+
+        <p class="ck-secure">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Pago simulado de demostración — no se realiza ningún cobro real.</span>
+        </p>
+      </form>
+
+      <!-- Resumen del pedido -->
+      <aside class="ck-summary" aria-label="Resumen del pedido" data-anim>
+        <div class="ck-summary__head">
+          <h2>Tu pedido</h2>
+          <a href="/domicilio/pedir.html" data-flag-link="/domicilio/pedir.html">Modificar</a>
+        </div>
+        <ul class="ck-items" id="ckItems"></ul>
+        <div class="ck-totals">
+          <div><span>Subtotal</span><span id="ckSubtotal">0,00 €</span></div>
+          <div><span id="ckFeeLabel">Envío</span><span id="ckFee">0,00 €</span></div>
+          <div class="ck-totals__grand"><span>Total</span><b id="ckTotal">0,00 €</b></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Modal legal (privacidad / términos) -->
+  <div class="ck-modal" id="legalModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+    <div class="ck-modal__bg" data-close-modal></div>
+    <div class="ck-modal__card">
+      <button type="button" class="ck-modal__x" data-close-modal aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </button>
+      <p class="ck-modal__kicker">Información legal</p>
+      <h3 id="legalTitle"></h3>
+      <p class="ck-modal__body" id="legalBody"></p>
+      <button type="button" class="ck-modal__ok" data-close-modal>Entendido</button>
+    </div>
+  </div>
+
+  <!-- Modal confirmación de pedido (simulado) -->
+  <div class="ck-modal ck-done" id="doneModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="doneTitle">
+    <div class="ck-modal__bg"></div>
+    <div class="ck-modal__card ck-done__card">
+      <div class="ck-done__ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="m5 12.5 4.8 4.8L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <p class="ck-done__code" id="doneCode">Pedido #TC-0000</p>
+      <h3 id="doneTitle">¡Pedido recibido!</h3>
+      <p class="ck-done__msg" id="doneMsg"></p>
+      <div class="ck-done__note">Pago simulado (demo): no se ha efectuado ningún cargo.</div>
+      <div class="ck-done__btns">
+        <a class="ck-done__primary" href="/" data-flag-link="/">Volver al inicio</a>
+        <a class="ck-done__ghost" href="/domicilio/pedir.html" data-flag-link="/domicilio/pedir.html">Hacer otro pedido</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="ck-confetti" id="ckConfetti" aria-hidden="true"></div>
+  <div class="ck-toast" id="ckToast" role="status" aria-live="polite"></div>
+
+  <script src="/domicilio-data.js?v=1"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="/checkout.js?v=1"></script>
+</body>
+</html>

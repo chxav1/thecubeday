@@ -37,6 +37,18 @@
   ],
   "rewrites": [
     {
+      "source": "/domicilio/index.html",
+      "destination": "/domicilio"
+    },
+    {
+      "source": "/domicilio/pedir.html",
+      "destination": "/pedir"
+    },
+    {
+      "source": "/domicilio/checkout.html",
+      "destination": "/checkout"
+    },
+    {
       "source": "/blog/:slug",
       "destination": "/blog"
     }

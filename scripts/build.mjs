@@ -6,6 +6,8 @@
 //   main/blog/     el blog (/blog)
 //   admin/         el panel de Quim (/admin), con Supabase
 //   cartas/        la carta (carta.html, carta.js, carta.css, carta-i18n.js) y sus datos (menu.js)
+//   reservas/      reservas por pasos (/reservas)
+//   domicilio/     pedidos a domicilio (/domicilio)
 //   assets/        fotos (img/), vídeos (vid/) y QR imprimibles (qr/) compartidos
 //
 // Si dos carpetas traen un archivo con el mismo nombre, el montaje falla en vez de pisarlo.
@@ -25,6 +27,7 @@ const sources = [
   ['admin', []],                // panel de Quim (/admin)
   ['cartas', ['qr-mesa']],      // qr-mesa es otro proyecto de Vercel (la carta del QR)
   ['reservas', ['index.html']], // reservas.css y reservas.js (/reservas)
+  ['domicilio', ['index.html']], // domicilio.css y domicilio.js (/domicilio)
 ];
 const seen = new Map();
 for (const [dir, skip] of sources) {
@@ -42,11 +45,15 @@ if (existsSync(join(root, 'reservas', 'index.html'))) {
   cpSync(join(root, 'reservas', 'index.html'), join(out, 'reservas.html'));
   seen.set('reservas.html', 'reservas');
 }
+if (existsSync(join(root, 'domicilio', 'index.html'))) {
+  cpSync(join(root, 'domicilio', 'index.html'), join(out, 'domicilio.html'));
+  seen.set('domicilio.html', 'domicilio');
+}
 for (const dir of ['img', 'vid', 'qr']) {
   const from = join(root, 'assets', dir);
   if (existsSync(from)) cpSync(from, join(out, dir), { recursive: true });
 }
-for (const must of ['index.html', 'boot.js', 'app.js', 'ruleta.js', 'carta.html', 'menu.js', 'reservas.html']) {
+for (const must of ['index.html', 'boot.js', 'app.js', 'ruleta.js', 'carta.html', 'menu.js', 'reservas.html', 'domicilio.html']) {
   if (!existsSync(join(out, must))) throw new Error(`build: falta ${must}`);
 }
 console.log(`build: dist/ listo (${seen.size} archivos + assets) en ${relative(process.cwd(), out) || '.'}`);

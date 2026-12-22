@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Elige tu comida · The Cube del Alma</title>
+  <meta name="description" content="Elige arepas, tequeños, bravas, cócteles y postres venezolanos para tu pedido a domicilio o recogida en The Cube del Alma.">
+  <meta name="theme-color" content="#06180e">
+  <link rel="icon" href="/img/logo-alma-emblema.webp" type="image/webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/carta.css?v=65">
+  <link rel="stylesheet" href="/pedir.css?v=7">
+  <script>try{if(sessionStorage.getItem("cube_flag_in")==="1"){sessionStorage.removeItem("cube_flag_in");document.documentElement.classList.add("flag-enter")}}catch(e){}</script>
+</head>
+<body>
+  <!-- Fondo de selva (foto de Unsplash, provisional) -->
+  <div class="bg" aria-hidden="true"><img src="/img/carta/fondo-selva.webp" alt=""></div>
+  <div class="fx" id="fx" aria-hidden="true">
+    <i class="fx-y"></i><i class="fx-b"></i><i class="fx-r"></i>
+    <div class="fx-stars" id="fxStars"></div>
+  </div>
+  <script>
+    // Revela la cortina de la bandera al llegar (igual que / y /reservas, sin esperar scripts externos)
+    (function () {
+      var root = document.documentElement;
+      if (!root.classList.contains("flag-enter")) return;
+      var fx = document.getElementById("fx"), stars = document.getElementById("fxStars");
+      if (!fx || !stars) return;
+      var r = Math.min(innerWidth * 0.3, innerHeight * 0.14), html = "";
+      for (var i = 0; i < 8; i++) {
+        var a = (20 * i - 70) * Math.PI / 180;
+        html += '<b style="--sx:' + (Math.sin(a) * r).toFixed(1) + 'px;--sy:' + (-Math.cos(a) * r + 0.55 * r).toFixed(1) + 'px">★</b>';
+      }
+      stars.innerHTML = html;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        root.classList.remove("flag-enter");
+        fx.style.display = "none";
+        return;
+      }
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          fx.classList.add("fx--out");
+          root.classList.remove("flag-enter");
+          clearTimeout(window.__cubeFlagTimer);
+          window.__cubeFlagTimer = setTimeout(function () {
+            fx.classList.remove("fx--out");
+            if (document.body.dataset.flagNav !== "1") stars.innerHTML = "";
+          }, 950);
+        });
+      });
+    })();
+  </script>
+
+  <header class="top" id="top">
+    <div class="bar">
+      <a class="back" href="/domicilio/index.html" data-ta="Volver a entrega y recogida" aria-label="Volver a entrega y recogida"><img src="/img/logo-alma-emblema.webp" alt=""></a>
+      <h1></h1>
+      <button class="icon-btn lang-btn" id="langBtn" data-ta="Cambiar idioma" aria-label="Cambiar idioma"></button>
+      <button class="icon-btn" id="findBtn" data-ta="Buscar y filtrar" aria-label="Buscar y filtrar" aria-expanded="false" aria-controls="find">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m20 20-4.2-4.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <i class="dot" id="findDot" hidden></i>
+      </button>
+      <button class="icon-btn mesa-btn" id="mesaBtn" data-ta="Ver tu pedido" aria-label="Ver tu pedido">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.5 11h-13zM8 9V7a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+        <b id="mesaCount" hidden>0</b>
+      </button>
+    </div>
+    <div class="find" id="find" hidden>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-4.2-4.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <input id="q" type="search" data-tp="Pollo, aguacate, queso…" placeholder="Pollo, aguacate, queso…" autocomplete="off" data-ta="Buscar en la carta" aria-label="Buscar en la carta">
+      </label>
+      <button class="veg" id="veg" aria-pressed="false" data-ta="Mostrar solo platos veggie" aria-label="Mostrar solo platos veggie"><span class="leaf"></span><span data-t="Veggie">Veggie</span></button>
+    </div>
+    <nav class="tabs" id="tabs" data-ta="Secciones de la carta" aria-label="Secciones de la carta"></nav>
+  </header>
+
+  <!-- Resumen del modo elegido (entrega / recogida) -->
+  <section class="order-ctx" id="orderCtx" aria-label="Datos de tu pedido">
+    <div class="order-ctx__card">
+      <span class="order-ctx__ico" id="ctxIco" aria-hidden="true"></span>
+      <div class="order-ctx__txt">
+        <b id="ctxTitle">Elige tu comida</b>
+        <small id="ctxSub">Cargando tu selección…</small>
+      </div>
+      <a class="order-ctx__edit" href="/domicilio/index.html" data-t="Cambiar">Cambiar</a>
+    </div>
+  </section>
+
+  <main class="list" id="list"></main>
+  <p class="empty" id="empty" hidden></p>
+
+  <footer class="foot">
+    <img src="/img/logo-alma-emblema.webp" alt="The Cube del Alma">
+    <p><b>The Cube del Alma</b><br><span data-t="Day, Fusion y de la Font, en Tarragona">Day, Fusion y de la Font, en Tarragona</span></p>
+    <a href="/domicilio/index.html" data-t="Cambiar entrega o recogida">Cambiar entrega o recogida</a>
+    <details class="credits"><summary data-t="Créditos de las fotos">Créditos de las fotos</summary><p data-t="Fotos provisionales. Algunas tienen licencia Creative Commons:">Fotos provisionales. Algunas tienen licencia Creative Commons:</p><ul><li><a href="https://commons.wikimedia.org/w/index.php?curid=112563240" target="_blank" rel="noopener">agua maldita</a>: CC0 — Muago</li><li><a href="https://www.flickr.com/photos/49215102@N00/3469395353" target="_blank" rel="noopener">bravas amanecer dorado</a>: CC BY 2.0 — goodiesfirst</li><li><a href="https://www.flickr.com/photos/67839741@N06/18059470714" target="_blank" rel="noopener">bravas atardecer ardiente</a>: CC BY 2.0 — L.A. Foodie</li><li><a href="https://www.flickr.com/photos/49215102@N00/435925017" target="_blank" rel="noopener">bravas bendicion de queso</a>: CC BY 2.0 — goodiesfirst</li><li><a href="https://wordpress.org/photos/photo/6456abf2d9/" target="_blank" rel="noopener">bravas fiera nocturna</a>: CC0 — Abishkaar Chettri</li><li><a href="https://www.flickr.com/photos/30760976@N04/7842258922" target="_blank" rel="noopener">nachos jaguar nocturno</a>: CC BY-SA 2.0 — anokarina</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=79061009" target="_blank" rel="noopener">salchipapa canto del gallo</a>: CC BY-SA 4.0 — MiguelAlanCS</li><li><a href="https://www.flickr.com/photos/49215102@N00/3108177500" target="_blank" rel="noopener">salchipapa danza del fuego</a>: CC BY 2.0 — goodiesfirst</li><li><a href="https://www.flickr.com/photos/7927684@N03/27885586797" target="_blank" rel="noopener">salchipapa dualidad perfecta</a>: CC BY 2.0 — jeffreyw</li><li><a href="https://www.flickr.com/photos/7927684@N03/24845026457" target="_blank" rel="noopener">salchipapa fuerza salvaje</a>: CC BY 2.0 — jeffreyw</li><li><a href="https://www.flickr.com/photos/44124369279@N01/3189904260" target="_blank" rel="noopener">salchipapa huevo dorado</a>: CC BY 2.0 — morrissey</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=43677876" target="_blank" rel="noopener">salchipapa madre tierra</a>: CC BY-SA 4.0 — Chofaska</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=144857327" target="_blank" rel="noopener">salchipapa queso divino</a>: CC BY-SA 4.0 — Futbolero</li><li><a href="https://www.flickr.com/photos/24956043@N00/11827075963" target="_blank" rel="noopener">alma vegana</a>: CC BY 2.0 — katiebordner</li><li><a href="https://www.flickr.com/photos/55768440@N00/4133876686" target="_blank" rel="noopener">bosque mistico</a>: CC BY-SA 2.0 — TheGirlsNY</li><li><a href="https://www.flickr.com/photos/78428573@N05/32158390698" target="_blank" rel="noopener">caballero</a>: CC BY-SA 2.0 — Digitalizando el pasado</li><li><a href="https://www.flickr.com/photos/55768440@N00/6116592095" target="_blank" rel="noopener">colibri dorado</a>: CC BY-SA 2.0 — TheGirlsNY</li><li><a href="https://www.flickr.com/photos/50403002@N00/8751796472" target="_blank" rel="noopener">dualidad tropical</a>: CC BY 2.0 — by onnoth</li><li><a href="https://www.flickr.com/photos/12980547@N07/23576755588" target="_blank" rel="noopener">encuentro de mundos</a>: CC BY-SA 2.0 — pochove</li><li><a href="https://www.flickr.com/photos/92149431@N06/8372222471" target="_blank" rel="noopener">ensalada de atun</a>: CC BY 2.0 — Bálint Kléri (balintk)</li><li><a href="https://www.flickr.com/photos/93512023@N00/3722153135" target="_blank" rel="noopener">espiritu del principe</a>: CC BY-SA 2.0 — jasonlam</li><li><a href="https://www.flickr.com/photos/49215102@N00/8407239764" target="_blank" rel="noopener">espiritu del rio</a>: CC BY 2.0 — goodiesfirst</li><li><a href="https://www.flickr.com/photos/10559879@N00/5040743676" target="_blank" rel="noopener">espiritu jaguar</a>: CC BY-SA 2.0 — avlxyz</li><li><a href="https://www.flickr.com/photos/7599429@N03/466041888" target="_blank" rel="noopener">fuego crepuscular</a>: CC BY-SA 2.0 — caracasapie</li><li><a href="https://www.flickr.com/photos/12980547@N07/16705264558" target="_blank" rel="noopener">guerrero del sol</a>: CC BY-SA 2.0 — pochove</li><li><a href="https://www.flickr.com/photos/12980547@N07/16606797069" target="_blank" rel="noopener">guerrero indomable</a>: CC BY-SA 2.0 — pochove</li><li><a href="https://www.flickr.com/photos/72185185@N00/7426242722" target="_blank" rel="noopener">jardin sagrado</a>: CC BY 2.0 — danuv</li><li><a href="https://www.flickr.com/photos/35034346243@N01/6161057371" target="_blank" rel="noopener">mexicano</a>: CC BY-SA 2.0 — stu_spivack</li><li><a href="https://www.flickr.com/photos/54549113@N00/36286410602" target="_blank" rel="noopener">ritual de fuego</a>: CC BY-SA 2.0 — Haydn Blackey</li><li><a href="https://www.flickr.com/photos/48439369@N00/15424480745" target="_blank" rel="noopener">roma</a>: CC BY 2.0 — Tim Pierce</li><li><a href="https://www.flickr.com/photos/26786784@N08/9244968612" target="_blank" rel="noopener">sol y luna</a>: CC BY 2.0 — MrGuilt</li><li><a href="https://www.flickr.com/photos/7599429@N03/466049075" target="_blank" rel="noopener">solar</a>: CC BY-SA 2.0 — caracasapie</li><li><a href="https://www.flickr.com/photos/12980547@N07/26233852419" target="_blank" rel="noopener">tierra y semilla</a>: CC BY-SA 2.0 — pochove</li><li><a href="https://www.flickr.com/photos/74534949@N00/12089146053" target="_blank" rel="noopener">banoffee</a>: CC BY 2.0 — Eljay</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=20977459" target="_blank" rel="noopener">jarra</a>: CC BY-SA 3.0 — Tamorlan</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=38293727" target="_blank" rel="noopener">jarrita</a>: CC BY-SA 4.0 — Sarafemar</li><li><a href="https://www.flickr.com/photos/8550448@N07/2819582675" target="_blank" rel="noopener">cafe americano</a>: CC BY 2.0 — modomatic</li><li><a href="https://www.flickr.com/photos/74105777@N00/1490720054" target="_blank" rel="noopener">cafe con leche</a>: CC BY 2.0 — adactio</li><li><a href="https://www.rawpixel.com/image/5918251/image-public-domain-coffee-free" target="_blank" rel="noopener">cafe especial</a>: CC0</li><li><a href="https://www.flickr.com/photos/57104631@N00/4437445488" target="_blank" rel="noopener">capuccino</a>: CC BY 2.0 — Bryan Pocius</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=87824229" target="_blank" rel="noopener">carajillo</a>: CC BY-SA 4.0 — Francesc Fort</li><li><a href="https://www.flickr.com/photos/28842017@N00/17212494792" target="_blank" rel="noopener">cerveza cana</a>: CC BY 2.0 — jaumescar</li><li><a href="https://www.flickr.com/photos/98178986@N00/2816954810" target="_blank" rel="noopener">cerveza ipa lagunitas</a>: CC BY 2.0 — @joefoodie</li><li><a href="https://www.flickr.com/photos/48889038283@N01/4451557843" target="_blank" rel="noopener">cerveza jarra</a>: CC BY 2.0 — izik</li><li><a href="https://www.flickr.com/photos/8198029@N03/8465695366" target="_blank" rel="noopener">cortado</a>: CC BY-SA 2.0 — Carl Black</li><li><a href="https://www.flickr.com/photos/34948727@N00/8037933920" target="_blank" rel="noopener">crepe salado</a>: CC BY 2.0 — ultrakml</li><li><a href="https://www.flickr.com/photos/92269745@N00/5434298641" target="_blank" rel="noopener">gofre</a>: CC BY 2.0 — ralph and jenny</li><li><a href="https://www.flickr.com/photos/15129581@N00/778807549" target="_blank" rel="noopener">golfeado</a>: CC BY 2.0 — milsabores</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=78720311" target="_blank" rel="noopener">palitos de queso</a>: CC0 — Benoît Prieur</li><li><a href="https://www.flickr.com/photos/81194226@N07/7740077532" target="_blank" rel="noopener">te</a>: CC BY-SA 2.0 — DarkAura</li><li><a href="https://www.flickr.com/photos/7599429@N03/474028580" target="_blank" rel="noopener">tequenos dulces</a>: CC BY-SA 2.0 — caracasapie</li><li><a href="https://www.flickr.com/photos/55497864@N00/19989692202" target="_blank" rel="noopener">vino embrunas verdejo</a>: CC BY 2.0 — Brett Jordan</li><li><a href="https://www.flickr.com/photos/24183489@N00/193165297" target="_blank" rel="noopener">zumo melocoton</a>: CC BY-SA 2.0 — gadl</li><li><a href="https://www.flickr.com/photos/37803129@N00/22927732374" target="_blank" rel="noopener">zumo naranja</a>: CC BY 2.0 — @yakobusan Jakob Montrasio</li><li><a href="https://www.flickr.com/photos/157360063@N05/48908012461" target="_blank" rel="noopener">zumo pina</a>: CC BY 2.0 — smoothierecetas</li><li><a href="https://www.flickr.com/photos/63669472@N00/2046519098" target="_blank" rel="noopener">pollo mechado</a>: CC BY 2.0 — eekim</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=65727060" target="_blank" rel="noopener">carne mechada</a>: CC BY-SA 2.0 — David Boté Estrada from Suzhou, People&#x27;s Republic of China</li><li><a href="https://www.flickr.com/photos/38142119@N00/53703237983" target="_blank" rel="noopener">reina pepiada</a>: CC BY 2.0 — The Marmot</li><li><a href="https://www.flickr.com/photos/47038415@N00/4139226823" target="_blank" rel="noopener">pollo guisado</a>: CC BY 2.0 — Augapfel</li><li><a href="https://www.flickr.com/photos/93839835@N04/53411302463" target="_blank" rel="noopener">atun</a>: CC BY 2.0 — eamathe</li><li><a href="https://www.flickr.com/photos/10559879@N00/3106832660" target="_blank" rel="noopener">salmon ahumado</a>: CC BY-SA 2.0 — avlxyz</li><li><a href="https://www.rawpixel.com/image/5923318/photo-image-public-domain-kitchen-food" target="_blank" rel="noopener">jamon dulce</a>: CC0</li><li><a href="https://www.flickr.com/photos/19516011@N00/3062766075" target="_blank" rel="noopener">jamon iberico</a>: CC BY 2.0 — CytecK</li><li><a href="https://www.flickr.com/photos/58301516@N00/52213769895" target="_blank" rel="noopener">heura</a>: CC BY 2.0 — David Jackmanson</li><li><a href="https://www.flickr.com/photos/21309047@N00/5970589494" target="_blank" rel="noopener">queso rallado</a>: CC BY 2.0 — Annie Mole</li><li><a href="https://www.flickr.com/photos/12477719@N00/4294903932" target="_blank" rel="noopener">queso blanco</a>: CC BY 2.0 — chispita_666</li><li><a href="https://www.flickr.com/photos/41284017@N08/51430939708" target="_blank" rel="noopener">queso amarillo</a>: PDM — USDAgov</li><li><a href="https://www.flickr.com/photos/121128414@N04/15516549961" target="_blank" rel="noopener">queso de cabra</a>: CC BY-SA 2.0 — Sergio-Olivier</li><li><a href="https://www.flickr.com/photos/20912428@N04/2439148656" target="_blank" rel="noopener">mozzarella</a>: CC BY-SA 2.0 — paPisc</li><li><a href="https://www.flickr.com/photos/55099282@N00/78671100" target="_blank" rel="noopener">queso vegano</a>: CC BY-SA 2.0 — Pentadact</li><li><a href="https://www.flickr.com/photos/53133240@N00/793672848" target="_blank" rel="noopener">aguacate</a>: CC BY 2.0 — Muffet</li><li><a href="https://www.flickr.com/photos/67238971@N04/6967004042" target="_blank" rel="noopener">guacamole</a>: CC BY 2.0 — SaucyGlo</li><li><a href="https://www.flickr.com/photos/87232391@N00/8429572913" target="_blank" rel="noopener">platano frito</a>: CC BY-SA 2.0 — Charles Haynes</li><li><a href="https://www.flickr.com/photos/198895458@N04/53097226466" target="_blank" rel="noopener">huevo frito</a>: CC0 — personalgraphic.official</li><li><a href="https://www.flickr.com/photos/30760976@N04/7652647150" target="_blank" rel="noopener">bacon</a>: CC BY-SA 2.0 — anokarina</li><li><a href="https://www.flickr.com/photos/47626742@N07/6820736720" target="_blank" rel="noopener">caraotas negras</a>: CC BY 2.0 — t-mizo</li><li><a href="https://www.flickr.com/photos/82439748@N00/558399314" target="_blank" rel="noopener">tomate</a>: CC BY-SA 2.0 — blmurch</li><li><a href="https://www.flickr.com/photos/63947148@N00/18307901653" target="_blank" rel="noopener">lechuga</a>: CC BY 2.0 — Jeremy Jenum</li><li><a href="https://www.flickr.com/photos/21001756@N06/7376763436" target="_blank" rel="noopener">cebolla caramelizada</a>: CC BY 2.0 — Stacy Spensley</li><li><a href="https://www.flickr.com/photos/47573122@N05/4816855283" target="_blank" rel="noopener">cebolla crujiente</a>: CC BY-SA 2.0 — inazakira</li><li><a href="https://www.flickr.com/photos/61052907@N03/5646315608" target="_blank" rel="noopener">setas</a>: CC BY-SA 2.0 — TheFoodGroupie</li><li><a href="https://www.flickr.com/photos/78428166@N00/8175940303" target="_blank" rel="noopener">jalapenos</a>: CC BY 2.0 — Tobyotter</li><li><a href="https://www.flickr.com/photos/21001756@N06/4059871654" target="_blank" rel="noopener">mayonesa</a>: CC BY 2.0 — Stacy Spensley</li><li><a href="https://www.flickr.com/photos/58367355@N00/11183766836" target="_blank" rel="noopener">salsa brava</a>: CC BY 2.0 — jules:stonesoup</li><li><a href="https://www.flickr.com/photos/65337147@N00/3293185412" target="_blank" rel="noopener">mayo limon</a>: CC BY-SA 2.0 — tannazie</li><li><a href="https://www.flickr.com/photos/78011127@N00/5457238389" target="_blank" rel="noopener">salsa picante</a>: CC BY-SA 2.0 — ginnerobot</li><li><a href="https://www.flickr.com/photos/33715728@N05/4123310327" target="_blank" rel="noopener">guasacaca</a>: CC BY 2.0 — TheDeliciousLife</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=163790473" target="_blank" rel="noopener">arepa entera</a>: CC BY-SA 4.0 — Periodismodepaz</li><li><a href="https://commons.wikimedia.org/wiki/File:Tres_Leches_Cake_(4).jpg" target="_blank" rel="noopener">tarta tres leches</a>: CC BY 2.0 — Hungry Dudes</li></ul></details>
+  </footer>
+
+  <!-- Detalle del plato con opciones -->
+  <div class="sheet" id="sheet" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="shName">
+    <div class="sheet-bg" data-close></div>
+    <article class="sheet-card">
+      <button class="sheet-x" data-close data-ta="Cerrar" aria-label="Cerrar"><i></i><i></i></button>
+      <div class="sheet-media" id="shMedia"></div>
+      <div class="sheet-body">
+        <p class="sheet-grp" id="shGrp"></p>
+        <h2 class="sheet-name" id="shName"></h2>
+        <p class="sheet-desc" id="shDesc"></p>
+        <div class="opts" id="shOpts"></div>
+      </div>
+      <div class="sheet-foot">
+        <div class="qty-big"><button id="shMinus" data-ta="Quitar uno" aria-label="Quitar uno">−</button><b id="shQty">1</b><button id="shPlus" data-ta="Añadir uno" aria-label="Añadir uno">+</button></div>
+        <button class="add-big" id="shAdd"><span data-t="Añadir al pedido">Añadir al pedido</span><b id="shTotal"></b></button>
+      </div>
+    </article>
+  </div>
+
+  <!-- Crea tu propia arepa -->
+  <div class="sheet builder" id="builder" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="bTitle">
+    <div class="sheet-bg" data-close></div>
+    <article class="sheet-card">
+      <button class="sheet-x" data-close data-ta="Cerrar" aria-label="Cerrar"><i></i><i></i></button>
+      <div class="b-stage empty" id="bStage">
+        <img class="b-photo b-photo-0" src="/img/arepa-plate.webp" alt="" aria-hidden="true">
+        <img class="b-photo b-photo-1" src="/img/carta/arepa-mechada.webp" alt="" aria-hidden="true">
+        <span class="b-price" id="bPrice"></span>
+        <p class="b-count" id="bCount"></p>
+        <div class="b-sum">
+          <p class="b-name" id="bName"></p>
+          <div class="b-ring" id="bPile" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="sheet-body">
+        <p class="sheet-grp" data-t="Hecha a tu gusto">Hecha a tu gusto</p>
+        <h2 class="sheet-name" id="bTitle" data-t="Crea tu propia arepa">Crea tu propia arepa</h2>
+        <p class="sheet-desc" data-t="Desde 10,00 €: la arepa y un relleno principal. Añade lo que quieras.">Desde 10,00 €: la arepa y un relleno principal. Añade lo que quieras.</p>
+        <div class="b-steps" id="bSteps" role="tablist"></div>
+        <div class="b-opts" id="bOpts"></div>
+      </div>
+      <div class="sheet-foot">
+        <button class="ghost b-reset" id="bReset" data-ta="Empezar de nuevo" aria-label="Empezar de nuevo"><svg viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-70q0-17 11.5-28.5T760-800q17 0 28.5 11.5T800-760v200q0 17-11.5 28.5T760-520H560q-17 0-28.5-11.5T520-560q0-17 11.5-28.5T560-600h128q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q68 0 124.5-34.5T692-367q8-14 22.5-19.5t29.5-.5q16 5 23 21t-1 30q-41 80-117 128t-169 48Z"/></svg></button>
+        <button class="add-big" id="bAdd"><span data-t="Añadir al pedido">Añadir al pedido</span><b id="bTotal"></b></button>
+      </div>
+    </article>
+  </div>
+
+  <!-- Menús especiales: solo en persona -->
+  <div class="sheet menu-modal" id="menuModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="mmTitle">
+    <div class="sheet-bg" data-close></div>
+    <article class="ticket" id="ticket">
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+      <span class="t-ico" id="mmIco"></span>
+      <h2 id="mmTitle"></h2>
+      <p id="mmText"></p>
+      <span class="stamp" data-t="Solo en el local">Solo en el local</span>
+      <button class="add-big" data-close><span data-t="¡Entendido!">¡Entendido!</span></button>
+    </article>
+  </div>
+
+  <!-- Tu mesa -->
+  <div class="sheet mesa" id="mesa" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="mesaTitle">
+    <div class="sheet-bg" data-close></div>
+    <article class="sheet-card">
+      <button class="sheet-x" data-close data-ta="Cerrar" aria-label="Cerrar"><i></i><i></i></button>
+      <div class="sheet-body">
+        <h2 class="sheet-name mesa-h" id="mesaTitle"><span class="mesa-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.5 11h-13zM8 9V7a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></span><span data-t="Tu pedido">Tu pedido</span></h2>
+        <p class="sheet-desc" data-t="Revisa lo que vamos a preparar y confirma tu pedido.">Revisa lo que vamos a preparar y confirma tu pedido.</p>
+        <div class="free-bar" id="freeBar" hidden></div>
+        <ul class="mesa-list" id="mesaList"></ul>
+        <div class="mesa-foot" id="mesaFoot">
+          <div class="sum-rows" id="sumRows"></div>
+          <div class="mesa-total"><span data-t="Total">Total</span><b id="mesaTotal">0,00 €</b></div>
+          <button type="button" class="add-big cart-go" id="cartContinue"><span data-t="Confirmar pedido">Confirmar pedido</span></button>
+          <button type="button" class="mesa-clear" id="mesaClear" data-t="Vaciar el pedido">Vaciar el pedido</button>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <!-- Idioma -->
+  <div class="lang" id="lang" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="langTitle">
+    <div class="lang-card">
+      <img src="/img/logo-alma-emblema.webp" alt="">
+      <p class="lang-hello">The Cube del Alma</p>
+      <h2 id="langTitle">Elige tu idioma</h2>
+      <div class="lang-grid" id="langGrid"></div>
+    </div>
+  </div>
+
+  <!-- Mini-popup de resumen al añadir un producto -->
+  <aside class="mini-cart" id="miniCart" aria-hidden="true" data-ta="Ver resumen" aria-label="Ver resumen">
+    <div class="mini-cart__info">
+      <small id="miniCartCount">0 artículos</small>
+      <b id="miniCartTotal">0,00 €</b>
+    </div>
+    <button type="button" class="mini-cart__btn" id="miniCartBtn">
+      <span data-t="Ver resumen">Ver resumen</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/menu.js?v=61"></script>
+  <script src="/carta-i18n.js?v=62"></script>
+  <script src="/pedir-i18n.js?v=2"></script>
+  <script>window.CARTA_PEDIDO = true;</script>
+  <script src="/carta.js?v=65"></script>
+  <script src="/domicilio-data.js?v=1"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="/pedir.js?v=7"></script>
+</body>
+</html>

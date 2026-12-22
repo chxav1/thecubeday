@@ -70,7 +70,11 @@
   const FALLBACK = { Vinos: 'carta/vino-tinto', Cervezas: 'carta/cerveza-pinta', 'Refrescos y zumos': 'carta/refresco', 'Bebidas venezolanas': 'carta/papelon-limon', Cafetería: 'carta/refresco' };
   // Carta del QR de mesa (carta-solo/): sin enlaces a la web ni "Crea tu propia arepa"
   const SOLO = window.CARTA_SOLO === true;
-  const photo = (img) => `${SOLO ? "/" : ""}img/${img}.webp`;
+  // Modo pedido (/pedir): misma carta, pero la mesa se guarda como pedido y usa sus textos
+  const PEDIDO = window.CARTA_PEDIDO === true;
+  const ABS = SOLO || PEDIDO;
+  const IMG_BASE = ABS ? '/img/' : 'img/';
+  const photo = (img) => `${ABS ? '/' : ''}img/${img}.webp`;
   // Fotos de producto (carta/p/) son packshots sobre blanco: se muestran enteras, sin recortar.
   const imgTag = (it, lazy = true, src = it.img) => `<img src="${photo(src)}" alt="" ${lazy ? 'loading="lazy"' : ''}${it.pk && src === it.img ? ' class="pack"' : ''} data-fb="${photo(FALLBACK[it.grp] || 'carta/arepa-budare')}">`;
   document.addEventListener('error', (e) => {
@@ -108,8 +112,10 @@
       const t = THEME[c.id] || THEME.aperitivos;
       return `<button class="tab${c.id === curCat ? ' on' : ''}" data-cat="${c.id}" style="--c:${t.c};--c2:${t.c2}"><span class="tic">${ICON[c.id] || ''}</span><span>${esc(T(c.name))}</span></button>`;
     }).join('');
-    $('#icoStudent').innerHTML = ICON.student;
-    $('#icoWorker').innerHTML = ICON.worker;
+    const icoStudent = $('#icoStudent');
+    const icoWorker = $('#icoWorker');
+    if (icoStudent) icoStudent.innerHTML = ICON.student;
+    if (icoWorker) icoWorker.innerHTML = ICON.worker;
   }
 
   /* ---------- pintar la carta */
@@ -132,7 +138,7 @@
         <h4>${esc(T(it.n))}</h4>
         ${it.d ? `<p class="ds">${esc(T(it.d))}</p>` : ''}
         ${flavorStrip(it) || (it.opts ? `<p class="custom">${ICON.spark}<span>${esc(T(it.opts[0].t))}</span></p>` : '')}
-        <div class="ft">${price}<button class="add" data-add="${it.k}" aria-label="${esc(T('Añadir a tu mesa'))}: ${esc(T(it.n))}">${PLUS}</button></div>
+        <div class="ft">${price}<button class="add" data-add="${it.k}" aria-label="${esc(T(PEDIDO ? 'Añadir al pedido' : 'Añadir a tu mesa'))}: ${esc(T(it.n))}">${PLUS}</button></div>
       </div>
     </article>`;
   };
@@ -245,11 +251,21 @@
   const find = $('#find');
   const findBtn = $('#findBtn');
   const updateDot = () => { $('#findDot').hidden = !(query.trim() || vegOnly); };
+  let findT = 0;
   findBtn.addEventListener('click', () => {
+    clearTimeout(findT);
     const open = find.hidden;
-    find.hidden = !open;
-    findBtn.setAttribute('aria-expanded', String(open));
-    if (open) $('#q').focus();
+    if (open) {
+      find.classList.remove('is-closing');
+      find.hidden = false;
+      findBtn.setAttribute('aria-expanded', 'true');
+      $('#q').focus();
+      return;
+    }
+    findBtn.setAttribute('aria-expanded', 'false');
+    if (reduceMotion) { find.hidden = true; return; }
+    find.classList.add('is-closing');
+    findT = setTimeout(() => { find.hidden = true; find.classList.remove('is-closing'); }, 240);
   });
   let qT;
   $('#q').addEventListener('input', (e) => {
@@ -263,28 +279,110 @@
     updateDot();
   });
 
+  /* ---------- bloqueo del scroll de fondo sin ocultar el scrollbar de la página */
+  let scrollLock = null;
+  const SCROLL_KEYS = new Set(['PageDown', 'PageUp', 'Home', 'End', 'ArrowDown', 'ArrowUp']);
+  const isControl = (t) => !!(t && t.closest && t.closest('button,input,textarea,select,a,summary,[role="button"]'));
+  const canScrollY = (card) => !!card && card.scrollHeight > card.clientHeight + 1;
+  function onLockWheel(e) {
+    if (e.ctrlKey) return;
+    const card = e.target.closest && e.target.closest('.sheet-card');
+    if (canScrollY(card)) {
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? card.clientHeight : 1);
+      const atTop = card.scrollTop <= 0;
+      const atBottom = card.scrollTop + card.clientHeight >= card.scrollHeight - 1;
+      // Si la hoja todavía puede moverse en esa dirección, que se mueva ella
+      if (!((dy < 0 && atTop) || (dy > 0 && atBottom))) return;
+    }
+    e.preventDefault();
+  }
+  function onLockTouch(e) {
+    if (e.touches && e.touches.length > 1) return; // deja hacer zoom con dos dedos
+    const card = e.target.closest && e.target.closest('.sheet-card');
+    if (canScrollY(card)) return;
+    e.preventDefault();
+  }
+  function onLockKey(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === ' ') { if (isControl(e.target)) return; }
+    else if (!SCROLL_KEYS.has(e.key)) return;
+    const card = e.target.closest && e.target.closest('.sheet-card');
+    if (canScrollY(card)) return;
+    e.preventDefault();
+  }
+  function onLockScroll() {
+    if (scrollLock && (scrollX !== scrollLock.x || scrollY !== scrollLock.y)) scrollTo(scrollLock.x, scrollLock.y);
+  }
+  function lockScroll() {
+    if (scrollLock) return;
+    scrollLock = { x: scrollX, y: scrollY };
+    addEventListener('wheel', onLockWheel, { passive: false });
+    addEventListener('touchmove', onLockTouch, { passive: false });
+    addEventListener('keydown', onLockKey);
+    addEventListener('scroll', onLockScroll, { passive: true });
+  }
+  function unlockScroll() {
+    if (!scrollLock) return;
+    const { x, y } = scrollLock;
+    scrollLock = null;
+    removeEventListener('wheel', onLockWheel);
+    removeEventListener('touchmove', onLockTouch);
+    removeEventListener('keydown', onLockKey);
+    removeEventListener('scroll', onLockScroll);
+    if (scrollX !== x || scrollY !== y) scrollTo(x, y);
+  }
+  const syncTop = () => document.body.classList.toggle('sheet-open', !!document.querySelector('.sheet.open'));
+  function releaseIfIdle() {
+    syncTop();
+    if (!$('.sheet.open, .sheet.closing, .lang.open')) unlockScroll();
+  }
+
   /* ---------- hojas (detalle, creador, menús, mesa) */
   let lastFocus = null;
+  const CLOSE_MS = 440;
+  const closingT = new WeakMap();
   function openS(el) {
+    clearTimeout(closingT.get(el));
+    closingT.delete(el);
+    el.classList.remove('closing');
     if (!el.classList.contains('open')) history.pushState({ cubeSheet: el.id }, '');
     lastFocus = document.activeElement;
     el.classList.add('open');
     el.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
+    lockScroll();
+    syncTop();
     const f = el.querySelector('.sheet-x, button');
     if (f) setTimeout(() => f.focus({ preventScroll: true }), 60);
   }
+  let pendingPop = false;
   function closeS(el, fromPop) {
-    if (!el.classList.contains('open')) return;
-    if (!fromPop && history.state && history.state.cubeSheet === el.id) { history.back(); return; }
-    el.classList.remove('open');
-    el.setAttribute('aria-hidden', 'true');
-    if (!$('.sheet.open, .lang.open')) document.body.style.overflow = '';
+    if (!el || !el.classList.contains('open')) return;
+    if (fromPop) pendingPop = false;
+    else if (pendingPop) return;
+    if (!fromPop && history.state && history.state.cubeSheet === el.id) { pendingPop = true; history.back(); return; }
     if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    const done = () => {
+      el.classList.remove('open', 'closing');
+      closingT.delete(el);
+      releaseIfIdle();
+    };
+    if (reduceMotion) { done(); return; }
+    // Animación de cierre: se quita .open y .closing mantiene la hoja visible mientras sale
+    el.classList.remove('open');
+    el.classList.add('closing');
+    el.setAttribute('aria-hidden', 'true');
+    syncTop();
+    clearTimeout(closingT.get(el));
+    closingT.set(el, setTimeout(done, CLOSE_MS));
   }
   $$('[data-close]').forEach((b) => b.addEventListener('click', () => closeS(b.closest('.sheet'))));
   const openSheets = () => [...document.querySelectorAll('.sheet.open')];
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') { const o = openSheets(); if (o.length) closeS(o[o.length - 1]); } });
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const o = openSheets();
+    if (o.length) { closeS(o[o.length - 1]); return; }
+    if (lang && $('#lang').classList.contains('open')) closeLang();
+  });
   // Botón o gesto de "atrás" del móvil: cierra la hoja abierta en vez de salir de la carta
   addEventListener('popstate', () => { const o = openSheets(); if (o.length) closeS(o[o.length - 1], true); });
 
@@ -446,7 +544,7 @@
       if (grp.type === 'protein') tag = (on ? (bSel.filter(([a]) => a === bStep).findIndex(([, c]) => c === i) === 0) : prot === 0) ? T('Incluido') : '+' + fmt(3);
       else if (it.add) tag = '+' + fmt(it.add);
       else tag = T('Gratis');
-      return `<button class="ing-card${on ? ' on' : ''}" data-g="${bStep}" data-i="${i}" aria-pressed="${on}" style="--sw:${it.c}"><span class="sw"><img src="img/carta/ing/${ingKey(it.n)}.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="in">${esc(T(it.n))}</span><em>${tag}</em><span class="tick">${CHECK}</span></button>`;
+      return `<button class="ing-card${on ? ' on' : ''}" data-g="${bStep}" data-i="${i}" aria-pressed="${on}" style="--sw:${it.c}"><span class="sw"><img src="${IMG_BASE}carta/ing/${ingKey(it.n)}.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="in">${esc(T(it.n))}</span><em>${tag}</em><span class="tick">${CHECK}</span></button>`;
     }).join('');
     $('#bOpts').innerHTML = `${grp.hint ? `<p class="b-hint2">${esc(T(grp.hint))}</p>` : ''}<div class="ing-grid">${chips}</div>
       ${bStep < ING.length - 1 ? `<button class="b-next" data-step="${bStep + 1}">${esc(T('Siguiente'))}: ${esc(T(ING[bStep + 1].t))} →</button>` : ''}`;
@@ -475,7 +573,7 @@
         el.className = 'pi drop';
         el.dataset.n = ing.n;
         el.style.setProperty('--sw', ing.c);
-        el.innerHTML = `<img src="img/carta/ing/${ingKey(ing.n)}.webp" alt="" onerror="this.remove()">`;
+        el.innerHTML = `<img src="${IMG_BASE}carta/ing/${ingKey(ing.n)}.webp" alt="" onerror="this.remove()">`;
       }
       old.delete(ing.n);
       el.style.zIndex = String(20 - idx);
@@ -545,9 +643,14 @@
   }));
 
   /* ---------- tu mesa */
-  const MESA_KEY = 'cube_mesa_carta';
+  const MESA_KEY = PEDIDO ? 'cube_domicilio_cart' : 'cube_mesa_carta';
   let mesa = store.get(MESA_KEY, []);
   if (!Array.isArray(mesa)) mesa = [];
+  if (PEDIDO) {
+    // Compatibilidad con pedidos guardados por la versión anterior de /pedir
+    mesa = mesa.map((l) => (l && l.picks ? l : (l && l.k ? { k: l.k, name: l.n || l.name || '', picks: Array.isArray(l.opts) ? l.opts : [], unit: l.unit, qty: l.qty || 1, img: l.img } : null)))
+      .filter((l) => l && l.name);
+  }
   const lineId = (l) => l.k + '|' + l.picks.join('+');
   function renderMesa() {
     const n = mesa.reduce((a, l) => a + l.qty, 0);
@@ -569,9 +672,11 @@
           </div>
         </li>`;
       }).join('')
-      : `<li class="mesa-empty"><b>${esc(T('Tu mesa está vacía'))}</b><span>${esc(T('Todavía no has apuntado nada. Pulsa + en cualquier plato.'))}</span></li>`;
+      : `<li class="mesa-empty"><b>${esc(T(PEDIDO ? 'Tu pedido está vacío' : 'Tu mesa está vacía'))}</b><span>${esc(T(PEDIDO ? 'Todavía no has añadido nada. Pulsa + en cualquier plato.' : 'Todavía no has apuntado nada. Pulsa + en cualquier plato.'))}</span></li>`;
     $('#mesaFoot').hidden = !mesa.length;
     store.set(MESA_KEY, mesa);
+    // Aviso para la capa de pedido (/pedir): envío, subtotal, total…
+    if (PEDIDO) document.dispatchEvent(new CustomEvent('carta:mesa', { detail: { mesa, count: n, subtotal: mesa.reduce((a, l) => a + (l.unit || 0) * l.qty, 0) } }));
   }
   function addLine(line, from) {
     const ex = mesa.find((l) => lineId(l) === lineId(line));
@@ -592,7 +697,7 @@
       const dy = r2.top + r2.height / 2 - (r1.top + r1.height / 2);
       f.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx * 0.5}px,${dy - 80}px) scale(1.1)`, offset: 0.45 }, { transform: `translate(${dx}px,${dy}px) scale(.3)` }], { duration: 700, easing: 'cubic-bezier(.5,0,.5,1)' }).onfinish = () => f.remove();
     }
-    toast(`${T(line.name)}: ${T('apuntado en tu mesa')}`);
+    toast(`${T(line.name)}: ${T(PEDIDO ? 'añadido a tu pedido' : 'apuntado en tu mesa')}`);
   }
   $('#mesaBtn').addEventListener('click', () => { renderMesa(); openS($('#mesa')); });
   $('#mesaList').addEventListener('click', (e) => {
@@ -618,26 +723,45 @@
     h.textContent = LANGS[hiI % LANGS.length].hi;
     hiI++;
   }
+  let langT = 0;
   function openLang() {
+    clearTimeout(langT);
+    langEl.classList.remove('closing');
     $$('.lang-b').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
     langEl.classList.add('open');
     langEl.setAttribute('aria-hidden', 'false');
     hiI = 0; rotateHi(); clearInterval(hiT); if (!reduceMotion) hiT = setInterval(rotateHi, 1800);
-    document.body.style.overflow = 'hidden';
+    lockScroll();
     setTimeout(() => { const b = $('.lang-b.on') || $('.lang-b'); b.focus({ preventScroll: true }); }, 80);
+  }
+  function closeLang() {
+    if (!langEl.classList.contains('open')) return;
+    clearInterval(hiT);
+    const release = () => releaseIfIdle();
+    if (reduceMotion) {
+      langEl.classList.remove('open', 'closing');
+      langEl.setAttribute('aria-hidden', 'true');
+      release();
+      return;
+    }
+    // Animación de cierre: el fondo se desvanece, la tarjeta baja y las banderas se recogen
+    langEl.classList.remove('open');
+    langEl.classList.add('closing');
+    langEl.setAttribute('aria-hidden', 'true');
+    clearTimeout(langT);
+    langT = setTimeout(() => { langEl.classList.remove('closing'); release(); }, 360);
   }
   function setLang(id) {
     lang = id;
     store.set('cube_lang', id);
-    langEl.classList.remove('open');
-    langEl.setAttribute('aria-hidden', 'true');
-    clearInterval(hiT);
-    if (!$('.sheet.open')) document.body.style.overflow = '';
+    closeLang();
     applyStatic();
     render();
     renderMesa();
+    if (PEDIDO) document.dispatchEvent(new CustomEvent('carta:lang', { detail: { lang } }));
   }
   $('#langGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); });
+  langEl.addEventListener('click', (e) => { if (e.target === langEl && lang) closeLang(); });
   $('#langBtn').addEventListener('click', openLang);
 
   /* ---------- arranque: ?lang=xx, ?q=... y #categoria o #categoria|apartado */

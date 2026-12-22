@@ -7,8 +7,9 @@
 //   /blog, /blog/<slug>      -> main/blog/blog.html
 //   /admin                   -> admin/admin.html
 //   /reservas                -> reservas/index.html
+//   /domicilio               -> domicilio/index.html
 //   /img, /vid, /qr          -> assets/...
-//   /<archivo>               -> se busca por nombre en main, cartas, main/blog, main/ruleta, admin, reservas
+//   /<archivo>               -> se busca por nombre en main, cartas, main/blog, main/ruleta, admin, reservas, domicilio
 //
 // Las respuestas se sirven en crudo (sin que Vite transforme CSS/JS), porque el sitio
 // es HTML/CSS/JS clásico y boot.js hace fetch() de los archivos y los inyecta tal cual.
@@ -26,11 +27,16 @@ const routes = {
   'blog': 'main/blog/blog.html',
   'admin': 'admin/admin.html',
   'reservas': 'reservas/index.html',
+  'domicilio': 'domicilio/index.html',
+  'domicilio/index.html': 'domicilio/index.html',
+  'domicilio/pedir.html': 'domicilio/pedir.html',
+  'domicilio/checkout.html': 'domicilio/checkout.html',
+  'checkout': 'domicilio/checkout.html',
   'ruleta': 'main/index.html',
 };
 
 // Carpetas donde buscar un archivo pedido por su nombre público.
-const folders = ['main', 'cartas', 'main/blog', 'main/ruleta', 'admin', 'reservas'];
+const folders = ['main', 'cartas', 'main/blog', 'main/ruleta', 'admin', 'reservas', 'domicilio'];
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
