@@ -112,12 +112,12 @@
     if (window.gsap) gsap.set("#fx i", { clearProps: "all" });
   });
 
-  // Volver a /domicilio con la cortina de la bandera
-  $$('a[href="/domicilio/index.html"]').forEach((a) => {
+  // Volver al inicio o ir a entrega/recogida con la cortina de la bandera
+  $$('a[href="/"], a[href="/domicilio/index.html"]').forEach((a) => {
     a.addEventListener("click", (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       e.preventDefault();
-      goWithFlag("/domicilio/index.html");
+      goWithFlag(a.getAttribute("href"));
     });
   });
 
@@ -148,6 +148,7 @@
     const ico = $("#ctxIco");
     const title = $("#ctxTitle");
     const sub = $("#ctxSub");
+    const edit = $("#ctxEdit");
     if (!title || !sub || !ico) return;
 
     if (pref?.mode === "pickup") {
@@ -158,16 +159,19 @@
         ? `${T("Lo antes posible")} (~${store.prep || 20} min)`
         : [dateLabel(pref.date), pref.time].filter(Boolean).join(" · ");
       sub.textContent = `${when} · ${store.address}`;
+      if (edit) edit.hidden = false;
     } else if (pref?.mode === "delivery") {
       ico.className = "order-ctx__ico";
       ico.innerHTML = SCOOTER;
       title.textContent = `${T("Entrega")} · ${store.name}`;
       sub.textContent = `${pref.address || ""}${pref.door ? `, ${pref.door}` : ""}${pref.cp ? ` (${pref.cp})` : ""} · ${store.eta}`;
+      if (edit) edit.hidden = false;
     } else {
       ico.className = "order-ctx__ico";
-      ico.innerHTML = SCOOTER;
+      ico.innerHTML = BAG;
       title.textContent = T("Elige tu comida");
-      sub.textContent = T("Pulsa «Cambiar» para fijar tu dirección o recogida.");
+      sub.textContent = T("Al finalizar elegirás recogida en tienda o envío a domicilio.");
+      if (edit) edit.hidden = true;
     }
   }
 
@@ -197,11 +201,15 @@
     if (sumRows) {
       sumRows.hidden = c.count === 0;
       if (c.count) {
-        const feeLabel = c.isDelivery ? T("Envío") : T("Recogida en local");
-        const feeValue = c.fee === 0 ? T("Gratis") : fmt(c.fee);
+        const feeLabel = pref?.mode
+          ? (c.isDelivery ? T("Envío") : T("Recogida en local"))
+          : T("Entrega o recogida");
+        const feeValue = pref?.mode
+          ? (c.fee === 0 ? T("Gratis") : fmt(c.fee))
+          : T("En el siguiente paso");
         sumRows.innerHTML = `
           <div><span>${esc(T("Subtotal"))}</span><span>${fmt(c.subtotal)}</span></div>
-          <div><span>${esc(feeLabel)}</span><span class="${c.fee === 0 ? "is-free" : ""}">${esc(feeValue)}</span></div>`;
+          <div><span>${esc(feeLabel)}</span><span class="${pref?.mode && c.fee === 0 ? "is-free" : ""}">${esc(feeValue)}</span></div>`;
       } else {
         sumRows.innerHTML = "";
       }
@@ -232,6 +240,7 @@
   const miniTotalEl = $("#miniCartTotal");
   const miniBtn = $("#miniCartBtn");
   let miniShown = false;
+  let miniPending = 0;
 
   function renderMiniCart() {
     if (!miniEl) return;
@@ -240,7 +249,7 @@
     if (miniTotalEl) miniTotalEl.textContent = fmt(c.total);
   }
 
-  function showMiniCart() {
+  function showMiniCartNow() {
     if (!miniEl) return;
     renderMiniCart();
     const wasShown = miniShown;
@@ -256,7 +265,29 @@
     }
   }
 
+  // Si hay una hoja abierta o cerrándose (p. ej. la ficha del producto), espera a que
+  // termine para que el popup no quede tapado y se vea aparecer al cerrarse la ficha.
+  function showMiniCart() {
+    if (!miniEl) return;
+    if (!document.querySelector(".sheet.open, .sheet.closing")) {
+      clearInterval(miniPending);
+      miniPending = 0;
+      showMiniCartNow();
+      return;
+    }
+    renderMiniCart();
+    if (miniPending) return;
+    miniPending = setInterval(() => {
+      if (document.querySelector(".sheet.open, .sheet.closing")) return;
+      clearInterval(miniPending);
+      miniPending = 0;
+      if (lastSummary.count) showMiniCartNow();
+    }, 60);
+  }
+
   function hideMiniCart() {
+    clearInterval(miniPending);
+    miniPending = 0;
     if (!miniEl) return;
     miniEl.classList.remove("is-on", "is-pop");
     miniEl.setAttribute("aria-hidden", "true");
@@ -264,10 +295,59 @@
     miniShown = false;
   }
 
+  /* ---------- hoja de elección: entrega a domicilio o recogida ---------- */
+  const modeSheet = $("#modeSheet");
+
+  function updateModeSheet() {
+    const c = lastSummary;
+    const countEl = $("#modeCount");
+    const totalEl = $("#modeTotal");
+    const freeEl = $("#modeFreeTag");
+    if (countEl) countEl.textContent = `${c.count} ${T(c.count === 1 ? "artículo" : "artículos")}`;
+    if (totalEl) totalEl.textContent = fmt(c.subtotal);
+    if (freeEl) freeEl.textContent = `${T("Envío gratis desde")} ${fmt(store.freeOver || 25)}`;
+  }
+
+  function openModeSheet() {
+    if (!modeSheet) {
+      goWithFlag("/domicilio/index.html");
+      return;
+    }
+    updateModeSheet();
+
+    modeSheet.classList.remove("closing");
+    modeSheet.classList.add("open");
+    modeSheet.setAttribute("aria-hidden", "false");
+    document.body.classList.add("sheet-open", "mode-open");
+    const f = modeSheet.querySelector(".sheet-x");
+    if (f) setTimeout(() => f.focus({ preventScroll: true }), 60);
+  }
+
+  if (modeSheet) {
+    // El cierre (botón, fondo, Escape) lo gestiona carta.js; aquí solo soltamos el bloqueo de scroll
+    modeSheet.querySelectorAll("[data-close]").forEach((b) => {
+      b.addEventListener("click", () => document.body.classList.remove("mode-open"));
+    });
+    addEventListener("keydown", (e) => {
+      if (e.key === "Escape") document.body.classList.remove("mode-open");
+    });
+    modeSheet.querySelectorAll("[data-mode-opt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.modeOpt;
+        if (mode !== "delivery" && mode !== "pickup") return;
+        const prev = storage.get(PREF_KEY, {}) || {};
+        storage.set(PREF_KEY, { ...prev, mode });
+        goWithFlag(`/domicilio/index.html?mode=${mode}`);
+      });
+    });
+  }
+
   if (miniBtn) {
     miniBtn.addEventListener("click", () => {
       if (!lastSummary.count) return;
-      goWithFlag("/checkout");
+      // Abre la hoja de resumen del pedido (la misma que el botón de la bolsa)
+      const bag = $("#mesaBtn");
+      if (bag) bag.click();
     });
   }
 
@@ -283,8 +363,10 @@
 
   let lastCount = 0;
   let cartReady = false;
+  let lastMesa = [];
   document.addEventListener("carta:mesa", (e) => {
-    syncPedido(e.detail?.mesa || []);
+    lastMesa = e.detail?.mesa || [];
+    syncPedido(lastMesa);
     const c = lastSummary;
     if (!c.count) {
       hideMiniCart();
@@ -298,18 +380,39 @@
   });
   document.addEventListener("carta:lang", () => {
     renderOrderContext();
-    renderMiniCart();
+    syncPedido(lastMesa);
+    updateModeSheet();
   });
 
   const cont = $("#cartContinue");
   if (cont) {
     cont.addEventListener("click", () => {
       if (!lastSummary.count) return;
-      goWithFlag("/checkout");
+      openModeSheet();
     });
   }
 
+  /* ---------- burbujas rápidas tipo Glovo ---------- */
+  const hubBtns = $$("#glovoHub [data-jump]");
+  hubBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.jump;
+      const target = id ? document.getElementById(id) : null;
+      hubBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
+      if (target) {
+        target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      }
+    });
+  });
+
   /* ---------- arranque ---------- */
   renderOrderContext();
-  syncPedido(storage.get(CART_KEY, []));
+  lastMesa = storage.get(CART_KEY, []);
+  if (!Array.isArray(lastMesa)) lastMesa = [];
+  syncPedido(lastMesa);
+  // El carrito guardado ya cuenta como punto de partida: así el primer producto que
+  // se añade después de cargar la página también dispara el popup.
+  lastCount = lastSummary.count;
+  cartReady = true;
+  updateModeSheet();
 })();

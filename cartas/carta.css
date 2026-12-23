@@ -452,6 +452,22 @@ a{color:inherit}
 .mesa-list{gap:10px;margin-top:16px}
 .mesa-list li{position:relative;align-items:center;gap:12px;padding:10px 10px 10px 10px;border-radius:20px;background:#fff;box-shadow:0 8px 20px -14px rgba(60,30,15,.6),inset 0 0 0 1px rgba(96,59,42,.08);animation:mesain .35s var(--ease) both}
 @keyframes mesain{from{opacity:0;transform:translateY(8px)}}
+/* Vaciar la comanda: las líneas se deslizan y desvanecen en cascada, el pie se va y el estado vacío entra con rebote */
+.mesa-list.is-clearing li{pointer-events:none}
+.mesa-list li.is-clearing{animation:mesaOut .34s cubic-bezier(.45,0,.8,.25) both;animation-delay:var(--out-delay,0ms)}
+@keyframes mesaOut{
+  0%{opacity:1;transform:none}
+  45%{opacity:.6;transform:translateX(-9px) scale(.97)}
+  100%{opacity:0;transform:translateX(-14px) scale(.93)}
+}
+.mesa.is-clearing .mesa-foot{animation:mesaFootOut .3s ease both}
+@keyframes mesaFootOut{to{opacity:0;transform:translateY(10px)}}
+.mesa-list .mesa-empty.is-in{animation:mesaEmptyIn .5s cubic-bezier(.2,1.5,.4,1) both!important}
+@keyframes mesaEmptyIn{
+  0%{opacity:0;transform:scale(.82) translateY(10px)}
+  55%{opacity:1;transform:scale(1.03) translateY(-2px)}
+  100%{opacity:1;transform:none}
+}
 .mesa-list img{width:58px;height:58px;border-radius:16px}
 .mesa-list .mn{display:flex;flex-direction:column;gap:3px;font-family:var(--disp);font-weight:800;font-size:14.5px;letter-spacing:-.02em}
 .mesa-list .mn small{font-family:var(--text);font-weight:700;font-size:12.5px;line-height:1.3;opacity:.65;letter-spacing:0}

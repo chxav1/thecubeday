@@ -708,7 +708,36 @@
     if (l.qty <= 0) mesa.splice(Number(b.dataset.i), 1);
     renderMesa();
   });
-  $('#mesaClear').addEventListener('click', () => { mesa = []; renderMesa(); });
+  // Vaciar la comanda con animación: las líneas salen escalonadas y luego entra el estado vacío
+  let clearing = false;
+  function clearMesa() {
+    if (clearing || !mesa.length) return;
+    const listEl = $('#mesaList');
+    const rows = listEl ? [...listEl.children] : [];
+    const sheet = $('#mesa');
+    const finish = () => {
+      clearing = false;
+      mesa = [];
+      renderMesa();
+      const emp = $('#mesaList .mesa-empty');
+      if (emp && !reduceMotion) emp.classList.add('is-in');
+      toast(T(PEDIDO ? 'Pedido vaciado' : 'Mesa vaciada'));
+    };
+    if (reduceMotion || !sheet || !rows.length) { finish(); return; }
+    clearing = true;
+    sheet.classList.add('is-clearing');
+    if (listEl) listEl.classList.add('is-clearing');
+    rows.forEach((li, i) => {
+      li.style.setProperty('--out-delay', `${i * 45}ms`);
+      li.classList.add('is-clearing');
+    });
+    setTimeout(() => {
+      sheet.classList.remove('is-clearing');
+      if (listEl) listEl.classList.remove('is-clearing');
+      finish();
+    }, 360 + (rows.length - 1) * 45);
+  }
+  $('#mesaClear').addEventListener('click', clearMesa);
   addEventListener('storage', (e) => { if (e.key === MESA_KEY) { mesa = store.get(MESA_KEY, []); renderMesa(); } });
 
   /* ---------- selector de idioma */

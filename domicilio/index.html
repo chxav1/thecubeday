@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Entrega y recogida · The Cube del Alma</title>
+  <title data-t="Entrega y recogida · The Cube del Alma">Entrega y recogida · The Cube del Alma</title>
   <meta name="description" content="Pide a domicilio o para recoger en The Cube Day, The Cube Fusion o The Cube de la Font en Tarragona. Elige ubicación en el mapa o reserva tu hora de recogida.">
   <meta name="theme-color" content="#191a1c">
   <link rel="icon" href="/img/logo-alma-emblema.webp" type="image/webp">
@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="/domicilio.css?v=8">
+  <link rel="stylesheet" href="/domicilio.css?v=17">
   <script>try{if(sessionStorage.getItem("cube_flag_in")==="1"){sessionStorage.removeItem("cube_flag_in");document.documentElement.classList.add("flag-enter")}}catch(e){}</script>
 </head>
 <body data-loc="" data-view="pick">
@@ -30,9 +30,11 @@
   </div>
 
   <!-- Emblema para volver a la web -->
-  <a class="home" href="/" aria-label="Volver a la web de The Cube del Alma">
-    <img src="/img/logo-alma-emblema.webp" alt="" width="46" height="46">
-  </a>
+  <div class="topnav">
+    <a class="home" href="/" aria-label="Volver a la web de The Cube del Alma" data-ta="Volver a la web de The Cube del Alma">
+      <img src="/img/logo-alma-emblema.webp" alt="" width="46" height="46">
+    </a>
+  </div>
 
   <main class="page">
     <!-- ============================================================
@@ -40,50 +42,50 @@
          ============================================================ -->
     <section class="pick" id="pick" aria-labelledby="pickTitle">
       <header class="pick__head">
-        <p class="pick__kicker"><span class="kicker-dot" aria-hidden="true"></span>Pedidos · The Cube del Alma</p>
-        <h1 class="pick__title" id="pickTitle">¿Cómo lo<br>quieres hoy?</h1>
-        <p class="pick__lead">Arepas, bravas, tequeños y cócteles recién hechos en Tarragona. Elige si te lo llevamos o pasas a por ello.</p>
+        <p class="pick__kicker"><span class="kicker-dot" aria-hidden="true"></span><span data-t="Pedidos · The Cube del Alma">Pedidos · The Cube del Alma</span></p>
+        <h1 class="pick__title" id="pickTitle" data-th="¿Cómo lo<br>quieres hoy?">¿Cómo lo<br>quieres hoy?</h1>
+        <p class="pick__lead" data-t="Arepas, bravas, tequeños y cócteles recién hechos en Tarragona. Elige si te lo llevamos o pasas a por ello.">Arepas, bravas, tequeños y cócteles recién hechos en Tarragona. Elige si te lo llevamos o pasas a por ello.</p>
       </header>
 
       <div class="pick__saved" id="savedBanner" hidden>
         <span class="pick__saved-dot" aria-hidden="true"></span>
         <p id="savedText"></p>
-        <button type="button" class="pick__saved-btn" id="resumeSaved">Cambiar</button>
+        <button type="button" class="pick__saved-btn" id="resumeSaved" data-t="Cambiar">Cambiar</button>
       </div>
 
       <div class="pick__cards pick__cards--dual">
         <!-- Entrega a domicilio -->
         <button type="button" class="card-mode" data-mode="delivery">
           <img class="card-mode__bg" src="/img/arepas-plate.webp" alt="">
-          <span class="card-mode__badge">20–40 min</span>
-          <b>Entrega a<br>domicilio</b>
-          <span>Usa tu ubicación o marca tu calle en el mapa. Repartimos en Tarragona ciudad.</span>
-          <ul class="card-mode__perks" aria-label="Ventajas de entrega">
-            <li>Envío gratis desde 22 €</li>
-            <li>Mapa interactivo</li>
+          <span class="card-mode__badge" data-t="20–40 min">20–40 min</span>
+          <b data-th="Entrega a<br>domicilio">Entrega a<br>domicilio</b>
+          <span data-t="Usa tu ubicación o marca tu calle en el mapa. Repartimos en Tarragona ciudad.">Usa tu ubicación o marca tu calle en el mapa. Repartimos en Tarragona ciudad.</span>
+          <ul class="card-mode__perks" aria-label="Ventajas de entrega" data-ta="Ventajas de entrega">
+            <li data-t="Envío gratis desde 22 €">Envío gratis desde 22 €</li>
+            <li data-t="Mapa interactivo">Mapa interactivo</li>
           </ul>
-          <em>Elegir entrega</em>
+          <em data-t="Elegir entrega">Elegir entrega</em>
         </button>
 
         <!-- Recogida en el local -->
         <button type="button" class="card-mode card-mode--pickup" data-mode="pickup">
           <img class="card-mode__bg" src="/img/day-lamp.webp" alt="">
-          <span class="card-mode__badge card-mode__badge--alt">Sin gastos de envío</span>
-          <b>Recogida<br>en el local</b>
-          <span>Elige Day, Fusion o de la Font, el día (hoy hasta una semana) y la hora.</span>
-          <ul class="card-mode__perks" aria-label="Ventajas de recogida">
-            <li>Lo antes posible</li>
-            <li>Sin colas</li>
+          <span class="card-mode__badge card-mode__badge--alt" data-t="Sin gastos de envío">Sin gastos de envío</span>
+          <b data-th="Recogida<br>en el local">Recogida<br>en el local</b>
+          <span data-t="Elige Day, Fusion o de la Font, el día (hoy hasta una semana) y la hora.">Elige Day, Fusion o de la Font, el día (hoy hasta una semana) y la hora.</span>
+          <ul class="card-mode__perks" aria-label="Ventajas de recogida" data-ta="Ventajas de recogida">
+            <li data-t="Lo antes posible">Lo antes posible</li>
+            <li data-t="Sin colas">Sin colas</li>
           </ul>
-          <em>Elegir recogida</em>
+          <em data-t="Elegir recogida">Elegir recogida</em>
         </button>
       </div>
 
       <div class="pick__foot">
-        <p class="pick__alt">¿Alguna duda con tu pedido? Llámanos: <a href="tel:+34657063825">657 06 38 25</a></p>
+        <p class="pick__alt"><span data-t="¿Alguna duda con tu pedido? Llámanos: ">¿Alguna duda con tu pedido? Llámanos: </span><a href="tel:+34657063825">657 06 38 25</a></p>
         <div class="pick__links">
-          <a class="linkbtn linkbtn--light" href="/reservas">¿Prefieres reservar mesa?</a>
-          <a class="linkbtn linkbtn--light" href="/">Volver a la web</a>
+          <a class="linkbtn linkbtn--light" href="/domicilio/pedir.html" data-t="Volver a los productos">Volver a los productos</a>
+          <a class="linkbtn linkbtn--light" href="/" data-t="Volver a la web">Volver a la web</a>
         </div>
       </div>
     </section>
@@ -95,36 +97,50 @@
       <div class="book__top">
         <button type="button" class="book__back" data-back="pick">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Cambiar de modo
+          <span data-t="Cambiar de modo">Cambiar de modo</span>
         </button>
         <a class="book__call" href="tel:+34657063825">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.5 4-2 1.3a11 11 0 0 0 6.5 6.5l1.3-2 4 1.5v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-          <span>¿Dudas? <b>657 06 38 25</b></span>
+          <span data-th="¿Dudas? <b>657 06 38 25</b>">¿Dudas? <b>657 06 38 25</b></span>
         </a>
       </div>
 
       <header class="hero hero--delivery">
-        <img class="hero__img" src="/img/arepa-stack.webp" alt="">
         <div class="hero__shade" aria-hidden="true"></div>
         <div class="hero__brand">
           <span class="hero__ico" aria-hidden="true">
             <svg viewBox="0 0 24 24"><circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 17h6l2-9h-3M5 14 3 8h5M14 8h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </span>
           <div>
-            <p class="book__kicker">Entrega a domicilio</p>
-            <h1 class="book__title" id="deliveryTitle">¿Dónde te<br>lo <span class="book__name">llevamos</span>?</h1>
+            <p class="book__kicker" data-t="Entrega a domicilio">Entrega a domicilio</p>
+            <h1 class="book__title" id="deliveryTitle" data-th="¿Dónde te<br>lo <span class=&quot;book__name&quot;>llevamos</span>?">¿Dónde te<br>lo <span class="book__name">llevamos</span>?</h1>
           </div>
         </div>
-        <p class="hero__note">Tarragona ciudad (43001–43008).<br>Entrega media: 20–40 min.</p>
+        <p class="hero__note" data-th="Tarragona ciudad (43001–43008).<br>Entrega media: 20–40 min.">Tarragona ciudad (43001–43008).<br>Entrega media: 20–40 min.</p>
       </header>
 
       <div class="book__grid">
-        <form class="flow" id="deliveryForm" novalidate>
+        <div class="book__main">
+        <!-- Tu pedido: todos los detalles antes de la entrega -->
+        <section class="ord-card" id="deliveryOrder" aria-labelledby="dOrderTitle">
+          <header class="ord-card__head">
+            <h2 class="ord-card__title" id="dOrderTitle" data-t="Tu pedido">Tu pedido</h2>
+            <p class="ord-card__sub" id="dOrderSub"></p>
+          </header>
+          <ul class="ord-list" id="dOrderList"></ul>
+          <dl class="ord-tot" id="dOrderTotals" hidden></dl>
+          <p class="ord-note" id="dOrderNote"></p>
+          <a class="ord-edit" href="/domicilio/pedir.html" data-t="Añadir o editar productos">Añadir o editar productos</a>
+        </section>
+
+        <h2 class="book__h" id="deliveryDetailsTitle" data-t="Detalles de la entrega">Detalles de la entrega</h2>
+
+        <form class="flow" id="deliveryForm" novalidate aria-labelledby="deliveryDetailsTitle">
           <!-- Paso 1: Ubicación + mapa interactivo -->
           <section class="step" data-dstep="1" aria-labelledby="d1t">
             <header class="step__head">
               <span class="step__num" aria-hidden="true"><i>1</i></span>
-              <h2 class="step__title" id="d1t">Marca tu ubicación</h2>
+              <h2 class="step__title" id="d1t" data-t="Marca tu ubicación">Marca tu ubicación</h2>
               <span class="step__ctx" id="zoneBadge"></span>
             </header>
 
@@ -134,18 +150,18 @@
                   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
                 </span>
                 <span class="gps-btn__spin" aria-hidden="true"></span>
-                <span class="gps-btn__label" id="gpsLabel">Usar mi ubicación actual</span>
+                <span class="gps-btn__label" id="gpsLabel" data-t="Usar mi ubicación actual">Usar mi ubicación actual</span>
               </button>
-              <p class="gps-hint" id="gpsHint" aria-live="polite">O escribe tu calle y toca el mapa para fijar tu portal.</p>
+              <p class="gps-hint" id="gpsHint" aria-live="polite" data-t="O escribe tu calle y toca el mapa para fijar tu portal.">O escribe tu calle y toca el mapa para fijar tu portal.</p>
             </div>
 
             <!-- Buscador de direcciones -->
             <div class="addr-search">
-              <label class="visually-hidden" for="addrInput">Buscar calle o dirección en Tarragona</label>
+              <label class="visually-hidden" for="addrInput" data-t="Buscar calle o dirección en Tarragona">Buscar calle o dirección en Tarragona</label>
               <div class="addr-search__box">
                 <svg class="addr-search__ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-                <input class="inp inp--search" id="addrInput" type="search" autocomplete="street-address" placeholder="Escribe tu calle, número o plaza…" aria-autocomplete="list" aria-controls="addrList" aria-expanded="false">
-                <button type="button" class="addr-search__clear" id="addrClear" aria-label="Borrar dirección" hidden>
+                <input class="inp inp--search" id="addrInput" type="search" autocomplete="street-address" placeholder="Escribe tu calle, número o plaza…" data-tp="Escribe tu calle, número o plaza…" aria-autocomplete="list" aria-controls="addrList" aria-expanded="false">
+                <button type="button" class="addr-search__clear" id="addrClear" aria-label="Borrar dirección" data-ta="Borrar dirección" hidden>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
                 </button>
               </div>
@@ -154,30 +170,30 @@
 
             <!-- Mapa interactivo -->
             <div class="map-wrap" id="mapWrap">
-              <div class="map-canvas" id="deliveryMap" aria-label="Mapa interactivo de Tarragona para elegir la dirección de entrega"></div>
+              <div class="map-canvas" id="deliveryMap" aria-label="Mapa interactivo de Tarragona para elegir la dirección de entrega" data-ta="Mapa interactivo de Tarragona para elegir la dirección de entrega"></div>
               <div class="map-fallback" id="mapFallback" hidden>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-                <b>No se pudo cargar el mapa ahora</b>
-                <p>No pasa nada: elige una dirección de la lista de arriba o usa el botón de ubicación actual.</p>
+                <b data-t="No se pudo cargar el mapa ahora">No se pudo cargar el mapa ahora</b>
+                <p data-t="No pasa nada: elige una dirección de la lista de arriba o usa el botón de ubicación actual.">No pasa nada: elige una dirección de la lista de arriba o usa el botón de ubicación actual.</p>
               </div>
 
               <div class="map-hud-top">
                 <span class="map-chip" id="mapChip">
                   <i aria-hidden="true"></i>
-                  <span id="mapChipText">Toca el mapa para fijar tu portal</span>
+                  <span id="mapChipText" data-t="Toca el mapa para fijar tu portal">Toca el mapa para fijar tu portal</span>
                 </span>
                 <span class="map-chip map-chip--sat">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5c2.6 2.5 4 5.4 4 8.5s-1.4 6-4 8.5c-2.6-2.5-4-5.4-4-8.5s1.4-6 4-8.5Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
-                  Satélite
+                  <span data-t="Satélite">Satélite</span>
                 </span>
               </div>
 
               <div class="map-hud-bottom">
                 <div class="map-addr">
-                  <small id="mapAddrLabel">Punto de entrega</small>
-                  <b id="mapAddrVal">Tarragona · Toca el mapa o usa tu ubicación</b>
+                  <small id="mapAddrLabel" data-t="Punto de entrega">Punto de entrega</small>
+                  <b id="mapAddrVal" data-t="Tarragona · Toca el mapa o usa tu ubicación">Tarragona · Toca el mapa o usa tu ubicación</b>
                 </div>
-                <button type="button" class="map-recenter" id="mapRecenter" aria-label="Centrar en mi ubicación">
+                <button type="button" class="map-recenter" id="mapRecenter" aria-label="Centrar en mi ubicación" data-ta="Centrar en mi ubicación">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
                 </button>
               </div>
@@ -188,7 +204,7 @@
                 <b id="zoneAlertTitle"></b>
                 <p id="zoneAlertText"></p>
               </div>
-              <button type="button" class="btn btn--acc btn--sm" id="switchToPickup" hidden>Cambiar a recogida</button>
+              <button type="button" class="btn btn--acc btn--sm" id="switchToPickup" data-t="Cambiar a recogida" hidden>Cambiar a recogida</button>
             </div>
             <p class="step__msg" id="dMsg1" aria-live="polite"></p>
           </section>
@@ -197,18 +213,18 @@
           <section class="step" data-dstep="2" aria-labelledby="d2t">
             <header class="step__head">
               <span class="step__num" aria-hidden="true"><i>2</i></span>
-              <h2 class="step__title" id="d2t">Detalles del portal</h2>
+              <h2 class="step__title" id="d2t" data-t="Detalles del portal">Detalles del portal</h2>
             </header>
             <div class="fields">
               <div class="field">
-                <label for="fDoor">Piso, puerta o bloque</label>
+                <label for="fDoor" data-t="Piso, puerta o bloque">Piso, puerta o bloque</label>
                 <div class="field__box">
-                  <input class="inp" id="fDoor" type="text" maxlength="60" placeholder="Ej. 2º B, escalera izq." autocomplete="address-line2" aria-required="true">
+                  <input class="inp" id="fDoor" type="text" maxlength="60" placeholder="Ej. 2º B, escalera izq." data-tp="Ej. 2º B, escalera izq." autocomplete="address-line2" aria-required="true">
                 </div>
                 <p class="field__err" id="eDoor"></p>
               </div>
               <div class="field">
-                <label for="fCp">Código postal</label>
+                <label for="fCp" data-t="Código postal">Código postal</label>
                 <div class="field__box">
                   <input class="inp" id="fCp" type="text" inputmode="numeric" maxlength="5" placeholder="43003">
                   <svg class="field__ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -216,30 +232,23 @@
                 <p class="field__err" id="eCp"></p>
               </div>
               <div class="field field--full">
-                <label for="fRef">Notas para el repartidor <span class="opt">(opcional)</span></label>
-                <div class="tags" id="deliveryTags" role="group" aria-label="Atajos de entrega"></div>
-                <textarea class="inp inp--area" id="fRef" rows="2" maxlength="160" placeholder="Timbre roto, dejar en recepción, frente a la plaza…"></textarea>
+                <label for="fRef" data-th="Notas para el repartidor <span class=&quot;opt&quot;>(opcional)</span>">Notas para el repartidor <span class="opt">(opcional)</span></label>
+                <div class="tags" id="deliveryTags" role="group" aria-label="Atajos de entrega" data-ta="Atajos de entrega"></div>
+                <textarea class="inp inp--area" id="fRef" rows="2" maxlength="160" placeholder="Timbre roto, dejar en recepción, frente a la plaza…" data-tp="Timbre roto, dejar en recepción, frente a la plaza…" resize="none"></textarea>
               </div>
             </div>
           </section>
 
-          <!-- Paso 3: Local sugerido -->
-          <section class="step" data-dstep="3" aria-labelledby="d3t">
-            <header class="step__head">
-              <span class="step__num" aria-hidden="true"><i>3</i></span>
-              <h2 class="step__title" id="d3t">¿Desde qué local te lo preparamos?</h2>
-            </header>
-            <div class="store-grid" id="deliveryStores" role="radiogroup" aria-labelledby="d3t"></div>
-          </section>
         </form>
+        </div>
 
-        <aside class="side" aria-label="Resumen de entrega">
+        <aside class="side" aria-label="Resumen de entrega" data-ta="Resumen de entrega">
           <div class="tk" id="deliveryTicket"></div>
           <button type="button" class="cta cta--big" id="ctaDelivery">
-            <span class="cta__text">Siguiente</span>
+            <span class="cta__text" data-t="Siguiente">Siguiente</span>
           </button>
           <p class="cta-hint" id="ctaDeliveryHint" aria-live="polite" hidden></p>
-          <p class="legal">Tus datos solo se guardan en este dispositivo para agilizar tu pedido.</p>
+          <p class="legal" data-t="Tus datos solo se guardan en este dispositivo para agilizar tu pedido.">Tus datos solo se guardan en este dispositivo para agilizar tu pedido.</p>
         </aside>
       </div>
     </section>
@@ -251,11 +260,11 @@
       <div class="book__top">
         <button type="button" class="book__back" data-back="pick">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Cambiar de modo
+          <span data-t="Cambiar de modo">Cambiar de modo</span>
         </button>
         <a class="book__call" href="tel:+34657063825">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.5 4-2 1.3a11 11 0 0 0 6.5 6.5l1.3-2 4 1.5v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-          <span>¿Prefieres llamar? <b>657 06 38 25</b></span>
+          <span data-th="¿Prefieres llamar? <b>657 06 38 25</b>">¿Prefieres llamar? <b>657 06 38 25</b></span>
         </a>
       </div>
 
@@ -265,7 +274,7 @@
         <div class="hero__brand">
           <img class="book__logo" id="pickupLogo" src="/img/logo-day.webp" alt="" width="76" height="76">
           <div>
-            <p class="book__kicker">Recogida en local</p>
+            <p class="book__kicker" data-t="Recogida en local">Recogida en local</p>
             <h1 class="book__title" id="pickupTitle">The Cube <span class="book__name" id="pickupName">Day</span></h1>
           </div>
         </div>
@@ -276,11 +285,11 @@
         <form class="flow" id="pickupForm" novalidate>
           <!-- Barra de progreso móvil -->
           <div class="progress" id="pProgress">
-            <p class="progress__label" id="pProgressLabel">Paso 1 de 3</p>
+            <p class="progress__label" id="pProgressLabel" data-t="Paso 1 de 3">Paso 1 de 3</p>
             <ol class="progress__bar">
-              <li><button type="button" data-pgo="1" aria-label="Paso 1: local"></button></li>
-              <li><button type="button" data-pgo="2" aria-label="Paso 2: día"></button></li>
-              <li><button type="button" data-pgo="3" aria-label="Paso 3: hora"></button></li>
+              <li><button type="button" data-pgo="1" aria-label="Paso 1: local" data-ta="Paso 1: local"></button></li>
+              <li><button type="button" data-pgo="2" aria-label="Paso 2: día" data-ta="Paso 2: día"></button></li>
+              <li><button type="button" data-pgo="3" aria-label="Paso 3: hora" data-ta="Paso 3: hora"></button></li>
             </ol>
           </div>
 
@@ -288,7 +297,7 @@
           <section class="step" data-pstep="1" aria-labelledby="p1t">
             <header class="step__head">
               <span class="step__num" aria-hidden="true"><i>1</i></span>
-              <h2 class="step__title" id="p1t" tabindex="-1">¿En qué local lo recoges?</h2>
+              <h2 class="step__title" id="p1t" tabindex="-1" data-t="¿En qué local lo recoges?">¿En qué local lo recoges?</h2>
             </header>
             <div class="store-grid" id="pickupStores" role="radiogroup" aria-labelledby="p1t"></div>
             <p class="step__msg" id="pMsg1" aria-live="polite"></p>
@@ -298,8 +307,8 @@
           <section class="step" data-pstep="2" aria-labelledby="p2t">
             <header class="step__head">
               <span class="step__num" aria-hidden="true"><i>2</i></span>
-              <h2 class="step__title" id="p2t" tabindex="-1">¿Qué día?</h2>
-              <span class="step__ctx">Hoy y próximos 7 días</span>
+              <h2 class="step__title" id="p2t" tabindex="-1" data-t="¿Qué día?">¿Qué día?</h2>
+              <span class="step__ctx" data-t="Hoy y próximos 7 días">Hoy y próximos 7 días</span>
             </header>
             <div class="days" id="pickupDays" role="radiogroup" aria-labelledby="p2t"></div>
             <p class="step__msg" id="pMsg2" aria-live="polite"></p>
@@ -309,7 +318,7 @@
           <section class="step" data-pstep="3" aria-labelledby="p3t">
             <header class="step__head">
               <span class="step__num" aria-hidden="true"><i>3</i></span>
-              <h2 class="step__title" id="p3t" tabindex="-1">¿A qué hora?</h2>
+              <h2 class="step__title" id="p3t" tabindex="-1" data-t="¿A qué hora?">¿A qué hora?</h2>
               <p class="step__ctx" id="pickupHourCtx"></p>
             </header>
 
@@ -319,13 +328,13 @@
           </section>
         </form>
 
-        <aside class="side" aria-label="Resumen de recogida">
+        <aside class="side" aria-label="Resumen de recogida" data-ta="Resumen de recogida">
           <div class="tk" id="pickupTicket"></div>
           <button type="button" class="cta cta--big" id="ctaPickup">
-            <span class="cta__text">Siguiente</span>
+            <span class="cta__text" data-t="Siguiente">Siguiente</span>
           </button>
           <p class="cta-hint" id="ctaPickupHint" aria-live="polite" hidden></p>
-          <p class="legal">Sin gastos de envío. Pásate a la hora elegida y recoge tu pedido.</p>
+          <p class="legal" data-t="Sin gastos de envío. Pásate a la hora elegida y recoge tu pedido.">Sin gastos de envío. Pásate a la hora elegida y recoge tu pedido.</p>
         </aside>
       </div>
     </section>
@@ -337,19 +346,19 @@
       <div class="done__badge" aria-hidden="true">
         <svg viewBox="0 0 52 52"><circle class="done__ring" cx="26" cy="26" r="23" fill="none" stroke="currentColor" stroke-width="3"/><path class="done__tick" d="m15 27 7.5 7.5L37.5 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </div>
-      <h1 class="done__title" id="doneTitle" tabindex="-1">¡Todo listo!</h1>
+      <h1 class="done__title" id="doneTitle" tabindex="-1" data-t="¡Todo listo!">¡Todo listo!</h1>
       <p class="done__sub" id="doneSub"></p>
 
       <article class="pass" id="donePass">
         <header class="pass__head">
           <img class="pass__logo" id="doneLogo" src="/img/logo-alma-emblema.webp" alt="" width="54" height="54">
           <div>
-            <small id="doneKicker">Entrega a domicilio</small>
+            <small id="doneKicker" data-t="Entrega a domicilio">Entrega a domicilio</small>
             <b id="doneStore">The Cube del Alma</b>
           </div>
         </header>
         <div class="pass__code">
-          <small>Tu selección guardada</small>
+          <small data-t="Tu selección guardada">Tu selección guardada</small>
           <div class="pass__coderow">
             <strong id="doneHeadline">—</strong>
           </div>
@@ -357,16 +366,16 @@
         <div class="pass__body">
           <dl class="pass__grid" id="doneGrid"></dl>
           <div class="pass__actions">
-            <button type="button" class="btn btn--acc" id="editChoiceBtn">Editar elección</button>
-            <a class="btn btn--line" href="/carta">Ver la carta</a>
+            <button type="button" class="btn btn--acc" id="editChoiceBtn" data-t="Editar elección">Editar elección</button>
+            <a class="btn btn--line" href="/carta" data-t="Ver la carta">Ver la carta</a>
           </div>
-          <p class="pass__note">Esta es la primera parte del flujo de pedidos a domicilio. Tu dirección y horario ya quedan guardados en este dispositivo para el siguiente paso.</p>
+          <p class="pass__note" data-t="Esta es la primera parte del flujo de pedidos a domicilio. Tu dirección y horario ya quedan guardados en este dispositivo para el siguiente paso.">Esta es la primera parte del flujo de pedidos a domicilio. Tu dirección y horario ya quedan guardados en este dispositivo para el siguiente paso.</p>
         </div>
       </article>
 
       <div class="done__more">
-        <button type="button" class="btn btn--ghost" id="restartBtn">Cambiar entrega / recogida</button>
-        <a class="btn btn--ghost" href="/">Volver a la web</a>
+        <button type="button" class="btn btn--ghost" id="restartBtn" data-t="Cambiar entrega / recogida">Cambiar entrega / recogida</button>
+        <a class="btn btn--ghost" href="/" data-t="Volver a la web">Volver a la web</a>
       </div>
     </section>
   </main>
@@ -375,11 +384,11 @@
   <div class="bar" id="bar">
     <p class="bar__sum" id="barSum"></p>
     <div class="bar__row">
-      <button type="button" class="roundbtn roundbtn--bar" id="barBack" aria-label="Volver">
+      <button type="button" class="roundbtn roundbtn--bar" id="barBack" aria-label="Volver" data-ta="Volver">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <button type="button" class="cta" id="ctaBar">
-        <span class="cta__text">Confirmar</span>
+        <span class="cta__text" data-t="Confirmar">Confirmar</span>
       </button>
     </div>
   </div>
@@ -389,7 +398,10 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/carta-i18n.js?v=63"></script>
+  <script src="/pedir-i18n.js?v=4"></script>
+  <script src="/domicilio-i18n.js?v=1"></script>
   <script src="/domicilio-data.js?v=1"></script>
-  <script src="/domicilio.js?v=11"></script>
+  <script src="/domicilio.js?v=18"></script>
 </body>
 </html>

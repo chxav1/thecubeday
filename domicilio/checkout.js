@@ -25,6 +25,20 @@
   function fmt(p) {
     return new Intl.NumberFormat(LOCALE[getLang()] || "es-ES", { style: "currency", currency: "EUR" }).format(p || 0);
   }
+  function T(s, vars) {
+    const l = getLang();
+    let out = l && l !== "es" ? (((window.I18N || {})[l] || {})[s] || s) : s;
+    if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
+    return out;
+  }
+  function applyStatic() {
+    document.documentElement.lang = getLang();
+    $$("[data-t]").forEach((el) => { el.textContent = T(el.getAttribute("data-t")); });
+    $$("[data-th]").forEach((el) => { el.innerHTML = T(el.getAttribute("data-th")); });
+    $$("[data-ta]").forEach((el) => el.setAttribute("aria-label", T(el.getAttribute("data-ta"))));
+    $$("[data-tp]").forEach((el) => el.setAttribute("placeholder", T(el.getAttribute("data-tp"))));
+  }
+  applyStatic();
 
   /* ==================================================================
      CORTINA DE LA BANDERA VENEZOLANA
@@ -121,13 +135,26 @@
   const DATA = window.DOMICILIO || {};
   const STORES = DATA.stores || [];
   const pref = storage.get(PREF_KEY, null);
+  // Volver y Editar llevan directamente al modo en el que estabas (domicilio o recogida)
+  const backMode = pref?.mode === "delivery" || pref?.mode === "pickup" ? pref.mode : "";
+  if (backMode) {
+    const modeUrl = `/domicilio/index.html?mode=${backMode}`;
+    $$(".ck-back, .ck-info__edit").forEach((a) => {
+      a.setAttribute("href", modeUrl);
+      a.setAttribute("data-flag-link", modeUrl);
+    });
+  }
   const rawCart = storage.get(CART_KEY, []);
   const cart = (Array.isArray(rawCart) ? rawCart : []).filter((l) => l && (l.name || l.n) && (l.qty || 0) > 0);
   const store = STORES.find((s) => s.id === pref?.storeId) || STORES[0] || {
     id: "day", name: "The Cube Day", fee: 2.5, freeOver: 25, eta: "25–35 min", prep: 20, address: "C/ Castellers de Tarragona, 1",
   };
 
-  if (pref?.storeId && ["day", "fusion", "font"].includes(pref.storeId)) {
+  // En entrega el checkout usa la estética blanco y negro de /domicilio;
+  // en recogida se mantiene el tema del local.
+  const mode = pref?.mode === "delivery" ? "delivery" : pref?.mode === "pickup" ? "pickup" : "";
+  if (mode) document.body.dataset.view = mode;
+  if (mode !== "delivery" && pref?.storeId && ["day", "fusion", "font"].includes(pref.storeId)) {
     document.body.dataset.loc = pref.storeId;
   }
 
@@ -140,7 +167,7 @@
     const dt = y && m && d ? new Date(y, m - 1, d) : new Date(iso);
     if (isNaN(dt)) return iso;
     try {
-      return new Intl.DateTimeFormat("es-ES", { weekday: "short", day: "numeric", month: "short" }).format(dt);
+      return new Intl.DateTimeFormat(LOCALE[getLang()] || "es-ES", { weekday: "short", day: "numeric", month: "short" }).format(dt);
     } catch { return iso; }
   }
 
@@ -154,27 +181,27 @@
     if (pref?.mode === "pickup") {
       ico.className = "ck-info__ico is-pickup";
       ico.innerHTML = BAG;
-      tag.textContent = "Recogida en el local";
+      tag.textContent = T("Recogida en local");
       place.textContent = store.address;
       timeTxt.textContent = pref.asap
-        ? `Lo antes posible (~${store.prep || 20} min)`
-        : [dateLabel(pref.date), pref.time].filter(Boolean).join(" · ") || `En ~${store.prep || 20} min`;
+        ? T("Lo antes posible (~{min} min)", { min: store.prep || 20 })
+        : [dateLabel(pref.date), pref.time].filter(Boolean).join(" · ") || T("En ~{min} min", { min: store.prep || 20 });
       storeTxt.textContent = store.name;
     } else if (pref?.mode === "delivery") {
       ico.className = "ck-info__ico";
       ico.innerHTML = SCOOTER;
-      tag.textContent = "Entrega a domicilio";
+      tag.textContent = T("Entrega a domicilio");
       const addr = [pref.address, pref.door].filter(Boolean).join(", ");
-      place.textContent = `${addr || "Dirección sin indicar"}${pref.cp ? ` (${pref.cp})` : ""}`;
-      timeTxt.textContent = `Estimado: ${store.eta || "25–35 min"}`;
-      storeTxt.textContent = `Sale de ${store.name}`;
+      place.textContent = `${addr || T("Dirección sin indicar")}${pref.cp ? ` (${pref.cp})` : ""}`;
+      timeTxt.textContent = T("Estimado: {eta}", { eta: store.eta || "25–35 min" });
+      storeTxt.textContent = T("Sale de {store}", { store: store.name });
     } else {
       ico.className = "ck-info__ico";
       ico.innerHTML = SCOOTER;
-      tag.textContent = "Entrega o recogida";
-      place.textContent = "Aún no has elegido dirección ni local";
-      timeTxt.textContent = "Por definir";
-      storeTxt.textContent = "Pulsa Editar para elegirlo";
+      tag.textContent = T("Entrega o recogida");
+      place.textContent = T("Aún no has elegido dirección ni local");
+      timeTxt.textContent = T("Por definir");
+      storeTxt.textContent = T("Pulsa Editar para elegirlo");
     }
   }
 
@@ -202,8 +229,8 @@
 
     const list = $("#ckItems");
     list.innerHTML = cart.map((l) => {
-      const name = l.name || l.n || "Producto";
-      const picks = Array.isArray(l.picks) && l.picks.length ? l.picks.join(", ") : (Array.isArray(l.opts) ? l.opts.join(", ") : "");
+      const name = T(l.name || l.n || "Producto");
+      const picks = Array.isArray(l.picks) && l.picks.length ? l.picks.map((p) => T(p)).join(", ") : (Array.isArray(l.opts) ? l.opts.map((p) => T(p)).join(", ") : "");
       return `
         <li class="ck-item">
           <span class="ck-item__qty">${l.qty}×</span>
@@ -216,12 +243,12 @@
     }).join("");
 
     $("#ckSubtotal").textContent = fmt(summary.subtotal);
-    $("#ckFeeLabel").textContent = summary.isDelivery ? "Envío" : "Recogida en local";
+    $("#ckFeeLabel").textContent = summary.isDelivery ? T("Envío") : T("Recogida en local");
     const feeEl = $("#ckFee");
-    feeEl.textContent = summary.fee === 0 ? "Gratis" : fmt(summary.fee);
+    feeEl.textContent = summary.fee === 0 ? T("Gratis") : fmt(summary.fee);
     feeEl.classList.toggle("is-free", summary.fee === 0);
     $("#ckTotal").textContent = fmt(summary.total);
-    $("#ckPayLabel").textContent = `Pagar ${fmt(summary.total)}`;
+    $("#ckPayLabel").textContent = T("Pagar {total}", { total: fmt(summary.total) });
   }
 
   /* ==================================================================
@@ -279,25 +306,25 @@
   function validateField(key) {
     if (key === "name") {
       const v = nameIn.value.trim();
-      if (v.length < 2) { setError("name", "Escribe tu nombre."); return false; }
+      if (v.length < 2) { setError("name", T("Escribe tu nombre.")); return false; }
       setError("name", ""); return true;
     }
     if (key === "email") {
       const v = emailIn.value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { setError("email", "Introduce un correo válido."); return false; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { setError("email", T("Introduce un correo válido.")); return false; }
       setError("email", ""); return true;
     }
     if (key === "phone") {
       const digits = phoneIn.value.replace(/\D/g, "");
-      if (digits.length !== 9) { setError("phone", "Introduce un móvil válido de 9 dígitos."); return false; }
+      if (digits.length !== 9) { setError("phone", T("Introduce un móvil válido de 9 dígitos.")); return false; }
       setError("phone", ""); return true;
     }
     if (key === "privacy") {
-      if (!privacyIn.checked) { setError("privacy", "Debes confirmar que has leído la política de privacidad."); return false; }
+      if (!privacyIn.checked) { setError("privacy", T("Debes confirmar que has leído la política de privacidad.")); return false; }
       setError("privacy", ""); return true;
     }
     if (key === "terms") {
-      if (!termsIn.checked) { setError("terms", "Debes aceptar los términos y condiciones."); return false; }
+      if (!termsIn.checked) { setError("terms", T("Debes aceptar los términos y condiciones.")); return false; }
       setError("terms", ""); return true;
     }
     return true;
@@ -321,8 +348,8 @@
   function openLegal(key) {
     const item = (DATA.legal || {})[key];
     if (!item) return;
-    $("#legalTitle").textContent = item.title;
-    $("#legalBody").textContent = item.body;
+    $("#legalTitle").textContent = T(item.title);
+    $("#legalBody").textContent = T(item.body);
     legalModal.classList.add("open");
     legalModal.setAttribute("aria-hidden", "false");
   }
@@ -379,7 +406,7 @@
       payBtn.classList.remove("is-shake");
       void payBtn.offsetWidth;
       payBtn.classList.add("is-shake");
-      toast("Revisa los campos marcados antes de pagar.");
+      toast(T("Revisa los campos marcados antes de pagar."));
       const target = firstBad === "name" ? nameIn : firstBad === "email" ? emailIn : firstBad === "phone" ? phoneIn : firstBad === "privacy" ? privacyIn : termsIn;
       target.focus({ preventScroll: false });
       return;
@@ -396,7 +423,7 @@
     storage.set(CUSTOMER_KEY, customer);
 
     payBtn.classList.add("is-loading");
-    $("#ckPayLabel").textContent = "Procesando…";
+    $("#ckPayLabel").textContent = T("Procesando…");
 
     setTimeout(() => {
       const code = "TC-" + Math.floor(1000 + Math.random() * 9000);
@@ -411,10 +438,17 @@
       storage.del(CART_KEY);
 
       payBtn.classList.remove("is-loading");
-      $("#ckPayLabel").textContent = `Pagar ${fmt(summary.total)}`;
-      $("#doneCode").textContent = `Pedido #${code}`;
-      const modeTxt = pref?.mode === "pickup" ? `recogida en ${store.name}` : `entrega en ${pref?.address || store.name}`;
-      $("#doneMsg").textContent = `Gracias, ${customer.name}. Hemos registrado tu pedido por ${fmt(summary.total)} (${modeTxt}). Te enviaremos la confirmación a ${customer.email}.`;
+      $("#ckPayLabel").textContent = T("Pagar {total}", { total: fmt(summary.total) });
+      $("#doneCode").textContent = T("Pedido #{code}", { code });
+      const modeTxt = pref?.mode === "pickup"
+        ? T("recogida en {store}", { store: store.name })
+        : T("entrega en {store}", { store: pref?.address || store.name });
+      $("#doneMsg").textContent = T("Gracias, {name}. Hemos registrado tu pedido por {total} ({mode}). Te enviaremos la confirmación a {email}.", {
+        name: customer.name,
+        total: fmt(summary.total),
+        mode: modeTxt,
+        email: customer.email,
+      });
 
       doneModal.classList.add("open");
       doneModal.setAttribute("aria-hidden", "false");

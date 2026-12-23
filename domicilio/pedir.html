@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/carta.css?v=65">
-  <link rel="stylesheet" href="/pedir.css?v=7">
+  <link rel="stylesheet" href="/carta.css?v=66">
+  <link rel="stylesheet" href="/pedir.css?v=20">
   <script>try{if(sessionStorage.getItem("cube_flag_in")==="1"){sessionStorage.removeItem("cube_flag_in");document.documentElement.classList.add("flag-enter")}}catch(e){}</script>
 </head>
 <body>
@@ -55,37 +55,373 @@
 
   <header class="top" id="top">
     <div class="bar">
-      <a class="back" href="/domicilio/index.html" data-ta="Volver a entrega y recogida" aria-label="Volver a entrega y recogida"><img src="/img/logo-alma-emblema.webp" alt=""></a>
-      <h1></h1>
+      <a class="icon-btn back-btn" href="/" data-ta="Volver a la web" aria-label="Volver a la web">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
       <button class="icon-btn lang-btn" id="langBtn" data-ta="Cambiar idioma" aria-label="Cambiar idioma"></button>
-      <button class="icon-btn" id="findBtn" data-ta="Buscar y filtrar" aria-label="Buscar y filtrar" aria-expanded="false" aria-controls="find">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m20 20-4.2-4.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-        <i class="dot" id="findDot" hidden></i>
-      </button>
+      <label class="search glovo-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-4.2-4.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <input id="q" type="search" data-tp="¿Qué te apetece hoy?" placeholder="¿Qué te apetece hoy?" autocomplete="off" data-ta="Buscar en la carta" aria-label="Buscar en la carta">
+      </label>
       <button class="icon-btn mesa-btn" id="mesaBtn" data-ta="Ver tu pedido" aria-label="Ver tu pedido">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1.5 11h-13zM8 9V7a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
         <b id="mesaCount" hidden>0</b>
       </button>
     </div>
     <div class="find" id="find" hidden>
-      <label class="search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-4.2-4.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-        <input id="q" type="search" data-tp="Pollo, aguacate, queso…" placeholder="Pollo, aguacate, queso…" autocomplete="off" data-ta="Buscar en la carta" aria-label="Buscar en la carta">
-      </label>
-      <button class="veg" id="veg" aria-pressed="false" data-ta="Mostrar solo platos veggie" aria-label="Mostrar solo platos veggie"><span class="leaf"></span><span data-t="Veggie">Veggie</span></button>
+      <button class="icon-btn" id="findBtn" hidden aria-hidden="true" tabindex="-1"><i class="dot" id="findDot" hidden></i></button>
+      <button class="veg" id="veg" hidden aria-hidden="true" tabindex="-1" aria-pressed="false"></button>
     </div>
-    <nav class="tabs" id="tabs" data-ta="Secciones de la carta" aria-label="Secciones de la carta"></nav>
+    <nav class="tabs" id="tabs" hidden aria-hidden="true"></nav>
   </header>
 
-  <!-- Resumen del modo elegido (entrega / recogida) -->
-  <section class="order-ctx" id="orderCtx" aria-label="Datos de tu pedido">
-    <div class="order-ctx__card">
-      <span class="order-ctx__ico" id="ctxIco" aria-hidden="true"></span>
-      <div class="order-ctx__txt">
-        <b id="ctxTitle">Elige tu comida</b>
-        <small id="ctxSub">Cargando tu selección…</small>
+  <!-- Menú orbital estilo Glovo con bolas amorfas e iconos SVG -->
+  <section class="glovo-hub" id="glovoHub" aria-label="Categorías rápidas" data-ta="Categorías rápidas">
+    <div class="glovo-hub__head">
+      <p class="glovo-hub__kicker">The Cube del Alma</p>
+      <h2 data-t="¿Qué te apetece hoy?">¿Qué te apetece hoy?</h2>
+    </div>
+    <div class="glovo-orbit-stage">
+      <!-- Bola central fija -->
+      <button type="button" class="gb gb--arepas gb--hero" data-jump="c-arepas">
+        <span class="gb__ico" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="arBack" x1="16" y1="10" x2="50" y2="46" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#f2b95c"/><stop offset="1" stop-color="#c97b27"/>
+                </linearGradient>
+                <linearGradient id="arFront" x1="14" y1="20" x2="46" y2="56" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#ffec9e"/><stop offset=".55" stop-color="#fbd05b"/><stop offset="1" stop-color="#e9a62d"/>
+                </linearGradient>
+                <linearGradient id="arChicken" x1="10" y1="6" x2="46" y2="26" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#fff5cf"/><stop offset="1" stop-color="#f6ca62"/>
+                </linearGradient>
+              </defs>
+              <ellipse cx="31" cy="58.5" rx="20" ry="3.6" fill="#8a5a1a" opacity=".16"/>
+              <circle cx="35" cy="29" r="19" fill="url(#arBack)"/>
+              <rect x="8" y="19" width="17" height="6.4" rx="3.2" transform="rotate(-40 8 19)" fill="url(#arChicken)"/>
+              <rect x="13" y="9" width="16" height="6.2" rx="3.1" transform="rotate(-20 13 9)" fill="#fff0bd"/>
+              <rect x="24" y="5" width="16" height="6.2" rx="3.1" transform="rotate(2 24 5)" fill="url(#arChicken)"/>
+              <rect x="36" y="9" width="14" height="5.8" rx="2.9" transform="rotate(26 36 9)" fill="#ffe9a6"/>
+              <rect x="6" y="28" width="13" height="5.6" rx="2.8" transform="rotate(-76 6 28)" fill="#ffeda8"/>
+              <circle cx="16" cy="15" r="2.4" fill="#7dbb62"/>
+              <circle cx="31" cy="9" r="2.1" fill="#93cc77"/>
+              <circle cx="11" cy="24" r="1.9" fill="#7dbb62"/>
+              <circle cx="44" cy="14" r="1.8" fill="#e2573f"/>
+              <circle cx="23" cy="13" r="1.5" fill="#e2573f"/>
+              <circle cx="30" cy="37" r="19" fill="url(#arFront)"/>
+              <path d="M12.8 43c3.2 7.6 10.8 12.6 19 12.3 6.5-.2 12.2-3.2 15.6-7.9-4.2 3.4-9.4 5.2-15.4 5.3-8 .1-14.6-3.2-19.2-9.7Z" fill="#c07a20" opacity=".26"/>
+              <ellipse cx="22" cy="26" rx="8.5" ry="4.8" transform="rotate(-28 22 26)" fill="#fffbe2" opacity=".55"/>
+              <ellipse cx="25.5" cy="38.5" rx="2.5" ry="9.2" transform="rotate(34 25.5 38.5)" fill="#a2501e"/>
+              <ellipse cx="33.5" cy="37.5" rx="2.3" ry="8.2" transform="rotate(34 33.5 37.5)" fill="#a2501e"/>
+              <ellipse cx="41" cy="36" rx="2" ry="6.6" transform="rotate(34 41 36)" fill="#a2501e"/>
+            </svg>
+        </span>
+        <b data-t="Arepas">Arepas</b>
+      </button>
+
+      <!-- Anillo que gira alrededor de la bola central -->
+      <div class="glovo-orbit-ring">
+        <button type="button" class="gb gb--sat gb--nachos" style="--i:0" data-jump="g-aperitivos-nachos">
+          <span class="gb__inner">
+            <span class="gb__ico" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none">
+                <defs>
+                  <linearGradient id="naChip" x1="10" y1="10" x2="30" y2="36" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffe38f"/><stop offset="1" stop-color="#f0ac32"/>
+                  </linearGradient>
+                  <linearGradient id="naChip2" x1="30" y1="8" x2="46" y2="36" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fff0b8"/><stop offset="1" stop-color="#f6bd48"/>
+                  </linearGradient>
+                  <linearGradient id="naBowl" x1="12" y1="30" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fffdf7"/><stop offset="1" stop-color="#e6d3b2"/>
+                  </linearGradient>
+                  <linearGradient id="naGuac" x1="20" y1="25" x2="44" y2="35" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#b6dd7f"/><stop offset="1" stop-color="#71ab4e"/>
+                  </linearGradient>
+                  <linearGradient id="naCheese" x1="16" y1="20" x2="48" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffd761"/><stop offset="1" stop-color="#f2a627"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="32" cy="58" rx="23" ry="4" fill="#8a5a1a" opacity=".16"/>
+                <path d="M5.5 35 15 13.5c1-2.3 3-2.3 4 0L28 33Z" fill="url(#naChip)"/>
+                <path d="M18 33 29 9.5c1-2.3 3-2.3 4 0L42 32Z" fill="url(#naChip2)"/>
+                <path d="M34 32 44.5 13c1-2.2 3-2.2 4 0L58 34Z" fill="url(#naChip)"/>
+                <ellipse cx="32" cy="30" rx="15.5" ry="6" fill="url(#naGuac)"/>
+                <path d="M20 28.5c2.4-2.8 6.8-4.4 12-4.4s9.6 1.6 12 4.4" fill="none" stroke="#c9e89a" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+                <path d="M13 26.5c4.5-4.5 9.5-2.2 13.5-5.2 4-3 8.5 2.6 13-.4 3-2 6-3.2 9-2.4" stroke="url(#naCheese)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M22 34.5c3.6 1.4 7.6 1.4 11.2 0 2.6-1 5.2-.2 7.4 1.6" stroke="url(#naCheese)" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M8.5 31.5c.6 13.2 9.6 23.5 23.5 23.5s22.9-10.3 23.5-23.5Z" fill="url(#naBowl)"/>
+                <path d="M11.5 36c3 8.4 10.7 14 20.5 14s17.5-5.6 20.5-14" fill="none" stroke="#d8c09a" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+                <ellipse cx="32" cy="31.5" rx="23.5" ry="4.6" fill="#fffdf9"/>
+                <ellipse cx="32" cy="31.5" rx="20" ry="3.4" fill="#f2e3c9" opacity=".55"/>
+                <circle cx="20" cy="25.5" r="1.6" fill="#e2573f"/>
+                <circle cx="43" cy="23" r="1.5" fill="#e2573f"/>
+                <circle cx="35" cy="20.5" r="1.3" fill="#e2573f"/>
+                <circle cx="27" cy="38.5" r="1.2" fill="#fff4d2"/>
+                <circle cx="39" cy="39.5" r="1.1" fill="#fff4d2"/>
+                <path d="M21 38c1.4 1.8 3.2 2.8 5.4 3" stroke="#8bbf63" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <b data-t="Nachos">Nachos</b>
+          </span>
+        </button>
+
+        <button type="button" class="gb gb--sat gb--salchi" style="--i:1" data-jump="g-aperitivos-salchipapas">
+          <span class="gb__inner">
+            <span class="gb__ico" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none">
+                <defs>
+                  <linearGradient id="spFry" x1="20" y1="5" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fff0a6"/><stop offset="1" stop-color="#f2b02f"/>
+                  </linearGradient>
+                  <linearGradient id="spFry2" x1="34" y1="6" x2="44" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffe486"/><stop offset="1" stop-color="#ea9f24"/>
+                  </linearGradient>
+                  <linearGradient id="spCup" x1="16" y1="24" x2="48" y2="58" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffb39c"/><stop offset="1" stop-color="#e9644e"/>
+                  </linearGradient>
+                  <linearGradient id="spSausage" x1="18" y1="30" x2="42" y2="50" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#f28068"/><stop offset="1" stop-color="#d54934"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="32" cy="58.5" rx="20" ry="3.6" fill="#8a3a22" opacity=".16"/>
+                <rect x="17" y="9" width="7" height="24" rx="3.5" transform="rotate(-17 17 9)" fill="url(#spFry2)"/>
+                <rect x="24" y="6" width="7" height="26" rx="3.5" transform="rotate(-7 24 6)" fill="url(#spFry)"/>
+                <rect x="31" y="5" width="7" height="26" rx="3.5" transform="rotate(4 31 5)" fill="url(#spFry2)"/>
+                <rect x="38" y="8" width="7" height="24" rx="3.5" transform="rotate(15 38 8)" fill="url(#spFry)"/>
+                <rect x="44" y="13" width="6.6" height="20" rx="3.3" transform="rotate(26 44 13)" fill="url(#spFry2)"/>
+                <path d="M15 26h34l-3.6 24c-.4 3-3 5.4-6 5.4H24.6c-3 0-5.6-2.4-6-5.4Z" fill="url(#spCup)"/>
+                <ellipse cx="32" cy="26" rx="17" ry="4.6" fill="#ffc7b5"/>
+                <ellipse cx="32" cy="26" rx="14" ry="3.2" fill="#d9553f" opacity=".5"/>
+                <path d="M19 24.5c2.4-1.6 5-1.6 7.4 0" stroke="#ffd9cd" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+                <ellipse cx="23" cy="36" rx="6.2" ry="4.6" transform="rotate(-16 23 36)" fill="url(#spSausage)"/>
+                <ellipse cx="23" cy="36" rx="3.4" ry="2.2" transform="rotate(-16 23 36)" fill="#ffb6a3" opacity=".85"/>
+                <ellipse cx="40" cy="38" rx="6.2" ry="4.6" transform="rotate(14 40 38)" fill="url(#spSausage)"/>
+                <ellipse cx="40" cy="38" rx="3.4" ry="2.2" transform="rotate(14 40 38)" fill="#ffb6a3" opacity=".85"/>
+                <ellipse cx="29" cy="48" rx="6" ry="4.4" transform="rotate(-8 29 48)" fill="url(#spSausage)"/>
+                <ellipse cx="29" cy="48" rx="3.2" ry="2" transform="rotate(-8 29 48)" fill="#ffb6a3" opacity=".85"/>
+                <path d="M19 43c3 2.5 5.4.4 8.2-1.2 2.8-1.6 5.6-1.4 8.2.4 2.2 1.6 4.4 1.6 6.4.2" stroke="#ffd45c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M20.5 53.5 43.5 42" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".45"/>
+                <ellipse cx="21.5" cy="34.8" rx="1.4" ry="1" transform="rotate(-16 21.5 34.8)" fill="#fff" opacity=".6"/>
+              </svg>
+            </span>
+            <b data-t="Salchipapas">Salchipapas</b>
+          </span>
+        </button>
+
+        <button type="button" class="gb gb--sat gb--bravas" style="--i:2" data-jump="g-aperitivos-bravas">
+          <span class="gb__inner">
+            <span class="gb__ico" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none">
+                <defs>
+                  <linearGradient id="brBowl" x1="12" y1="31" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fffdf8"/><stop offset="1" stop-color="#e8d2b2"/>
+                  </linearGradient>
+                  <linearGradient id="brPot" x1="16" y1="12" x2="42" y2="36" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffe391"/><stop offset="1" stop-color="#eda62f"/>
+                  </linearGradient>
+                  <linearGradient id="brPot2" x1="28" y1="10" x2="52" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fff0b8"/><stop offset="1" stop-color="#f3b53f"/>
+                  </linearGradient>
+                  <linearGradient id="brSauce" x1="14" y1="18" x2="50" y2="32" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ff7f63"/><stop offset="1" stop-color="#dc4630"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="32" cy="58" rx="23" ry="4" fill="#8a4a1a" opacity=".16"/>
+                <rect x="14" y="18" width="14" height="14" rx="4.5" transform="rotate(-18 14 18)" fill="url(#brPot)"/>
+                <rect x="25" y="11" width="15" height="15" rx="4.8" transform="rotate(8 25 11)" fill="url(#brPot2)"/>
+                <rect x="36" y="14" width="14" height="14" rx="4.5" transform="rotate(24 36 14)" fill="url(#brPot)"/>
+                <rect x="20" y="23" width="13" height="13" rx="4.4" transform="rotate(-6 20 23)" fill="url(#brPot2)"/>
+                <rect x="34" y="23" width="13" height="13" rx="4.4" transform="rotate(12 34 23)" fill="url(#brPot)"/>
+                <path d="M16 26c4-3.4 7.6-1.6 11.4-3 3.8-1.4 7.2 2.4 11.4 1.2 3.4-1 6.8-.4 9.4 2.2" stroke="url(#brSauce)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M22 21.5c2.4-1.4 4.8-1 7 0M36 20c2-1.2 4.2-.8 6 .6" stroke="#ffb09e" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>
+                <path d="M9.5 31.5c.6 13 9.7 23 22.5 23s21.9-10 22.5-23Z" fill="url(#brBowl)"/>
+                <path d="M12.5 36c3 8.2 10.7 13.6 19.5 13.6S48.5 44.2 51.5 36" fill="none" stroke="#d8c09a" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+                <ellipse cx="32" cy="31.5" rx="22.5" ry="4.4" fill="#fffdf8"/>
+                <ellipse cx="32" cy="31.5" rx="18.5" ry="3.1" fill="#f0e0c6" opacity=".6"/>
+                <circle cx="24" cy="24" r="1.5" fill="#79b85f"/>
+                <circle cx="39" cy="26.5" r="1.3" fill="#79b85f"/>
+                <circle cx="29" cy="19.5" r="1.1" fill="#8ec973"/>
+                <circle cx="30" cy="38" r="1.2" fill="#fff6e0"/>
+                <circle cx="40" cy="40" r="1" fill="#fff6e0"/>
+              </svg>
+            </span>
+            <b data-t="Bravas">Bravas</b>
+          </span>
+        </button>
+
+        <button type="button" class="gb gb--sat gb--entrantes" style="--i:3" data-jump="c-aperitivos">
+          <span class="gb__inner">
+            <span class="gb__ico" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none">
+                <defs>
+                  <linearGradient id="enPlate" x1="10" y1="44" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fffdf9"/><stop offset="1" stop-color="#e7dcc9"/>
+                  </linearGradient>
+                  <linearGradient id="enStick" x1="12" y1="18" x2="46" y2="44" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffe8a3"/><stop offset=".55" stop-color="#f8c65c"/><stop offset="1" stop-color="#e29a2b"/>
+                  </linearGradient>
+                  <linearGradient id="enStick2" x1="18" y1="12" x2="52" y2="40" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fff0bd"/><stop offset="1" stop-color="#f0ab34"/>
+                  </linearGradient>
+                  <linearGradient id="enDip" x1="42" y1="38" x2="56" y2="50" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffb7a5"/><stop offset="1" stop-color="#e2604a"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="32" cy="57" rx="22" ry="4" fill="#8a5a1a" opacity=".15"/>
+                <ellipse cx="32" cy="51" rx="24" ry="7" fill="url(#enPlate)"/>
+                <ellipse cx="32" cy="50" rx="17" ry="4.2" fill="#f3ead9"/>
+                <g transform="rotate(-24 32 34)">
+                  <rect x="8" y="27" width="34" height="10" rx="5" fill="url(#enStick2)"/>
+                  <path d="M13 29.5c4-1.2 8.5-1.4 12.5-1" stroke="#fff6d8" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+                </g>
+                <g transform="rotate(-18 32 36)">
+                  <rect x="12" y="30" width="36" height="10.5" rx="5.2" fill="url(#enStick)"/>
+                  <rect x="38" y="31" width="7" height="8.5" rx="4" fill="#fff7e3"/>
+                  <path d="M18 32.5c4-1.2 8.5-1.3 12.5-1" stroke="#fff6d8" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+                </g>
+                <g transform="rotate(-12 32 40)">
+                  <rect x="14" y="36" width="34" height="11" rx="5.5" fill="url(#enStick2)"/>
+                  <path d="M44 38.5c3.2-.4 5.6.6 7 2.8-2 2-4.6 2.6-7.4 1.8Z" fill="#fffaf0"/>
+                  <rect x="20" y="38.5" width="12" height="2.2" rx="1.1" fill="#fff6d8" opacity=".7"/>
+                </g>
+                <path d="M43.5 43.5h13.8c-.4 4.6-3 7.4-6.9 7.4s-6.5-2.8-6.9-7.4Z" fill="#fff7ef"/>
+                <ellipse cx="50.4" cy="43.5" rx="6.9" ry="2.2" fill="url(#enDip)"/>
+                <circle cx="15" cy="46" r="1.3" fill="#f0b84a"/>
+                <circle cx="21" cy="49" r="1" fill="#e8a93a"/>
+              </svg>
+            </span>
+            <b data-t="Entrantes">Entrantes</b>
+          </span>
+        </button>
+
+        <button type="button" class="gb gb--sat gb--bebidas" style="--i:4" data-jump="c-bebidas">
+          <span class="gb__inner">
+            <span class="gb__ico" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none">
+                <defs>
+                  <linearGradient id="beDrink" x1="22" y1="18" x2="42" y2="56" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#c9f0ff"/><stop offset=".5" stop-color="#7cc8f4"/><stop offset="1" stop-color="#3f96d8"/>
+                  </linearGradient>
+                  <linearGradient id="beGlass" x1="16" y1="12" x2="48" y2="58" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#d9eefb" stop-opacity=".9"/>
+                  </linearGradient>
+                  <linearGradient id="beLemon" x1="42" y1="10" x2="56" y2="24" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fff3a1"/><stop offset="1" stop-color="#f2c93a"/>
+                  </linearGradient>
+                  <linearGradient id="beStraw" x1="32" y1="14" x2="46" y2="4" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ff8a97"/><stop offset="1" stop-color="#ef4f63"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="32" cy="58.5" rx="18" ry="3.4" fill="#24567a" opacity=".16"/>
+                <path d="M34.5 16 41 5.5h5.5" stroke="#fff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M34.5 16 41 5.5h5.5" stroke="url(#beStraw)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M18.5 13h27l-3 39.5c-.3 3.8-3.2 6.7-7 6.7h-7c-3.8 0-6.7-2.9-7-6.7Z" fill="url(#beGlass)"/>
+                <path d="M21 21.5h22l-2.3 31c-.2 2.9-2.5 5.2-5.4 5.2h-6.6c-2.9 0-5.2-2.3-5.4-5.2Z" fill="url(#beDrink)"/>
+                <ellipse cx="32" cy="21.5" rx="11" ry="3" fill="#e3f7ff"/>
+                <rect x="24.5" y="25" width="8" height="8" rx="2" transform="rotate(-14 24.5 25)" fill="#fff" opacity=".72"/>
+                <rect x="32.5" y="29.5" width="7.5" height="7.5" rx="2" transform="rotate(12 32.5 29.5)" fill="#fff" opacity=".6"/>
+                <rect x="27" y="37" width="7" height="7" rx="1.8" transform="rotate(8 27 37)" fill="#fff" opacity=".5"/>
+                <circle cx="37" cy="45" r="1.3" fill="#fff" opacity=".65"/>
+                <circle cx="29" cy="48" r="1" fill="#fff" opacity=".6"/>
+                <circle cx="34" cy="52" r=".9" fill="#fff" opacity=".5"/>
+                <ellipse cx="32" cy="13" rx="13.5" ry="3.4" fill="#fff" fill-opacity=".92"/>
+                <ellipse cx="32" cy="13" rx="11.6" ry="2.5" fill="#dff2fc"/>
+                <path d="M23.5 18.5c-.5 9-1 18.5-1.4 27" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
+                <circle cx="49.5" cy="16.5" r="7" fill="url(#beLemon)"/>
+                <circle cx="49.5" cy="16.5" r="4.8" fill="#fffbe0"/>
+                <path d="M49.5 12v9M45.5 14.5l8 4M45.5 18.5l8-4" stroke="#e9c23c" stroke-width="1.2" stroke-linecap="round"/>
+                <circle cx="49.5" cy="16.5" r="1.2" fill="#f6d658"/>
+              </svg>
+            </span>
+            <b data-t="Bebidas">Bebidas</b>
+          </span>
+        </button>
+
+        <button type="button" class="gb gb--sat gb--cocteles" style="--i:5" data-jump="g-bebidas-cocteles">
+          <span class="gb__inner">
+            <span class="gb__ico" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none">
+                <defs>
+                  <linearGradient id="coDrink" x1="14" y1="15" x2="50" y2="36" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffd3e6"/><stop offset=".45" stop-color="#ff9ac6"/><stop offset="1" stop-color="#e2609e"/>
+                  </linearGradient>
+                  <linearGradient id="coGlass" x1="10" y1="14" x2="54" y2="38" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffffff" stop-opacity=".9"/><stop offset="1" stop-color="#f1e9ff" stop-opacity=".8"/>
+                  </linearGradient>
+                  <linearGradient id="coOrange" x1="8" y1="8" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffe38f"/><stop offset="1" stop-color="#f2a932"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="32" cy="58" rx="19" ry="3.4" fill="#4a2a5a" opacity=".15"/>
+                <ellipse cx="32" cy="53.5" rx="13" ry="3.6" fill="#f8f1ff"/>
+                <ellipse cx="32" cy="52.8" rx="9.5" ry="2.2" fill="#e6d9f7"/>
+                <path d="M32 37v15" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>
+                <path d="M32 37v15" stroke="#ecdcfa" stroke-width="2" stroke-linecap="round"/>
+                <path d="M8 14.5h48L35.4 35.4c-1.5 1.8-5.3 1.8-6.8 0Z" fill="url(#coGlass)"/>
+                <path d="M12.5 18.5h39L33.8 33.2c-.9 1.1-2.7 1.1-3.6 0Z" fill="url(#coDrink)"/>
+                <ellipse cx="32" cy="14.5" rx="24" ry="4.6" fill="#fff" fill-opacity=".9"/>
+                <ellipse cx="32" cy="14.5" rx="21" ry="3.6" fill="#ffe4f0"/>
+                <ellipse cx="32" cy="15.3" rx="19" ry="3" fill="url(#coDrink)"/>
+                <path d="M14 18.5 28 33" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+                <circle cx="15" cy="13" r="7.2" fill="url(#coOrange)"/>
+                <circle cx="15" cy="13" r="5" fill="#fff5d6"/>
+                <path d="M15 8.4v9.2M10.6 10.8l8.8 4.4M10.6 15.2l8.8-4.4" stroke="#e6a92e" stroke-width="1.2" stroke-linecap="round"/>
+                <circle cx="15" cy="13" r="1.2" fill="#f5c13f"/>
+                <path d="M36 17.5c1-4 3.6-6.4 7.4-6" stroke="#b98b6a" stroke-width="1.6" stroke-linecap="round"/>
+                <circle cx="43.8" cy="10.6" r="3.6" fill="#e84a5f"/>
+                <circle cx="42.6" cy="9.4" r="1.2" fill="#ff9aa8" opacity=".85"/>
+                <path d="M50 25.5c.4 2 1.2 2.8 3.2 3.2-2 .4-2.8 1.2-3.2 3.2-.4-2-1.2-2.8-3.2-3.2 2-.4 2.8-1.2 3.2-3.2Z" fill="#ffd56b"/>
+                <path d="M12 39c.3 1.5.9 2.1 2.4 2.4-1.5.3-2.1.9-2.4 2.4-.3-1.5-.9-2.1-2.4-2.4 1.5-.3 2.1-.9 2.4-2.4Z" fill="#ffc2dd"/>
+                <circle cx="52" cy="38" r="1.3" fill="#ffd56b" opacity=".85"/>
+                <circle cx="22" cy="42" r="1" fill="#e3b6f5" opacity=".9"/>
+              </svg>
+            </span>
+            <b data-t="Cócteles">Cócteles</b>
+          </span>
+        </button>
+
+        <button type="button" class="gb gb--sat gb--postres" style="--i:6" data-jump="c-postres">
+          <span class="gb__inner">
+            <span class="gb__ico" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none">
+                <defs>
+                  <linearGradient id="poCake" x1="14" y1="22" x2="44" y2="52" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffe9c9"/><stop offset="1" stop-color="#efb27d"/>
+                  </linearGradient>
+                  <linearGradient id="poCream" x1="24" y1="8" x2="46" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ffffff"/><stop offset="1" stop-color="#ffe8d2"/>
+                  </linearGradient>
+                  <linearGradient id="poBerry" x1="28" y1="6" x2="40" y2="18" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#ff7a8a"/><stop offset="1" stop-color="#d83a50"/>
+                  </linearGradient>
+                  <linearGradient id="poPlate" x1="10" y1="48" x2="54" y2="60" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#fffafc"/><stop offset="1" stop-color="#f0dfe5"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="32" cy="57" rx="21" ry="4" fill="#7a3a4a" opacity=".13"/>
+                <ellipse cx="32" cy="51.5" rx="24" ry="6.6" fill="url(#poPlate)"/>
+                <ellipse cx="32" cy="50.6" rx="17" ry="4" fill="#f7e9ee"/>
+                <path d="M13.5 44.5 32.5 23c1.8-2 4.8-2.6 7.2-1.4 2.2 1.2 3.4 3.4 3.4 5.8v15.8c0 3.2-2 5.8-5.2 6.4l-17.6 3.2c-3.4.6-6.8-2.2-6.8-5.8Z" fill="url(#poCake)"/>
+                <path d="M13.5 37.6 43 32.2v4.2L13.5 42.2Z" fill="#fff8ee" opacity=".85"/>
+                <path d="M13.5 44.2 43.1 39v3.6L13.5 48.2Z" fill="#f6c99c" opacity=".7"/>
+                <path d="M13.5 44.5 32.5 23c1.8-2 4.8-2.6 7.2-1.4 2.2 1.2 3.4 3.4 3.4 5.8v3.6L13.5 37.6Z" fill="#fff5e6"/>
+                <path d="M29.5 16.2c.6-2.6 3-4.4 5.6-4 .2-2 2.2-3.4 4.2-2.8 1.6-1.2 4-.6 4.8 1.2 1.8.4 2.8 2.4 2 4.2-.6 1.6-2.2 2.4-3.8 2.2l-6 .6-3.4 1.8c-1.4.6-3.8-.6-3.4-3.2Z" fill="url(#poCream)"/>
+                <circle cx="37.4" cy="11.2" r="3.6" fill="url(#poBerry)"/>
+                <circle cx="36.2" cy="10" r="1.1" fill="#ffb3bd" opacity=".85"/>
+                <path d="M37.8 7.6c.8-1.4 2.2-2.2 3.8-2.2" stroke="#5f9c4c" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M21.5 24.8c1.6 2.2 1.8 4.8.8 7.4M25.5 22c1.4 2 1.6 4.4.6 6.8M30 19.2c1.2 1.8 1.4 3.8.6 6" stroke="#f0b85c" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M17.2 38.8 38.6 34.8" stroke="#f0b85c" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
+                <circle cx="16" cy="47.5" r="1" fill="#efb27d"/>
+                <circle cx="41" cy="46.5" r="1" fill="#f0b85c"/>
+                <circle cx="30" cy="49.5" r=".9" fill="#efb27d"/>
+              </svg>
+            </span>
+            <b data-t="Postres">Postres</b>
+          </span>
+        </button>
       </div>
-      <a class="order-ctx__edit" href="/domicilio/index.html" data-t="Cambiar">Cambiar</a>
     </div>
   </section>
 
@@ -95,7 +431,7 @@
   <footer class="foot">
     <img src="/img/logo-alma-emblema.webp" alt="The Cube del Alma">
     <p><b>The Cube del Alma</b><br><span data-t="Day, Fusion y de la Font, en Tarragona">Day, Fusion y de la Font, en Tarragona</span></p>
-    <a href="/domicilio/index.html" data-t="Cambiar entrega o recogida">Cambiar entrega o recogida</a>
+    <a href="/" data-t="Volver a la web">Volver a la web</a>
     <details class="credits"><summary data-t="Créditos de las fotos">Créditos de las fotos</summary><p data-t="Fotos provisionales. Algunas tienen licencia Creative Commons:">Fotos provisionales. Algunas tienen licencia Creative Commons:</p><ul><li><a href="https://commons.wikimedia.org/w/index.php?curid=112563240" target="_blank" rel="noopener">agua maldita</a>: CC0 — Muago</li><li><a href="https://www.flickr.com/photos/49215102@N00/3469395353" target="_blank" rel="noopener">bravas amanecer dorado</a>: CC BY 2.0 — goodiesfirst</li><li><a href="https://www.flickr.com/photos/67839741@N06/18059470714" target="_blank" rel="noopener">bravas atardecer ardiente</a>: CC BY 2.0 — L.A. Foodie</li><li><a href="https://www.flickr.com/photos/49215102@N00/435925017" target="_blank" rel="noopener">bravas bendicion de queso</a>: CC BY 2.0 — goodiesfirst</li><li><a href="https://wordpress.org/photos/photo/6456abf2d9/" target="_blank" rel="noopener">bravas fiera nocturna</a>: CC0 — Abishkaar Chettri</li><li><a href="https://www.flickr.com/photos/30760976@N04/7842258922" target="_blank" rel="noopener">nachos jaguar nocturno</a>: CC BY-SA 2.0 — anokarina</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=79061009" target="_blank" rel="noopener">salchipapa canto del gallo</a>: CC BY-SA 4.0 — MiguelAlanCS</li><li><a href="https://www.flickr.com/photos/49215102@N00/3108177500" target="_blank" rel="noopener">salchipapa danza del fuego</a>: CC BY 2.0 — goodiesfirst</li><li><a href="https://www.flickr.com/photos/7927684@N03/27885586797" target="_blank" rel="noopener">salchipapa dualidad perfecta</a>: CC BY 2.0 — jeffreyw</li><li><a href="https://www.flickr.com/photos/7927684@N03/24845026457" target="_blank" rel="noopener">salchipapa fuerza salvaje</a>: CC BY 2.0 — jeffreyw</li><li><a href="https://www.flickr.com/photos/44124369279@N01/3189904260" target="_blank" rel="noopener">salchipapa huevo dorado</a>: CC BY 2.0 — morrissey</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=43677876" target="_blank" rel="noopener">salchipapa madre tierra</a>: CC BY-SA 4.0 — Chofaska</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=144857327" target="_blank" rel="noopener">salchipapa queso divino</a>: CC BY-SA 4.0 — Futbolero</li><li><a href="https://www.flickr.com/photos/24956043@N00/11827075963" target="_blank" rel="noopener">alma vegana</a>: CC BY 2.0 — katiebordner</li><li><a href="https://www.flickr.com/photos/55768440@N00/4133876686" target="_blank" rel="noopener">bosque mistico</a>: CC BY-SA 2.0 — TheGirlsNY</li><li><a href="https://www.flickr.com/photos/78428573@N05/32158390698" target="_blank" rel="noopener">caballero</a>: CC BY-SA 2.0 — Digitalizando el pasado</li><li><a href="https://www.flickr.com/photos/55768440@N00/6116592095" target="_blank" rel="noopener">colibri dorado</a>: CC BY-SA 2.0 — TheGirlsNY</li><li><a href="https://www.flickr.com/photos/50403002@N00/8751796472" target="_blank" rel="noopener">dualidad tropical</a>: CC BY 2.0 — by onnoth</li><li><a href="https://www.flickr.com/photos/12980547@N07/23576755588" target="_blank" rel="noopener">encuentro de mundos</a>: CC BY-SA 2.0 — pochove</li><li><a href="https://www.flickr.com/photos/92149431@N06/8372222471" target="_blank" rel="noopener">ensalada de atun</a>: CC BY 2.0 — Bálint Kléri (balintk)</li><li><a href="https://www.flickr.com/photos/93512023@N00/3722153135" target="_blank" rel="noopener">espiritu del principe</a>: CC BY-SA 2.0 — jasonlam</li><li><a href="https://www.flickr.com/photos/49215102@N00/8407239764" target="_blank" rel="noopener">espiritu del rio</a>: CC BY 2.0 — goodiesfirst</li><li><a href="https://www.flickr.com/photos/10559879@N00/5040743676" target="_blank" rel="noopener">espiritu jaguar</a>: CC BY-SA 2.0 — avlxyz</li><li><a href="https://www.flickr.com/photos/7599429@N03/466041888" target="_blank" rel="noopener">fuego crepuscular</a>: CC BY-SA 2.0 — caracasapie</li><li><a href="https://www.flickr.com/photos/12980547@N07/16705264558" target="_blank" rel="noopener">guerrero del sol</a>: CC BY-SA 2.0 — pochove</li><li><a href="https://www.flickr.com/photos/12980547@N07/16606797069" target="_blank" rel="noopener">guerrero indomable</a>: CC BY-SA 2.0 — pochove</li><li><a href="https://www.flickr.com/photos/72185185@N00/7426242722" target="_blank" rel="noopener">jardin sagrado</a>: CC BY 2.0 — danuv</li><li><a href="https://www.flickr.com/photos/35034346243@N01/6161057371" target="_blank" rel="noopener">mexicano</a>: CC BY-SA 2.0 — stu_spivack</li><li><a href="https://www.flickr.com/photos/54549113@N00/36286410602" target="_blank" rel="noopener">ritual de fuego</a>: CC BY-SA 2.0 — Haydn Blackey</li><li><a href="https://www.flickr.com/photos/48439369@N00/15424480745" target="_blank" rel="noopener">roma</a>: CC BY 2.0 — Tim Pierce</li><li><a href="https://www.flickr.com/photos/26786784@N08/9244968612" target="_blank" rel="noopener">sol y luna</a>: CC BY 2.0 — MrGuilt</li><li><a href="https://www.flickr.com/photos/7599429@N03/466049075" target="_blank" rel="noopener">solar</a>: CC BY-SA 2.0 — caracasapie</li><li><a href="https://www.flickr.com/photos/12980547@N07/26233852419" target="_blank" rel="noopener">tierra y semilla</a>: CC BY-SA 2.0 — pochove</li><li><a href="https://www.flickr.com/photos/74534949@N00/12089146053" target="_blank" rel="noopener">banoffee</a>: CC BY 2.0 — Eljay</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=20977459" target="_blank" rel="noopener">jarra</a>: CC BY-SA 3.0 — Tamorlan</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=38293727" target="_blank" rel="noopener">jarrita</a>: CC BY-SA 4.0 — Sarafemar</li><li><a href="https://www.flickr.com/photos/8550448@N07/2819582675" target="_blank" rel="noopener">cafe americano</a>: CC BY 2.0 — modomatic</li><li><a href="https://www.flickr.com/photos/74105777@N00/1490720054" target="_blank" rel="noopener">cafe con leche</a>: CC BY 2.0 — adactio</li><li><a href="https://www.rawpixel.com/image/5918251/image-public-domain-coffee-free" target="_blank" rel="noopener">cafe especial</a>: CC0</li><li><a href="https://www.flickr.com/photos/57104631@N00/4437445488" target="_blank" rel="noopener">capuccino</a>: CC BY 2.0 — Bryan Pocius</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=87824229" target="_blank" rel="noopener">carajillo</a>: CC BY-SA 4.0 — Francesc Fort</li><li><a href="https://www.flickr.com/photos/28842017@N00/17212494792" target="_blank" rel="noopener">cerveza cana</a>: CC BY 2.0 — jaumescar</li><li><a href="https://www.flickr.com/photos/98178986@N00/2816954810" target="_blank" rel="noopener">cerveza ipa lagunitas</a>: CC BY 2.0 — @joefoodie</li><li><a href="https://www.flickr.com/photos/48889038283@N01/4451557843" target="_blank" rel="noopener">cerveza jarra</a>: CC BY 2.0 — izik</li><li><a href="https://www.flickr.com/photos/8198029@N03/8465695366" target="_blank" rel="noopener">cortado</a>: CC BY-SA 2.0 — Carl Black</li><li><a href="https://www.flickr.com/photos/34948727@N00/8037933920" target="_blank" rel="noopener">crepe salado</a>: CC BY 2.0 — ultrakml</li><li><a href="https://www.flickr.com/photos/92269745@N00/5434298641" target="_blank" rel="noopener">gofre</a>: CC BY 2.0 — ralph and jenny</li><li><a href="https://www.flickr.com/photos/15129581@N00/778807549" target="_blank" rel="noopener">golfeado</a>: CC BY 2.0 — milsabores</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=78720311" target="_blank" rel="noopener">palitos de queso</a>: CC0 — Benoît Prieur</li><li><a href="https://www.flickr.com/photos/81194226@N07/7740077532" target="_blank" rel="noopener">te</a>: CC BY-SA 2.0 — DarkAura</li><li><a href="https://www.flickr.com/photos/7599429@N03/474028580" target="_blank" rel="noopener">tequenos dulces</a>: CC BY-SA 2.0 — caracasapie</li><li><a href="https://www.flickr.com/photos/55497864@N00/19989692202" target="_blank" rel="noopener">vino embrunas verdejo</a>: CC BY 2.0 — Brett Jordan</li><li><a href="https://www.flickr.com/photos/24183489@N00/193165297" target="_blank" rel="noopener">zumo melocoton</a>: CC BY-SA 2.0 — gadl</li><li><a href="https://www.flickr.com/photos/37803129@N00/22927732374" target="_blank" rel="noopener">zumo naranja</a>: CC BY 2.0 — @yakobusan Jakob Montrasio</li><li><a href="https://www.flickr.com/photos/157360063@N05/48908012461" target="_blank" rel="noopener">zumo pina</a>: CC BY 2.0 — smoothierecetas</li><li><a href="https://www.flickr.com/photos/63669472@N00/2046519098" target="_blank" rel="noopener">pollo mechado</a>: CC BY 2.0 — eekim</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=65727060" target="_blank" rel="noopener">carne mechada</a>: CC BY-SA 2.0 — David Boté Estrada from Suzhou, People&#x27;s Republic of China</li><li><a href="https://www.flickr.com/photos/38142119@N00/53703237983" target="_blank" rel="noopener">reina pepiada</a>: CC BY 2.0 — The Marmot</li><li><a href="https://www.flickr.com/photos/47038415@N00/4139226823" target="_blank" rel="noopener">pollo guisado</a>: CC BY 2.0 — Augapfel</li><li><a href="https://www.flickr.com/photos/93839835@N04/53411302463" target="_blank" rel="noopener">atun</a>: CC BY 2.0 — eamathe</li><li><a href="https://www.flickr.com/photos/10559879@N00/3106832660" target="_blank" rel="noopener">salmon ahumado</a>: CC BY-SA 2.0 — avlxyz</li><li><a href="https://www.rawpixel.com/image/5923318/photo-image-public-domain-kitchen-food" target="_blank" rel="noopener">jamon dulce</a>: CC0</li><li><a href="https://www.flickr.com/photos/19516011@N00/3062766075" target="_blank" rel="noopener">jamon iberico</a>: CC BY 2.0 — CytecK</li><li><a href="https://www.flickr.com/photos/58301516@N00/52213769895" target="_blank" rel="noopener">heura</a>: CC BY 2.0 — David Jackmanson</li><li><a href="https://www.flickr.com/photos/21309047@N00/5970589494" target="_blank" rel="noopener">queso rallado</a>: CC BY 2.0 — Annie Mole</li><li><a href="https://www.flickr.com/photos/12477719@N00/4294903932" target="_blank" rel="noopener">queso blanco</a>: CC BY 2.0 — chispita_666</li><li><a href="https://www.flickr.com/photos/41284017@N08/51430939708" target="_blank" rel="noopener">queso amarillo</a>: PDM — USDAgov</li><li><a href="https://www.flickr.com/photos/121128414@N04/15516549961" target="_blank" rel="noopener">queso de cabra</a>: CC BY-SA 2.0 — Sergio-Olivier</li><li><a href="https://www.flickr.com/photos/20912428@N04/2439148656" target="_blank" rel="noopener">mozzarella</a>: CC BY-SA 2.0 — paPisc</li><li><a href="https://www.flickr.com/photos/55099282@N00/78671100" target="_blank" rel="noopener">queso vegano</a>: CC BY-SA 2.0 — Pentadact</li><li><a href="https://www.flickr.com/photos/53133240@N00/793672848" target="_blank" rel="noopener">aguacate</a>: CC BY 2.0 — Muffet</li><li><a href="https://www.flickr.com/photos/67238971@N04/6967004042" target="_blank" rel="noopener">guacamole</a>: CC BY 2.0 — SaucyGlo</li><li><a href="https://www.flickr.com/photos/87232391@N00/8429572913" target="_blank" rel="noopener">platano frito</a>: CC BY-SA 2.0 — Charles Haynes</li><li><a href="https://www.flickr.com/photos/198895458@N04/53097226466" target="_blank" rel="noopener">huevo frito</a>: CC0 — personalgraphic.official</li><li><a href="https://www.flickr.com/photos/30760976@N04/7652647150" target="_blank" rel="noopener">bacon</a>: CC BY-SA 2.0 — anokarina</li><li><a href="https://www.flickr.com/photos/47626742@N07/6820736720" target="_blank" rel="noopener">caraotas negras</a>: CC BY 2.0 — t-mizo</li><li><a href="https://www.flickr.com/photos/82439748@N00/558399314" target="_blank" rel="noopener">tomate</a>: CC BY-SA 2.0 — blmurch</li><li><a href="https://www.flickr.com/photos/63947148@N00/18307901653" target="_blank" rel="noopener">lechuga</a>: CC BY 2.0 — Jeremy Jenum</li><li><a href="https://www.flickr.com/photos/21001756@N06/7376763436" target="_blank" rel="noopener">cebolla caramelizada</a>: CC BY 2.0 — Stacy Spensley</li><li><a href="https://www.flickr.com/photos/47573122@N05/4816855283" target="_blank" rel="noopener">cebolla crujiente</a>: CC BY-SA 2.0 — inazakira</li><li><a href="https://www.flickr.com/photos/61052907@N03/5646315608" target="_blank" rel="noopener">setas</a>: CC BY-SA 2.0 — TheFoodGroupie</li><li><a href="https://www.flickr.com/photos/78428166@N00/8175940303" target="_blank" rel="noopener">jalapenos</a>: CC BY 2.0 — Tobyotter</li><li><a href="https://www.flickr.com/photos/21001756@N06/4059871654" target="_blank" rel="noopener">mayonesa</a>: CC BY 2.0 — Stacy Spensley</li><li><a href="https://www.flickr.com/photos/58367355@N00/11183766836" target="_blank" rel="noopener">salsa brava</a>: CC BY 2.0 — jules:stonesoup</li><li><a href="https://www.flickr.com/photos/65337147@N00/3293185412" target="_blank" rel="noopener">mayo limon</a>: CC BY-SA 2.0 — tannazie</li><li><a href="https://www.flickr.com/photos/78011127@N00/5457238389" target="_blank" rel="noopener">salsa picante</a>: CC BY-SA 2.0 — ginnerobot</li><li><a href="https://www.flickr.com/photos/33715728@N05/4123310327" target="_blank" rel="noopener">guasacaca</a>: CC BY 2.0 — TheDeliciousLife</li><li><a href="https://commons.wikimedia.org/w/index.php?curid=163790473" target="_blank" rel="noopener">arepa entera</a>: CC BY-SA 4.0 — Periodismodepaz</li><li><a href="https://commons.wikimedia.org/wiki/File:Tres_Leches_Cake_(4).jpg" target="_blank" rel="noopener">tarta tres leches</a>: CC BY 2.0 — Hungry Dudes</li></ul></details>
   </footer>
 
@@ -173,8 +509,68 @@
         <div class="mesa-foot" id="mesaFoot">
           <div class="sum-rows" id="sumRows"></div>
           <div class="mesa-total"><span data-t="Total">Total</span><b id="mesaTotal">0,00 €</b></div>
-          <button type="button" class="add-big cart-go" id="cartContinue"><span data-t="Confirmar pedido">Confirmar pedido</span></button>
+          <button type="button" class="add-big cart-go" id="cartContinue"><span data-t="Finalizar pedido">Finalizar pedido</span></button>
           <button type="button" class="mesa-clear" id="mesaClear" data-t="Vaciar el pedido">Vaciar el pedido</button>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <!-- Elección: entrega a domicilio o recogida en el local -->
+  <div class="sheet mode-sheet" id="modeSheet" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modeTitle">
+    <div class="sheet-bg" data-close></div>
+    <article class="sheet-card">
+      <button class="sheet-x" data-close data-ta="Cerrar" aria-label="Cerrar"><i></i><i></i></button>
+      <div class="sheet-body">
+        <p class="sheet-grp" data-t="Último paso">Último paso</p>
+        <h2 class="sheet-name" id="modeTitle" data-t="¿Cómo lo quieres hoy?">¿Cómo lo quieres hoy?</h2>
+        <p class="sheet-desc" data-t="Elige si te lo llevamos a tu puerta o si prefieres recogerlo en el local.">Elige si te lo llevamos a tu puerta o si prefieres recogerlo en el local.</p>
+
+        <div class="mode-sum" aria-live="polite">
+          <span class="mode-sum__ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 8.5h14l-1.3 11.5H6.3L5 8.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.5a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          <span class="mode-sum__txt">
+            <small id="modeCount">0 artículos</small>
+            <b id="modeTotal">0,00 €</b>
+          </span>
+          <span class="mode-sum__lbl" data-t="Subtotal">Subtotal</span>
+        </div>
+
+        <div class="mode-opts">
+          <button type="button" class="mode-opt mode-opt--delivery" data-mode-opt="delivery">
+            <span class="mode-opt__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="6" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="18" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M9 17h6l2-9h-3M5 14 3 8h5M14 8h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="mode-opt__body">
+              <b data-t="Entrega a domicilio">Entrega a domicilio</b>
+              <small data-t="Te lo llevamos a tu puerta en Tarragona ciudad.">Te lo llevamos a tu puerta en Tarragona ciudad.</small>
+              <span class="mode-opt__tags">
+                <em data-t="20–40 min">20–40 min</em>
+                <em id="modeFreeTag">Envío gratis desde 25 €</em>
+              </span>
+            </span>
+            <span class="mode-opt__go" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </button>
+
+          <button type="button" class="mode-opt mode-opt--pickup" data-mode-opt="pickup">
+            <span class="mode-opt__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5.5 8.5h13l1.2 11.5H4.3L5.5 8.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 8.5a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M9.5 12.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </span>
+            <span class="mode-opt__body">
+              <b data-t="Recogida en local">Recogida en local</b>
+              <small data-t="Pásate a por tu pedido, sin gastos de envío.">Pásate a por tu pedido, sin gastos de envío.</small>
+              <span class="mode-opt__tags">
+                <em data-t="Sin gastos de envío">Sin gastos de envío</em>
+                <em data-t="Lo antes posible o reserva hora">Lo antes posible o reserva hora</em>
+              </span>
+            </span>
+            <span class="mode-opt__go" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </button>
         </div>
       </div>
     </article>
@@ -196,7 +592,7 @@
       <small id="miniCartCount">0 artículos</small>
       <b id="miniCartTotal">0,00 €</b>
     </div>
-    <button type="button" class="mini-cart__btn" id="miniCartBtn">
+    <button type="button" class="mini-cart__btn" id="miniCartBtn" data-ta="Ver resumen" aria-label="Ver resumen">
       <span data-t="Ver resumen">Ver resumen</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
@@ -205,12 +601,12 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="/menu.js?v=61"></script>
-  <script src="/carta-i18n.js?v=62"></script>
-  <script src="/pedir-i18n.js?v=2"></script>
+  <script src="/carta-i18n.js?v=63"></script>
+  <script src="/pedir-i18n.js?v=4"></script>
   <script>window.CARTA_PEDIDO = true;</script>
-  <script src="/carta.js?v=65"></script>
+  <script src="/carta.js?v=66"></script>
   <script src="/domicilio-data.js?v=1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="/pedir.js?v=7"></script>
+  <script src="/pedir.js?v=12"></script>
 </body>
 </html>

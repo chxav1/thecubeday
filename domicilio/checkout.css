@@ -457,6 +457,140 @@ body[data-loc="font"] .ck-kicker{color:#3a2a0a}
 }
 .ck-toast.show{transform:translate(-50%,0);opacity:1}
 
+/* ============================================================
+   MODO ENTREGA: estética blanco y negro (igual que /domicilio)
+   Solo se aplica cuando el pedido es a domicilio; en recogida se
+   mantiene el tema de cada local.
+   ============================================================ */
+body[data-view="delivery"]{
+  background:#f7f6f2;
+  color:#151618;
+  --noche:#151618;--crema:#f7f6f2;--papel:#ffffff;--masa:#4f535c;
+  --cacao:#151618;--cacao-d:#151618;--muted:#4f535c;--line:rgba(21,22,24,.09);
+  --ink:#151618;--sub:#4f535c;--acc:#151618;--acc-ink:#fff;
+}
+body[data-view="delivery"] .bg-themes,
+body[data-view="delivery"] .grain{display:none}
+body[data-view="delivery"] :focus-visible{outline-color:#151618}
+
+/* cabecera */
+body[data-view="delivery"] .ck-back{
+  background:#fff;color:#151618;border:1px solid rgba(21,22,24,.08);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:0 6px 14px -10px rgba(21,22,24,.25);font-weight:700;
+}
+body[data-view="delivery"] .ck-back:hover{background:#151618;color:#fff}
+body[data-view="delivery"] .ck-logo img{box-shadow:0 0 0 2px rgba(21,22,24,.08),0 10px 22px -12px rgba(21,22,24,.35)}
+
+/* título */
+body[data-view="delivery"] .ck-kicker{color:#4f535c}
+body[data-view="delivery"] .kicker-dot{background:#151618;box-shadow:none;animation:none}
+
+/* tarjeta de entrega/recogida */
+body[data-view="delivery"] .ck-info{
+  background:#fdf3dc;color:#151618;
+  border:1px solid rgba(21,22,24,.06);
+  box-shadow:0 14px 30px -24px rgba(21,22,24,.4);
+}
+body[data-view="delivery"] .ck-info__ico{
+  background:#fff;color:#151618;
+  box-shadow:0 8px 18px -12px rgba(21,22,24,.35);
+}
+body[data-view="delivery"] .ck-info__tag{background:#fff;color:#151618}
+body[data-view="delivery"] .ck-info__place{color:#151618}
+body[data-view="delivery"] .ck-info__meta{color:#4f535c}
+body[data-view="delivery"] .ck-meta-item svg{color:#151618}
+body[data-view="delivery"] .ck-info__edit{background:#151618;color:#fff}
+body[data-view="delivery"] .ck-info__edit:hover{background:#26282c}
+
+/* estado vacío */
+body[data-view="delivery"] .ck-empty{
+  background:#fff;color:#151618;
+  border:1px solid rgba(21,22,24,.06);
+  box-shadow:0 12px 30px -20px rgba(21,22,24,.3);
+}
+body[data-view="delivery"] .ck-empty p{color:#4f535c}
+body[data-view="delivery"] .ck-empty__btn{background:#151618;color:#fff}
+
+/* tarjeta del formulario */
+body[data-view="delivery"] .ck-card{
+  background:#fff;color:#151618;
+  border:1px solid rgba(21,22,24,.06);
+  box-shadow:0 12px 30px -20px rgba(21,22,24,.3);
+}
+body[data-view="delivery"] .ck-card__head p{color:#4f535c}
+body[data-view="delivery"] .ck-field label{color:#151618}
+body[data-view="delivery"] .ck-input-wrap input::placeholder{color:#8a8d94}
+body[data-view="delivery"] .ck-input-wrap:focus-within{
+  border-color:#151618;
+  box-shadow:0 0 0 4px rgba(21,22,24,.12);
+}
+body[data-view="delivery"] .ck-input-wrap:focus-within>svg{color:#151618}
+body[data-view="delivery"] .ck-prefix{background:#f7f6f2;color:#151618}
+body[data-view="delivery"] .ck-check:hover{border-color:rgba(21,22,24,.28)}
+body[data-view="delivery"] .ck-check__box{border-color:rgba(21,22,24,.3)}
+body[data-view="delivery"] .ck-check input:checked + .ck-check__box{
+  background:#151618;border-color:#151618;
+}
+body[data-view="delivery"] .ck-check input:focus-visible + .ck-check__box{outline-color:#151618}
+body[data-view="delivery"] .ck-link{color:#151618}
+body[data-view="delivery"] .ck-link:hover{color:#4f535c}
+body[data-view="delivery"] .ck-legal{
+  background:rgba(21,22,24,.04);border-color:rgba(21,22,24,.08);
+}
+body[data-view="delivery"] .ck-legal b{color:#151618}
+
+/* botón de pagar */
+body[data-view="delivery"] .ck-pay{
+  background:#151618;color:#fff;
+  box-shadow:0 14px 26px -16px rgba(21,22,24,.6);
+}
+body[data-view="delivery"] .ck-pay:hover{
+  background:#26282c;
+  box-shadow:0 16px 28px -16px rgba(21,22,24,.55);
+}
+body[data-view="delivery"] .ck-pay:focus-visible{outline-color:#151618}
+
+/* resumen lateral */
+body[data-view="delivery"] .ck-summary{
+  background:#fff;color:#151618;
+  border:1px solid rgba(21,22,24,.06);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:0 12px 30px -20px rgba(21,22,24,.3);
+}
+body[data-view="delivery"] .ck-summary__head a{color:#151618}
+body[data-view="delivery"] .ck-summary__head a:hover{color:#4f535c}
+body[data-view="delivery"] .ck-item{border-bottom-color:rgba(21,22,24,.07)}
+body[data-view="delivery"] .ck-item__qty{background:#fdf3dc;color:#151618}
+body[data-view="delivery"] .ck-item__info small{color:#4f535c}
+body[data-view="delivery"] .ck-totals{
+  border-top-color:rgba(21,22,24,.14);color:#4f535c;
+}
+body[data-view="delivery"] .ck-totals .is-free{color:#1f5c36}
+body[data-view="delivery"] .ck-totals__grand{
+  border-top-color:rgba(21,22,24,.08);color:#151618;
+}
+body[data-view="delivery"] .ck-totals__grand b{
+  padding:2px 11px;border-radius:999px;background:#fdf3dc;color:#151618;
+}
+
+/* modales */
+body[data-view="delivery"] .ck-modal__x:hover{background:#151618;color:#fff}
+body[data-view="delivery"] .ck-modal__kicker{color:#4f535c}
+body[data-view="delivery"] .ck-modal__body{color:#4f535c}
+body[data-view="delivery"] .ck-modal__ok{background:#151618;color:#fff}
+body[data-view="delivery"] .ck-modal__ok:hover{background:#26282c}
+body[data-view="delivery"] .ck-done__ico{
+  background:#151618;
+  box-shadow:0 16px 32px -14px rgba(21,22,24,.5);
+}
+body[data-view="delivery"] .ck-done__msg{color:#4f535c}
+body[data-view="delivery"] .ck-done__note{
+  background:#fdf3dc;border-color:rgba(21,22,24,.08);color:#4f535c;
+}
+body[data-view="delivery"] .ck-done__primary{background:#151618;color:#fff}
+body[data-view="delivery"] .ck-done__ghost{border-color:rgba(21,22,24,.16);color:#151618}
+
 /* ---------- responsive ---------- */
 @media (max-width:860px){
   .ck-grid{grid-template-columns:1fr}

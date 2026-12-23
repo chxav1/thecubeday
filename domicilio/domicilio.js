@@ -10,6 +10,7 @@
   const ZONES = new Set(DATA.zones || ["43001", "43002", "43003", "43004", "43005", "43006", "43007", "43008"]);
   const ADDRESSES = DATA.addresses || [];
   const STORAGE_KEY = "cube_domicilio_pref";
+  const CART_KEY = "cube_domicilio_cart";
 
   // Coordenadas aproximadas de Tarragona centro y los 3 locales
   const TARRAGONA_CENTER = [41.1189, 1.2445];
@@ -56,6 +57,25 @@
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const pad = (n) => String(n).padStart(2, "0");
+
+  /* ------------------------------------------------------------------ idioma */
+  const LOCALE = { es: "es-ES", en: "en-IE", ca: "ca-ES", fr: "fr-FR", de: "de-DE", it: "it-IT" };
+  function getLang() {
+    try {
+      const l = JSON.parse(localStorage.getItem("cube_lang") || '"es"');
+      return LOCALE[l] ? l : "es";
+    } catch { return "es"; }
+  }
+  function T(s, vars) {
+    const l = getLang();
+    let out = l && l !== "es" ? (((window.I18N || {})[l] || {})[s] || s) : s;
+    if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
+    return out;
+  }
+  const loc = () => LOCALE[getLang()] || "es-ES";
+  const num = (n) => new Intl.NumberFormat(loc(), { maximumFractionDigits: 2 }).format(Number(n) || 0);
+  const dec1 = (n) => new Intl.NumberFormat(loc(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(n) || 0);
+  const eur = (n) => new Intl.NumberFormat(loc(), { style: "currency", currency: "EUR" }).format(Number(n) || 0);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const desktopMq = window.matchMedia("(min-width: 960px)");
   const isMobile = () => !desktopMq.matches;
@@ -77,6 +97,15 @@
     el.classList.add("is-on");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove("is-on"), 2900);
+  }
+
+  // Traduce los atributos data-t / data-th / data-ta / data-tp del HTML
+  function applyStatic() {
+    document.documentElement.lang = getLang();
+    $$("[data-t]").forEach((el) => { el.textContent = T(el.getAttribute("data-t")); });
+    $$("[data-th]").forEach((el) => { el.innerHTML = T(el.getAttribute("data-th")); });
+    $$("[data-ta]").forEach((el) => el.setAttribute("aria-label", T(el.getAttribute("data-ta"))));
+    $$("[data-tp]").forEach((el) => el.setAttribute("placeholder", T(el.getAttribute("data-tp"))));
   }
 
   // Fechas y horas siempre en Europe/Madrid
@@ -119,15 +148,17 @@
     return isoOf(d);
   };
   const today = () => madridNow().date;
-  const relDay = (iso) => (iso === today() ? "Hoy" : iso === addDays(today(), 1) ? "Mañana" : "");
-  const fmtShort = (iso) => {
-    const d = toUTC(iso);
-    return `${DIAS_C[d.getUTCDay()]} ${d.getUTCDate()} ${MESES_C[d.getUTCMonth()]}`;
+  const relDay = (iso) => (iso === today() ? T("Hoy") : iso === addDays(today(), 1) ? T("Mañana") : "");
+  const intl = (opts) => {
+    const o = Object.assign({ timeZone: "UTC" }, opts);
+    try { return new Intl.DateTimeFormat(loc(), o); } catch { return new Intl.DateTimeFormat("es-ES", o); }
   };
-  const fmtLong = (iso) => {
-    const d = toUTC(iso);
-    return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`;
-  };
+  const stripPunct = (s) => String(s || "").replace(/\.$/, "").replace(/,/g, "").trim();
+  const shortWd = (iso) => stripPunct(intl({ weekday: "short" }).format(toUTC(iso)));
+  const shortMon = (iso) => stripPunct(intl({ month: "short" }).format(toUTC(iso)));
+  const dayNum = (iso) => intl({ day: "numeric" }).format(toUTC(iso));
+  const fmtShort = (iso) => `${shortWd(iso)} ${dayNum(iso)} ${shortMon(iso)}`;
+  const fmtLong = (iso) => intl({ weekday: "long", day: "numeric", month: "long" }).format(toUTC(iso));
   const dayLabel = (iso) => {
     const r = relDay(iso);
     return r ? `${r}, ${fmtShort(iso)}` : fmtShort(iso);
@@ -331,7 +362,7 @@
     document.documentElement.style.setProperty("--bar-h", `${h}px`);
   }
 
-  function switchView(next, { chosenBtn = null } = {}) {
+  function switchView(next, { chosenBtn = null, instant = false } = {}) {
     const currentEl = $(`#${state.view}`);
     const nextEl = $(`#${next}`);
     if (!nextEl || state.view === next) return;
@@ -375,7 +406,7 @@
     };
 
     if (chosenBtn) chosenBtn.classList.add("is-chosen");
-    if (currentEl && !reducedMotion) {
+    if (currentEl && !reducedMotion && !instant) {
       currentEl.classList.add("is-leaving");
       setTimeout(() => {
         if (chosenBtn) chosenBtn.classList.remove("is-chosen");
@@ -397,11 +428,11 @@
     }
     const store = getStore(s.storeId);
     if (s.mode === "delivery" && s.address) {
-      text.textContent = `Última entrega guardada: ${s.address}${s.cp ? ` (${s.cp})` : ""} · ${store.name}.`;
+      text.textContent = T("Última entrega guardada: {addr} · {store}.", { addr: `${s.address}${s.cp ? ` (${s.cp})` : ""}`, store: store.name });
       banner.hidden = false;
     } else if (s.mode === "pickup" && s.date) {
-      const when = s.asap ? "Lo antes posible" : `${dayLabel(s.date)} a las ${s.time}`;
-      text.textContent = `Última recogida guardada: ${store.name} · ${when}.`;
+      const when = s.asap ? T("Lo antes posible") : T("{day} a las {time}", { day: dayLabel(s.date), time: s.time });
+      text.textContent = T("Última recogida guardada: {store} · {when}.", { store: store.name, when });
       banner.hidden = false;
     } else {
       banner.hidden = true;
@@ -503,7 +534,7 @@
         });
         window.L.marker(meta.coords, { icon: storeIcon, interactive: true, keyboard: true, zIndexOffset: 500 })
           .addTo(map)
-          .bindPopup(`<b>${esc(store.name)}</b><br>${esc(store.address)}<br><small>Reparto: ${esc(store.eta)}</small>`);
+          .bindPopup(`<b>${esc(store.name)}</b><br>${esc(store.address)}<br><small>${esc(T("Reparto: {eta}", { eta: store.eta }))}</small>`);
       });
 
       // Pin principal arrastrable del cliente
@@ -554,7 +585,7 @@
     // Seleccionar el local más cercano automáticamente
     pickNearestStore();
     evaluateZone();
-    updateMapHud("Buscando calle exacta…");
+    updateMapHud(T("Buscando calle exacta…"));
     renderDeliveryStores();
     renderDeliveryTicket();
 
@@ -577,7 +608,7 @@
       if (!res.ok) throw new Error("nominatim error");
       const data = await res.json();
       const a = data.address || {};
-      const road = a.road || a.pedestrian || a.square || a.neighbourhood || a.suburb || "Punto marcado en el mapa";
+      const road = a.road || a.pedestrian || a.square || a.neighbourhood || a.suburb || T("Punto marcado en el mapa");
       const house = a.house_number ? `, ${a.house_number}` : "";
       const city = a.city || a.town || a.village || "Tarragona";
       const postcode = (a.postcode || "").replace(/\D/g, "").slice(0, 5);
@@ -591,7 +622,7 @@
       $("#addrClear").hidden = !addrInput?.value;
     } catch {
       if (!state.delivery.address) {
-        state.delivery.address = `Ubicación marcada (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+        state.delivery.address = T("Ubicación marcada ({lat}, {lng})", { lat: lat.toFixed(4), lng: lng.toFixed(4) });
       }
     } finally {
       clearTimeout(timer);
@@ -630,16 +661,16 @@
 
     if (cp.length === 5 && !cpInList) {
       ok = false;
-      title = `El código postal ${cp} queda fuera de reparto`;
-      text = "Repartimos en Tarragona ciudad (43001–43008). Puedes recoger tu pedido sin gastos de envío.";
+      title = T("El código postal {cp} queda fuera de reparto", { cp });
+      text = T("Repartimos en Tarragona ciudad (43001–43008). Puedes recoger tu pedido sin gastos de envío.");
     } else if (!distOk) {
       ok = false;
-      title = "Este punto queda un poco lejos de Tarragona centro";
-      text = "Por ahora el reparto cubre unos 5 km alrededor de nuestros locales. Puedes cambiar a recogida.";
+      title = T("Este punto queda un poco lejos de Tarragona centro");
+      text = T("Por ahora el reparto cubre unos 5 km alrededor de nuestros locales. Puedes cambiar a recogida.");
     } else if (state.delivery.hasPicked) {
       const store = getStore(state.delivery.storeId);
-      title = "Zona de reparto disponible";
-      text = `Te lo llevamos desde ${store.name} (${store.eta}) · Envío gratis desde ${store.freeOver} €.`;
+      title = T("Zona de reparto disponible");
+      text = T("Te lo llevamos desde {store} ({eta}) · Envío gratis desde {free} €.", { store: store.name, eta: store.eta, free: num(store.freeOver) });
     }
 
     state.delivery.zoneOk = ok;
@@ -665,11 +696,11 @@
     if (chipEl && chipText) {
       chipEl.className = `map-chip ${state.delivery.hasPicked ? (ok ? "is-ok" : "is-bad") : ""}`;
       chipText.textContent = state.delivery.hasPicked
-        ? ok ? "Zona cubierta" : "Fuera de zona"
-        : "Toca el mapa para fijar tu portal";
+        ? ok ? T("Zona cubierta") : T("Fuera de zona")
+        : T("Toca el mapa para fijar tu portal");
     }
     if (badge) {
-      badge.textContent = state.delivery.hasPicked ? (ok ? "Tarragona · Cubierto" : "Fuera de zona") : "";
+      badge.textContent = state.delivery.hasPicked ? (ok ? T("Tarragona · Cubierto") : T("Fuera de zona")) : "";
     }
     const step1 = $('[data-dstep="1"]');
     if (step1) step1.classList.toggle("is-done", state.delivery.hasPicked && ok);
@@ -681,16 +712,16 @@
     const labelEl = $("#mapAddrLabel");
     if (!valEl || !labelEl) return;
     if (overrideText) {
-      labelEl.textContent = "Localizando…";
+      labelEl.textContent = T("Localizando…");
       valEl.textContent = overrideText;
       return;
     }
     if (state.delivery.hasPicked && state.delivery.address) {
-      labelEl.textContent = state.delivery.cp ? `CP ${state.delivery.cp}` : "Punto de entrega";
+      labelEl.textContent = state.delivery.cp ? T("CP {cp}", { cp: state.delivery.cp }) : T("Punto de entrega");
       valEl.textContent = state.delivery.address;
     } else {
-      labelEl.textContent = "Punto de entrega";
-      valEl.textContent = "Tarragona · Toca el mapa o usa tu ubicación";
+      labelEl.textContent = T("Punto de entrega");
+      valEl.textContent = T("Tarragona · Toca el mapa o usa tu ubicación");
     }
   }
 
@@ -699,35 +730,35 @@
     const label = $("#gpsLabel");
     const hint = $("#gpsHint");
     if (!navigator.geolocation) {
-      if (hint) hint.textContent = "Tu navegador no permite geolocalización. Busca tu calle o pulsa el mapa.";
-      toast("Geolocalización no disponible en este navegador");
+      if (hint) hint.textContent = T("Tu navegador no permite geolocalización. Busca tu calle o pulsa el mapa.");
+      toast(T("Geolocalización no disponible en este navegador"));
       return;
     }
 
     btn.classList.add("is-busy");
     btn.classList.remove("is-ok");
-    label.textContent = "Obteniendo ubicación…";
-    if (hint) hint.textContent = "Acepta el permiso de ubicación si te lo pide el navegador.";
+    label.textContent = T("Obteniendo ubicación…");
+    if (hint) hint.textContent = T("Acepta el permiso de ubicación si te lo pide el navegador.");
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { latitude, longitude } = pos.coords;
         btn.classList.remove("is-busy");
         btn.classList.add("is-ok");
-        label.textContent = "Ubicación detectada";
-        if (hint) hint.textContent = "Puedes ajustar el pin arrastrándolo en el mapa.";
+        label.textContent = T("Ubicación detectada");
+        if (hint) hint.textContent = T("Puedes ajustar el pin arrastrándolo en el mapa.");
         setMapPoint(latitude, longitude, 17);
         await onMapPointChosen(latitude, longitude, { doReverse: true });
-        toast("Ubicación fijada en el mapa");
+        toast(T("Ubicación fijada en el mapa"));
       },
       (err) => {
         btn.classList.remove("is-busy");
-        label.textContent = "Usar mi ubicación actual";
+        label.textContent = T("Usar mi ubicación actual");
         const msg = err.code === 1
-          ? "No diste permiso de ubicación. Escribe tu calle o toca directamente en el mapa."
-          : "No pudimos obtener tu GPS ahora. Escribe tu calle o marca el punto en el mapa.";
+          ? T("No diste permiso de ubicación. Escribe tu calle o toca directamente en el mapa.")
+          : T("No pudimos obtener tu GPS ahora. Escribe tu calle o marca el punto en el mapa.");
         if (hint) hint.textContent = msg;
-        toast("No se pudo obtener la ubicación");
+        toast(T("No se pudo obtener la ubicación"));
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
     );
@@ -838,7 +869,7 @@
     const box = $("#deliveryTags");
     if (!box) return;
     box.innerHTML = DELIVERY_TAGS.map((t) =>
-      `<button type="button" class="tag" aria-pressed="${state.delivery.tags.includes(t)}" data-tag="${esc(t)}">${esc(t)}</button>`
+      `<button type="button" class="tag" aria-pressed="${state.delivery.tags.includes(t)}" data-tag="${esc(t)}">${esc(T(t))}</button>`
     ).join("");
     $$(".tag", box).forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -873,11 +904,11 @@
               <img src="${esc(store.logo)}" alt="">
               <b>${esc(store.short)}</b>
             </span>
-            <span class="store-opt__addr">${esc(store.address)} · ${dist.toFixed(1).replace(".", ",")} km</span>
+            <span class="store-opt__addr">${esc(store.address)} · ${esc(dec1(dist))} km</span>
             <span class="store-opt__meta">
-              ${store.id === nearestId ? '<span class="store-pill store-pill--near">Más cercano</span>' : ""}
+              ${store.id === nearestId ? `<span class="store-pill store-pill--near">${esc(T("Más cercano"))}</span>` : ""}
               <span class="store-pill">${esc(store.eta)}</span>
-              <span class="store-pill ${open ? "store-pill--open" : "store-pill--closed"}">${open ? "Abierto" : "Cerrado"}</span>
+              <span class="store-pill ${open ? "store-pill--open" : "store-pill--closed"}">${open ? esc(T("Abierto")) : esc(T("Cerrado"))}</span>
             </span>
           </span>
         </label>
@@ -894,8 +925,70 @@
     });
   }
 
+  /* ---------- "Tu pedido": productos guardados por /domicilio/pedir ---------- */
+  function readCart() {
+    let raw = [];
+    try { raw = JSON.parse(localStorage.getItem(CART_KEY) || "[]"); } catch { raw = []; }
+    return (Array.isArray(raw) ? raw : [])
+      .filter((l) => l && (l.name || l.n) && (Number(l.qty) || 0) > 0)
+      .map((l) => ({
+        name: l.name || l.n || T("Producto"),
+        qty: Number(l.qty) || 1,
+        unit: Number(l.unit) || 0,
+        picks: Array.isArray(l.picks) ? l.picks : Array.isArray(l.opts) ? l.opts : [],
+      }));
+  }
+
+  function renderDeliveryOrder() {
+    const list = $("#dOrderList");
+    const totals = $("#dOrderTotals");
+    const sub = $("#dOrderSub");
+    const note = $("#dOrderNote");
+    if (!list || !totals) return;
+
+    const cart = readCart();
+    const store = getStore(state.delivery.storeId);
+    const count = cart.reduce((a, l) => a + l.qty, 0);
+    const subtotal = cart.reduce((a, l) => a + l.unit * l.qty, 0);
+    const freeOver = store.freeOver || 25;
+    const fee = subtotal === 0 || subtotal >= freeOver ? 0 : (store.fee || 2.5);
+
+    if (sub) sub.textContent = count ? T(count === 1 ? "{count} producto de {store}" : "{count} productos de {store}", { count, store: store.name }) : "";
+
+    if (!count) {
+      list.innerHTML = `<li class="ord-empty"><b>${esc(T("Tu pedido está vacío"))}</b><span>${esc(T("Añade productos de la carta para continuar."))}</span></li>`;
+      totals.innerHTML = "";
+      totals.hidden = true;
+      if (note) note.textContent = "";
+      return;
+    }
+
+    totals.hidden = false;
+    list.innerHTML = cart.map((l) => `
+      <li class="ord-item">
+        <span class="ord-item__qty">${l.qty}×</span>
+        <div class="ord-item__info">
+          <b>${esc(T(l.name))}</b>
+          ${l.picks.length ? `<small>${esc(l.picks.map((p) => T(p)).join(" · "))}</small>` : ""}
+        </div>
+        <span class="ord-item__price">${eur(l.unit * l.qty)}</span>
+      </li>`).join("");
+
+    totals.innerHTML = `
+      <div><dt>${esc(T("Subtotal"))}</dt><dd>${eur(subtotal)}</dd></div>
+      <div><dt>${esc(T("Envío"))}</dt><dd class="${fee === 0 ? "is-free" : ""}">${fee === 0 ? esc(T("Gratis")) : eur(fee)}</dd></div>
+      <div class="ord-tot__total"><dt>${esc(T("Total"))}</dt><dd>${eur(subtotal + fee)}</dd></div>`;
+
+    if (note) {
+      note.textContent = fee === 0
+        ? T("¡Envío gratis en este pedido!")
+        : T("Te faltan {amount} para el envío gratis.", { amount: eur(freeOver - subtotal) });
+    }
+  }
+
   function renderDeliveryTicket() {
     const box = $("#deliveryTicket");
+    renderDeliveryOrder();
     if (!box) return;
     const store = getStore(state.delivery.storeId);
     const notes = [...state.delivery.tags, state.delivery.ref.trim()].filter(Boolean).join(" · ");
@@ -908,25 +1001,25 @@
         <div class="tk__head">
           <img src="${esc(store.logo)}" alt="">
           <div>
-            <small>Entrega a domicilio</small>
+            <small>${esc(T("Entrega a domicilio"))}</small>
             <b>${esc(store.name)}</b>
           </div>
         </div>
         <ul class="tk__rows">
           <li class="tk__row ${addrText ? "" : "is-empty"}">
             ${ICON.pin}
-            <div><span class="tk__k">Dirección</span><span class="tk__v">${esc(addrText || "Marca tu ubicación en el mapa")}</span></div>
+            <div><span class="tk__k">${esc(T("Dirección"))}</span><span class="tk__v">${esc(addrText || T("Marca tu ubicación en el mapa"))}</span></div>
           </li>
           <li class="tk__row">
             ${ICON.scooter}
-            <div><span class="tk__k">Tiempo estimado</span><span class="tk__v">${esc(store.eta)} · Envío ${store.fee.toFixed(2).replace(".", ",")} €</span></div>
+            <div><span class="tk__k">${esc(T("Tiempo estimado"))}</span><span class="tk__v">${esc(T("{eta} · Envío {fee}", { eta: store.eta, fee: eur(store.fee) }))}</span></div>
           </li>
           <li class="tk__row ${notes ? "" : "is-empty"}">
             ${ICON.note}
-            <div><span class="tk__k">Indicaciones</span><span class="tk__v">${esc(notes || "Sin notas extra")}</span></div>
+            <div><span class="tk__k">${esc(T("Indicaciones"))}</span><span class="tk__v">${esc(notes || T("Sin notas extra"))}</span></div>
           </li>
         </ul>
-        <p class="tk__note">Envío gratis en pedidos desde ${store.freeOver} € · Pedido mínimo ${store.min} €.</p>
+        <p class="tk__note">${esc(T("Envío gratis en pedidos desde {free} € · Pedido mínimo {min} €.", { free: num(store.freeOver), min: num(store.min) }))}</p>
       </div>
     `;
   }
@@ -935,7 +1028,9 @@
      CAMPOS OBLIGATORIOS: bloqueo del CTA + aviso de lo que falta
      ================================================================== */
   const joinEs = (arr) =>
-    arr.length <= 1 ? (arr[0] || "") : `${arr.slice(0, -1).join(", ")} y ${arr[arr.length - 1]}`;
+    arr.length <= 1
+      ? T(arr[0] || "")
+      : `${arr.slice(0, -1).map((m) => T(m)).join(", ")} ${T("y")} ${T(arr[arr.length - 1])}`;
 
   function shakeEl(el) {
     if (!el) return;
@@ -968,9 +1063,9 @@
     if (!cp5) {
       missing.push("código postal");
     } else if (!ZONES.has(cp)) {
-      errors.push({ key: "cp", text: `El código postal ${cp} está fuera de nuestra zona de reparto (43001–43008).` });
+      errors.push({ key: "cp", text: T("El código postal {cp} está fuera de nuestra zona de reparto (43001–43008).", { cp }) });
     } else if (hasAddr && !d.zoneOk) {
-      errors.push({ key: "zone", text: "Esta dirección queda fuera de nuestra zona de reparto (unos 5 km alrededor de Tarragona). Puedes cambiar a recogida." });
+      errors.push({ key: "zone", text: T("Esta dirección queda fuera de nuestra zona de reparto (unos 5 km alrededor de Tarragona). Puedes cambiar a recogida.") });
     }
     return { valid: !missing.length && !errors.length, missing, errors };
   }
@@ -993,7 +1088,7 @@
   function renderHint(el, issues) {
     if (!el) return;
     const txt = issues.missing.length
-      ? `Falta completar: ${joinEs(issues.missing)}.`
+      ? T("Falta completar: {list}.", { list: joinEs(issues.missing) })
       : issues.errors.length
         ? issues.errors[0].text
         : "";
@@ -1061,16 +1156,16 @@
 
       addrBox?.classList.toggle("is-invalid", !hasAddr);
       doorField?.classList.toggle("is-invalid", !hasDoor);
-      if (doorErr && !hasDoor) doorErr.textContent = "Indica tu piso, puerta o bloque.";
+      if (doorErr && !hasDoor) doorErr.textContent = T("Indica tu piso, puerta o bloque.");
       cpField?.classList.toggle("is-invalid", missCp || cpOut);
       if (cpErr && (missCp || cpOut)) {
         cpErr.textContent = missCp
-          ? "Indica tu código postal (5 dígitos)."
-          : "Este CP está fuera de Tarragona (43001–43008).";
+          ? T("Indica tu código postal (5 dígitos).")
+          : T("Este CP está fuera de Tarragona (43001–43008).");
       }
 
       const feedback = issues.missing.length
-        ? `Faltan datos obligatorios: ${joinEs(issues.missing)}.`
+        ? T("Faltan datos obligatorios: {list}.", { list: joinEs(issues.missing) })
         : issues.errors[0].text;
       if (msg) msg.textContent = feedback;
       toast(feedback);
@@ -1110,7 +1205,7 @@
     };
     storage.set(payload);
     state.lastMode = "delivery";
-    goWithFlag("/domicilio/pedir.html");
+    goWithFlag("/domicilio/checkout.html");
   }
 
   /* ==================================================================
@@ -1134,7 +1229,7 @@
 
     if (logo) logo.src = store.logo;
     if (name) name.textContent = store.short;
-    if (note) note.textContent = meta.heroNote || store.note || "";
+    if (note) note.textContent = meta.heroNote ? T(meta.heroNote) : store.note || "";
     if (hero) hero.style.backgroundImage = `url("${store.hero}")`;
 
     if (video && meta.video && !reducedMotion) {
@@ -1164,7 +1259,7 @@
             <span class="store-opt__addr">${esc(store.address)}</span>
             <span class="store-opt__meta">
               <span class="store-pill">~${store.prep || 20} min</span>
-              <span class="store-pill ${open ? "store-pill--open" : "store-pill--closed"}">${open ? "Abierto ahora" : "Cerrado ahora"}</span>
+              <span class="store-pill ${open ? "store-pill--open" : "store-pill--closed"}">${open ? esc(T("Abierto ahora")) : esc(T("Cerrado ahora"))}</span>
             </span>
           </span>
         </label>
@@ -1194,16 +1289,15 @@
     if (!days.includes(state.pickup.date)) state.pickup.date = base;
 
     box.innerHTML = days.map((iso) => {
-      const d = toUTC(iso);
       const rel = relDay(iso);
       const checked = iso === state.pickup.date;
       return `
         <label class="chip ${rel ? "chip--rel" : ""}">
           <input type="radio" name="pDay" value="${iso}" ${checked ? "checked" : ""}>
           <span class="chip__face">
-            <small>${rel || DIAS_C[d.getUTCDay()]}</small>
-            <b>${d.getUTCDate()}</b>
-            <em>${MESES_C[d.getUTCMonth()]}</em>
+            <small>${esc(rel || shortWd(iso))}</small>
+            <b>${esc(dayNum(iso))}</b>
+            <em>${esc(shortMon(iso))}</em>
           </span>
         </label>
       `;
@@ -1268,25 +1362,25 @@
         <span class="asap-chip__face">
           <span class="asap-chip__ico">${ICON.bolt}</span>
           <span class="asap-chip__txt">
-            <b>Lo antes posible</b>
-            <small>${openNow
-              ? `En marcha ahora · listo en aprox. ${store.prep || 20} min`
+            <b>${esc(T("Lo antes posible"))}</b>
+            <small>${esc(openNow
+              ? T("En marcha ahora · listo en aprox. {min} min", { min: store.prep || 20 })
               : isToday
-                ? "Ahora mismo está cerrado: elige una hora disponible abajo"
-                : "Solo disponible para pedidos de hoy"}</small>
+                ? T("Ahora mismo está cerrado: elige una hora disponible abajo")
+                : T("Solo disponible para pedidos de hoy"))}</small>
           </span>
-          <span class="asap-chip__badge">${openNow ? `~${store.prep || 20} min` : "No disponible"}</span>
+          <span class="asap-chip__badge">${openNow ? `~${store.prep || 20} min` : esc(T("No disponible"))}</span>
         </span>
       </label>
     `;
 
     if (!slots.length) {
-      box.innerHTML = `<div class="hours__empty">No quedan franjas disponibles para hoy en ${esc(store.name)}. Elige mañana o cualquier otro día de la semana.</div>`;
+      box.innerHTML = `<div class="hours__empty">${esc(T("No quedan franjas disponibles para hoy en {store}. Elige mañana o cualquier otro día de la semana.", { store: store.name }))}</div>`;
     } else {
       const groups = {
-        comida: { title: "Mediodía", sub: "Antes de las 17:00", icon: ICON.sun, items: [] },
-        cena: { title: "Tarde y cena", sub: "17:00 – 00:00", icon: ICON.moon, items: [] },
-        madrugada: { title: "Madrugada", sub: "Después de medianoche", icon: ICON.star, items: [] },
+        comida: { title: T("Mediodía"), sub: T("Antes de las 17:00"), icon: ICON.sun, items: [] },
+        cena: { title: T("Tarde y cena"), sub: T("17:00 – 00:00"), icon: ICON.moon, items: [] },
+        madrugada: { title: T("Madrugada"), sub: T("Después de medianoche"), icon: ICON.star, items: [] },
       };
 
       slots.forEach((m) => {
@@ -1298,7 +1392,7 @@
         .filter((g) => g.items.length)
         .map((g) => `
           <div class="hours__group">
-            <h3>${g.icon}<span>${g.title}</span><small>${g.sub}</small></h3>
+            <h3>${g.icon}<span>${esc(g.title)}</span><small>${esc(g.sub)}</small></h3>
             <div class="slots">
               ${g.items.map((hhmm) => {
                 const checked = !state.pickup.asap && state.pickup.time === hhmm;
@@ -1341,7 +1435,7 @@
     if (!box) return;
     const store = getStore(state.pickup.storeId);
     const whenVal = state.pickup.asap
-      ? `Lo antes posible (~${store.prep || 20} min)`
+      ? T("Lo antes posible (~{min} min)", { min: store.prep || 20 })
       : state.pickup.time
         ? `${state.pickup.time}`
         : "";
@@ -1351,25 +1445,25 @@
         <div class="tk__head">
           <img src="${esc(store.logo)}" alt="">
           <div>
-            <small>Recogida en el local</small>
+            <small>${esc(T("Recogida en local"))}</small>
             <b>${esc(store.name)}</b>
           </div>
         </div>
         <ul class="tk__rows">
           <li class="tk__row">
             ${ICON.store}
-            <div><span class="tk__k">Local</span><span class="tk__v">${esc(store.address)}</span></div>
+            <div><span class="tk__k">${esc(T("Local"))}</span><span class="tk__v">${esc(store.address)}</span></div>
           </li>
           <li class="tk__row">
             ${ICON.cal}
-            <div><span class="tk__k">Día</span><span class="tk__v">${esc(fmtLong(state.pickup.date))}</span></div>
+            <div><span class="tk__k">${esc(T("Día"))}</span><span class="tk__v">${esc(fmtLong(state.pickup.date))}</span></div>
           </li>
           <li class="tk__row ${whenVal ? "" : "is-empty"}">
             ${state.pickup.asap ? ICON.bolt : ICON.clock}
-            <div><span class="tk__k">Hora de recogida</span><span class="tk__v">${esc(whenVal || "Elige una franja horaria")}</span></div>
+            <div><span class="tk__k">${esc(T("Hora de recogida"))}</span><span class="tk__v">${esc(whenVal || T("Elige una franja horaria"))}</span></div>
           </li>
         </ul>
-        <p class="tk__note">Sin gastos de envío ni pedido mínimo para recoger en barra.</p>
+        <p class="tk__note">${esc(T("Sin gastos de envío ni pedido mínimo para recoger en barra."))}</p>
       </div>
     `;
   }
@@ -1383,7 +1477,7 @@
 
   function updatePickupWizard(isBack = false) {
     const lbl = $("#pProgressLabel");
-    if (lbl) lbl.textContent = `Paso ${state.pickup.step} de 3`;
+    if (lbl) lbl.textContent = T("Paso {step} de 3", { step: state.pickup.step });
     $$("#pickup .step").forEach((sec) => {
       const n = +sec.dataset.pstep;
       const isCur = n === state.pickup.step;
@@ -1409,7 +1503,7 @@
         goPickupStep(state.pickup.step + 1);
         return;
       }
-      const feedback = `Faltan datos obligatorios: ${joinEs(issues.missing)}.`;
+      const feedback = T("Faltan datos obligatorios: {list}.", { list: joinEs(issues.missing) });
       if (msg) msg.textContent = feedback;
       toast(feedback);
       if (issues.missing.includes("hora de recogida")) {
@@ -1446,7 +1540,7 @@
     };
     storage.set(payload);
     state.lastMode = "pickup";
-    goWithFlag("/domicilio/pedir.html");
+    goWithFlag("/domicilio/checkout.html");
   }
 
   /* ==================================================================
@@ -1461,13 +1555,13 @@
     if (state.view === "delivery") {
       sumEl.textContent = state.delivery.hasPicked
         ? `${state.delivery.address}${state.delivery.cp ? ` · ${state.delivery.cp}` : ""}`
-        : "Marca tu dirección en el mapa";
-      ctaText.textContent = "Siguiente";
+        : T("Marca tu dirección en el mapa");
+      ctaText.textContent = T("Siguiente");
     } else if (state.view === "pickup") {
       const store = getStore(state.pickup.storeId);
-      const when = state.pickup.asap ? "Lo antes posible" : state.pickup.time || "Elige hora";
+      const when = state.pickup.asap ? T("Lo antes posible") : state.pickup.time || T("Elige hora");
       sumEl.textContent = `${store.short} · ${dayLabel(state.pickup.date)} · ${when}`;
-      ctaText.textContent = "Siguiente";
+      ctaText.textContent = T("Siguiente");
     }
   }
 
@@ -1499,33 +1593,33 @@
     $("#doneStore").textContent = store.name;
 
     if (payload.mode === "delivery") {
-      $("#doneKicker").textContent = "Entrega a domicilio";
-      $("#doneTitle").textContent = "¡Dirección guardada!";
-      $("#doneSub").textContent = `Todo listo para repartir desde ${store.name} en unos ${store.eta}.`;
+      $("#doneKicker").textContent = T("Entrega a domicilio");
+      $("#doneTitle").textContent = T("¡Dirección guardada!");
+      $("#doneSub").textContent = T("Todo listo para repartir desde {store} en unos {eta}.", { store: store.name, eta: store.eta });
       $("#doneHeadline").textContent = payload.address;
       $("#doneGrid").innerHTML = `
-        <div><dt>Código postal</dt><dd>${esc(payload.cp || "Tarragona")}</dd></div>
-        <div><dt>Tiempo estimado</dt><dd>${esc(store.eta)}</dd></div>
-        ${payload.door ? `<div><dt>Piso / puerta</dt><dd>${esc(payload.door)}</dd></div>` : ""}
-        <div><dt>Envío gratis desde</dt><dd>${store.freeOver} €</dd></div>
-        ${payload.ref ? `<div class="wide"><dt>Notas para el repartidor</dt><dd>${esc(payload.ref)}</dd></div>` : ""}
+        <div><dt>${esc(T("Código postal"))}</dt><dd>${esc(payload.cp || "Tarragona")}</dd></div>
+        <div><dt>${esc(T("Tiempo estimado"))}</dt><dd>${esc(store.eta)}</dd></div>
+        ${payload.door ? `<div><dt>${esc(T("Piso / puerta"))}</dt><dd>${esc(payload.door)}</dd></div>` : ""}
+        <div><dt>${esc(T("Envío gratis desde"))}</dt><dd>${esc(eur(store.freeOver))}</dd></div>
+        ${payload.ref ? `<div class="wide"><dt>${esc(T("Notas para el repartidor"))}</dt><dd>${esc(payload.ref)}</dd></div>` : ""}
       `;
     } else {
-      const when = payload.asap ? `Lo antes posible (~${store.prep || 20} min)` : `${payload.time} h`;
-      $("#doneKicker").textContent = "Recogida en local";
-      $("#doneTitle").textContent = "¡Recogida lista!";
-      $("#doneSub").textContent = `Te esperamos en ${store.name} (${store.address}).`;
+      const when = payload.asap ? T("Lo antes posible (~{min} min)", { min: store.prep || 20 }) : T("{time} h", { time: payload.time });
+      $("#doneKicker").textContent = T("Recogida en local");
+      $("#doneTitle").textContent = T("¡Recogida lista!");
+      $("#doneSub").textContent = T("Te esperamos en {store} ({address}).", { store: store.name, address: store.address });
       $("#doneHeadline").textContent = when;
       $("#doneGrid").innerHTML = `
-        <div><dt>Día</dt><dd>${esc(fmtLong(payload.date))}</dd></div>
-        <div><dt>Hora</dt><dd>${esc(when)}</dd></div>
-        <div class="wide"><dt>Dirección del local</dt><dd>${esc(store.address)}</dd></div>
+        <div><dt>${esc(T("Día"))}</dt><dd>${esc(fmtLong(payload.date))}</dd></div>
+        <div><dt>${esc(T("Hora"))}</dt><dd>${esc(when)}</dd></div>
+        <div class="wide"><dt>${esc(T("Dirección del local"))}</dt><dd>${esc(store.address)}</dd></div>
       `;
     }
 
     switchView("done");
     burstConfetti();
-    toast("Preferencia guardada correctamente");
+    toast(T("Preferencia guardada correctamente"));
   }
 
   /* ------------------------------------------------------------------ eventos */
@@ -1542,6 +1636,14 @@
     // Botones volver
     $$('[data-back="pick"]').forEach((btn) => btn.addEventListener("click", () => switchView("pick")));
     $("#switchToPickup")?.addEventListener("click", () => switchView("pickup"));
+    // Flecha y enlaces hacia la selección de productos, con la cortina de la bandera
+    $$('a[href="/domicilio/pedir.html"]').forEach((a) => {
+      a.addEventListener("click", (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        goWithFlag(a.getAttribute("href"));
+      });
+    });
 
     // Entrega
     $("#gpsBtn")?.addEventListener("click", useCurrentLocation);
@@ -1583,7 +1685,7 @@
       const ok = clean.length === 5 && ZONES.has(clean);
       e.target.closest(".field")?.classList.toggle("is-ok", ok);
       e.target.closest(".field")?.classList.remove("is-invalid");
-      $("#eCp").textContent = clean.length === 5 && !ok ? "Este CP está fuera de Tarragona (43001–43008)." : "";
+      $("#eCp").textContent = clean.length === 5 && !ok ? T("Este CP está fuera de Tarragona (43001–43008).") : "";
       evaluateZone();
       renderDeliveryTicket();
     });
@@ -1600,10 +1702,14 @@
       btn.addEventListener("click", () => goPickupStep(+btn.dataset.pgo));
     });
 
-    // Barra fija móvil
+    // Barra fija móvil: en recogida la flecha retrocede un paso del asistente;
+    // en el paso 1 (o en entrega) vuelve a la carta con la cortina de la bandera
     $("#barBack")?.addEventListener("click", () => {
-      if (state.view === "pickup" && state.pickup.step > 1) goPickupStep(state.pickup.step - 1);
-      else switchView("pick");
+      if (state.view === "pickup" && state.pickup.step > 1) {
+        goPickupStep(state.pickup.step - 1);
+        return;
+      }
+      goWithFlag("/domicilio/pedir.html");
     });
     $("#ctaBar")?.addEventListener("click", () => {
       if (state.view === "delivery") confirmDelivery(true);
@@ -1626,16 +1732,24 @@
   }
 
   /* ------------------------------------------------------------------ arranque */
+  applyStatic();
   renderSavedBanner();
   renderDeliveryTags();
   bindEvents();
   syncCtaLocks();
 
-  // Animación inicial de la portada de selección
-  const pickEl = $("#pick");
-  if (pickEl) {
-    pickEl.classList.add("is-entering");
-    setTimeout(() => pickEl.classList.remove("is-entering"), 900);
+  // Entrada directa al modo elegido desde la hoja de /domicilio/pedir (?mode=delivery|pickup)
+  const urlMode = new URLSearchParams(location.search).get("mode");
+  const directMode = urlMode === "delivery" || urlMode === "pickup" ? urlMode : null;
+  if (directMode) {
+    switchView(directMode, { instant: true });
+  } else {
+    // Animación inicial de la portada de selección
+    const pickEl = $("#pick");
+    if (pickEl) {
+      pickEl.classList.add("is-entering");
+      setTimeout(() => pickEl.classList.remove("is-entering"), 900);
+    }
   }
 
   // Cortina de llegada cuando se viene de otra página con la bandera
