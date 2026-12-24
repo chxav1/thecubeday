@@ -72,9 +72,11 @@
   const SOLO = window.CARTA_SOLO === true;
   // Modo pedido (/pedir): misma carta, pero la mesa se guarda como pedido y usa sus textos
   const PEDIDO = window.CARTA_PEDIDO === true;
+  // Vista previa del panel (/carta?vista=1 dentro de un marco): ver vistaPrevia()
+  const VISTA = parent !== window && /[?&]vista=/.test(location.search);
   const ABS = SOLO || PEDIDO;
   const IMG_BASE = ABS ? '/img/' : 'img/';
-  const photo = (img) => (/^https?:/.test(img) ? img : `${ABS ? '/' : ''}img/${img}.webp`); // las subidas desde el panel son URL completas
+  const photo = (img) => (/^(https?|blob):/.test(img) ? img : `${ABS ? '/' : ''}img/${img}.webp`); // las subidas desde el panel son URL completas
   // Fotos de producto (carta/p/) son packshots sobre blanco: se muestran enteras, sin recortar.
   const imgTag = (it, lazy = true, src = it.img) => `<img src="${photo(src)}" alt="" ${lazy ? 'loading="lazy"' : ''}${it.pk && src === it.img ? ' class="pack"' : ''} data-fb="${photo(FALLBACK[it.grp] || 'carta/arepa-budare')}">`;
   document.addEventListener('error', (e) => {
@@ -846,6 +848,51 @@
   langEl.addEventListener('click', (e) => { if (e.target === langEl && lang) closeLang(); });
   $('#langBtn').addEventListener('click', openLang);
 
+  /* ---------- vista previa del panel (/admin → Carta): esta página dentro de un marco, con un solo apartado.
+     Recibe { vista, cat, grupo, lang, tr: { es: traducción }, ficha: clave del plato abierto, marca: parte señalada }
+     y contesta con su altura y con la parte que se toca, para llevar a Quim a ese campo. */
+  function vistaPrevia() {
+    const raiz = document.documentElement;
+    const base = MENU;
+    const PARTES = { antetitulo: '.gh-kind', titulo: '.gh h3', nota: '.gh-tip', cabecera: '.strip', foto: '.ph, #shMedia', nombre: '.card h4, #shName', descripcion: '.ds, #shDesc', precio: '.pr, #shTotal', opciones: '.custom, .flv, #shOpts' };
+    const avisa = (m) => parent.postMessage(m, location.origin);
+    raiz.classList.add('vista');
+    addEventListener('message', (e) => {
+      const m = e.data;
+      if (e.origin !== location.origin || !m || !m.vista) return;
+      lang = m.lang || 'es';
+      window.I18N[lang] = Object.assign(window.I18N[lang] || {}, m.tr);
+      window.MENU = base.filter((c) => c.id === m.cat).map((c) => Object.assign({}, c, { groups: [m.grupo] }));
+      cargaMenu();
+      applyStatic();
+      render();
+      $$('.reveal', list).forEach((el) => el.classList.add('in'));
+      const it = m.ficha && ITEMS[m.ficha];
+      raiz.classList.toggle('vista-ficha', !!it);
+      sheet.classList.toggle('open', !!it);
+      if (it) {
+        const t = THEME[it.cat] || THEME.aperitivos;
+        sheet.style.setProperty('--c', t.c);
+        sheet.style.setProperty('--c2', t.c2);
+        cur = { it, sel: preSel(it), qty: 1 };
+        fillSheet(it);
+      }
+      $$('.marca').forEach((el) => el.classList.remove('marca'));
+      raiz.classList.toggle('vista-solo', !!m.solo); // sin la cabecera del apartado
+      if (PARTES[m.marca]) $$(PARTES[m.marca]).forEach((el) => el.classList.add('marca'));
+      const cab = $('.gh', list);
+      avisa({ alto: Math.ceil(list.getBoundingClientRect().height), cab: cab ? Math.ceil(cab.getBoundingClientRect().height) : 0 });
+    });
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#shOpts .chip, .qty-big')) return; // las opciones se pueden probar
+      e.preventDefault();
+      e.stopPropagation();
+      const campo = Object.keys(PARTES).find((k) => e.target.closest(PARTES[k]));
+      if (campo) avisa({ campo });
+    }, true);
+    avisa({ lista: true });
+  }
+
   /* ---------- arranque: ?lang=xx, ?q=... y #categoria o #categoria|apartado */
   const params = new URLSearchParams(location.search);
   if (LANGS.some((l) => l.id === params.get('lang'))) { lang = params.get('lang'); store.set('cube_lang', lang); }
@@ -854,7 +901,7 @@
   render();
   revisaMesa();
   renderMesa();
-  if (!lang) openLang();
+  if (VISTA) vistaPrevia(); else if (!lang) openLang();
   const h = decodeURIComponent(location.hash.slice(1));
   if (h) {
     const [c, g] = h.split('|');

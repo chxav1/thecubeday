@@ -38,6 +38,7 @@
     });
   }
 
+  if (/[?&]vista=/.test(location.search)) return; // vista previa del panel: los platos los manda admin-carta.js
   if (window.CUBE_SITE !== undefined) { aplica(window.CUBE_SITE && window.CUBE_SITE.carta); return; }
 
   try { aplica(JSON.parse(localStorage.getItem(GUARDADA))); } catch (e) { /* sin copia guardada */ }

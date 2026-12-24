@@ -639,3 +639,20 @@ body.sheet-open .top{transform:translateY(-105%);box-shadow:none}
 @media (prefers-reduced-motion:reduce){
   body.sheet-open .top{transform:none}
 }
+
+/* vista previa dentro del panel: solo el apartado (o la ficha del plato), sin cabecera, pie ni saltos */
+.vista,.vista body{min-height:0;height:auto;scrollbar-width:none}
+.vista{background:var(--selva)}
+.vista body{overflow-x:hidden;background:none}
+.vista::-webkit-scrollbar{display:none}
+.vista .top,.vista .menus,.vista .foot,.vista .lang,.vista .cat-h,.vista .cat-note,.vista .idx,.vista .build-cta,.vista .toast,.vista .sheet-bg,.vista .sheet-x{display:none!important}
+.vista .list{padding:14px 14px 16px!important;margin:0!important;max-width:none}
+.vista .cat,.vista .grp{margin:0!important;padding:0!important}
+.vista *{animation:none!important}
+.vista .reveal{transition:none}
+.vista-ficha .list,.vista-solo .gh{display:none}
+.vista-solo .cards{margin-top:0}
+.vista-ficha #sheet{position:static;visibility:visible}
+.vista-ficha #sheet .sheet-card{position:relative;inset:auto;width:100%;max-width:none;max-height:100vh;height:100vh;margin:0;transform:none;border-radius:0;transition:none}
+.vista .gh-kind,.vista .gh h3,.vista .gh-tip,.vista .strip,.vista .ph,.vista .card h4,.vista .ds,.vista .pr,.vista #shMedia,.vista #shName,.vista #shDesc{cursor:pointer}
+.vista .marca{outline:2.5px dashed #ffb13d;outline-offset:4px;border-radius:8px}

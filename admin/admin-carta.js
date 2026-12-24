@@ -2,6 +2,7 @@
  * Panel de Quim · Carta: platos, precios, fotos, opciones, apartados y traducciones.
  * admin.js la arranca con window.PanelCarta(ctx) y llama a route(sub), isDirty(), discard() y save().
  *   #carta            lista por secciones          #carta/nuevo/<apartado>   plato nuevo          #carta/<clave>   editar un plato
+ * La vista previa es la propia carta (/carta?vista=1) en un marco: ver vistaPrevia() en cartas/carta.js. Tocar algo en ella lleva a su campo.
  * Datos: supabase/carta.sql. La web mira la carta cada pocos segundos, así que lo guardado sale solo (cartas/carta-datos.js).
  *
  * Traducciones: una por texto en español, compartida por todos los platos que lo usen. Primero vale lo guardado en carta_textos
@@ -11,12 +12,14 @@
 (function () {
   'use strict';
   const SECCIONES = [['bebidas', 'Bebidas'], ['aperitivos', 'Entrantes'], ['arepas', 'Principales'], ['postres', 'Postres']];
+  const COLOR = { bebidas: ['#12b5a5', '#0b5f7a'], aperitivos: ['#ff8a00', '#e2431b'], arepas: ['#e8262b', '#8e0f1f'], postres: ['#ff4f8b', '#a8124f'] }; // los de la carta
   const LANGS = [['en', 'Inglés'], ['ca', 'Catalán'], ['fr', 'Francés'], ['de', 'Alemán'], ['it', 'Italiano']];
-  const ESTADOS = [['visible', 'A la venta'], ['agotado', 'Agotado'], ['oculto', 'Escondido']];
+  const ESTADOS = [['visible', 'Disponible', 'check'], ['agotado', 'Agotado', 'ban'], ['oculto', 'Escondido', 'eye-off']];
+  const DIETA = [['', 'Normal', 'none'], ['veggie', 'Veggie', 'leaf'], ['vegano', 'Vegano', 'sprout']];
   const TIPOS = {
-    one: { n: 'Elegir una', menu: 'Elegir una: tamaño, sabor…', t: 'Elige una' },
-    many: { n: 'Extras', menu: 'Extras que se suman', t: 'Añade extras' },
-    pick: { n: 'Elegir varias', menu: 'Elegir varias: 2 sabores…', t: 'Elige 2' }
+    one: { n: 'Elegir una', d: 'Tamaño o sabor', t: 'Elige una', ej: '<b class="on">Copa</b><b>Botella</b>' },
+    many: { n: 'Extras', d: 'Se suman al precio', t: 'Añade extras', ej: '<b class="on">Queso +1 €</b><b>Bacon</b>' },
+    pick: { n: 'Elegir varias', d: 'Un número fijo', t: 'Elige 2', ej: '<b class="on">Reina</b><b class="on">Atún</b><b>Pollo</b>' }
   };
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const limpia = (s) => String(s == null ? '' : s).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
@@ -46,6 +49,7 @@
 
   function PanelCarta(ctx) {
     const { db, root, toast, ask, esc, icon, handleError, sheet, menu } = ctx;
+    const tinte = (k) => `--c:${COLOR[k][0]};--c2:${COLOR[k][1]}`;
     const $ = (s, r = root) => r.querySelector(s);
     const $$ = (s, r = root) => Array.from(r.querySelectorAll(s));
     const bar = ctx.savebar({ view: 'carta', onSave: () => save(), onUndo: () => undo() });
@@ -53,8 +57,10 @@
     let cargando = null;
     let sec = 'arepas';
     let busca = '';
+    let filtro = '';           // '' | 'agotado' | 'oculto'
     let ed = null;             // { orig, x (borrador), tr: { es: { en… } } (tocadas a mano), sub, traduceNombre }
     let ruta = '';
+    let alturaLista = 0;       // para volver al mismo punto de la lista al cerrar un plato
     let lengua = 'en';
 
     const grupo = (id) => d.grupos.find((g) => g.id === id);
@@ -76,6 +82,7 @@
     }
 
     async function route(sub) {
+      if (!ed && !ruta && sub && $('#ct-lista')) alturaLista = window.scrollY;
       ruta = sub || '';
       if (ed && ed.sub === ruta) return;
       ed = null; bar.update({ dirty: false });
@@ -90,11 +97,12 @@
       }
       if (pedida !== ruta || ed) return;
       if (!d.platos.length && db.cargaCartaInicial) { vacia(); return; }
-      if (!ruta) { lista(); faltan(); return; }
+      if (!ruta) { lista(); if (alturaLista) { window.scrollTo(0, alturaLista); alturaLista = 0; } faltan(); return; }
       const nuevo = ruta.match(/^nuevo\/(.+)$/);
       const p = nuevo ? null : d.platos.find((x) => x.k === ruta);
       if (!p && !(nuevo && grupo(nuevo[1]))) { toast('Ese plato ya no está en la carta.', { type: 'error' }); location.hash = 'carta'; return; }
       abre(p, nuevo && nuevo[1]);
+      window.scrollTo(0, 0);
     }
 
     // base recién creada: se llena con la carta que ya enseña la web. Hasta entonces no se puede editar,
@@ -115,10 +123,37 @@
       });
     }
 
+    /* ---------- vista previa: la carta de verdad en un marco ---------- */
+    // devuelve pon({ cat, grupo, lang, tr, ficha, marca }); alCampo(nombre) avisa de lo que se toca dentro
+    function vista(caja, alCampo) {
+      const f = document.createElement('iframe');
+      f.title = 'Vista previa de la carta';
+      f.tabIndex = -1;
+      let datos = null, lista_ = false, raf = 0;
+      const manda = () => { if (lista_ && datos && f.contentWindow) f.contentWindow.postMessage(datos, location.origin); };
+      const oye = (e) => {
+        if (!f.isConnected) { removeEventListener('message', oye); return; }
+        if (e.source !== f.contentWindow || e.origin !== location.origin) return;
+        const m = e.data || {};
+        if (m.lista) { lista_ = true; manda(); }
+        if (m.alto) { caja.style.setProperty('--alto', m.alto + 'px'); caja.style.setProperty('--cab', m.cab + 28 + 'px'); caja.classList.add('lista'); }
+        if (m.campo) alCampo(m.campo);
+      };
+      addEventListener('message', oye);
+      f.src = '/carta?vista=1';
+      caja.appendChild(f);
+      return (x) => { datos = Object.assign({ vista: 1 }, x); cancelAnimationFrame(raf); raf = requestAnimationFrame(manda); };
+    }
+    const enCarta = (p) => ({ k: p.k || 'nuevo', n: p.nombre || 'Nombre del plato', p: p.precio, d: p.descripcion, img: p.foto || 'carta/arepa-budare', pk: p.entera ? 1 : 0, veg: p.veggie || p.vegano, vegan: p.vegano, out: p.estado === 'agotado', opts: p.opciones && p.opciones.length ? p.opciones : undefined });
+    const grupoEnCarta = (g, items) => ({ name: g.nombre || g.titulo, title: g.titulo || 'Nombre del apartado', kind: g.antetitulo, tip: g.nota, banner: g.foto || undefined, items });
+    const IDIOMAS = [['es', 'ES', 'Español']].concat(LANGS.map(([k, n]) => [k, k.toUpperCase(), n]));
+    const botonesIdioma = () => `<div class="ct-idi" role="group" aria-label="Idioma de la vista previa">${IDIOMAS.map(([k, t, n]) => `<button type="button" data-idi="${k}" aria-label="${n}" aria-pressed="${k === 'es'}">${t}</button>`).join('')}</div>`;
+
     /* ---------- textos y traducciones ---------- */
     const textosDe = (p) => [p.nombre, p.descripcion].concat(...(p.opciones || []).map((o) => [o.t].concat(o.choices.map((c) => c.n)))).filter(Boolean);
     const guardada = (es, l) => { const t = d.textos[es]; return t && l in t ? t[l] : ((window.I18N || {})[l] || {})[es]; }; // undefined = falta
     const incompleto = (es) => LANGS.some(([l]) => guardada(es, l) === undefined);
+    const traducidos = (ts, l, mano = {}) => (l === 'es' ? {} : Object.fromEntries(ts.filter(Boolean).map((es) => [es, mano[es] && l in mano[es] ? mano[es][l] : guardada(es, l) || '']))); // para la vista previa
     const enEspanol = (es) => LANGS.every(([l]) => guardada(es, l) === '' || guardada(es, l) === es);
     const pendientes = () => [...new Set([].concat(...d.platos.map(textosDe), ...d.grupos.map((g) => [g.titulo, g.antetitulo, g.nota].filter(Boolean))))].filter(incompleto);
 
@@ -142,7 +177,7 @@
       } catch (e) { fallo = true; if (window.PanelData.friendly(e).auth) handleError(e); } finally { traduciendo = false; }
       const quedan = pendientes().length;
       avisoTr(quedan ? `${cupo ? 'El traductor gratuito ha llegado a su límite de hoy' : 'No se ha podido traducir todo'}. ${quedan === 1 ? 'Queda un texto' : `Quedan ${quedan} textos`} en español.` : '', quedan > 0);
-      if (hechos) { toast(hechos === 1 ? 'Traducido a 5 idiomas.' : `${hechos} textos traducidos a 5 idiomas.`); if (ed) pintaIdiomas(); }
+      if (hechos) { toast(hechos === 1 ? 'Traducido a 5 idiomas.' : `${hechos} textos traducidos a 5 idiomas.`); if (ed) { pintaIdiomas(); verPlato(); } }
       if (!fallo && quedan) faltan(); // textos guardados mientras traducía
     }
     let aviso = ['', false];
@@ -163,94 +198,156 @@
       return (a !== Math.max(...ps) ? 'desde ' : '') + eur(a);
     };
     const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const fila = (p) => `<li class="ct-fila ct-${p.estado}">
-      <a href="#carta/${esc(p.k)}"><img class="${p.entera ? 'entera' : ''}" src="${esc(src(p.foto))}" alt="" width="64" height="64" loading="lazy">
-        <span class="ct-txt"><strong>${esc(p.nombre)}</strong><span>${precioDe(p)}</span></span>
-        ${p.estado !== 'visible' ? `<span class="pill ${p.estado === 'agotado' ? 'pill-ok' : 'pill-done'}">${p.estado === 'agotado' ? 'Agotado' : 'Escondido'}</span>` : ''}</a>
-      <button type="button" class="ct-mas" data-plato="${esc(p.k)}" aria-label="Más opciones de ${esc(p.nombre)}">${icon('dots')}</button></li>`;
+    const tarjeta = (p) => `<li class="ct-plato ct-${p.estado}">
+      <a href="#carta/${esc(p.k)}"><span class="ct-ph"><img class="${p.entera ? 'entera' : ''}" src="${esc(src(p.foto))}" alt="" loading="lazy">${p.veggie || p.vegano ? `<i title="${p.vegano ? 'Vegano' : 'Veggie'}">${icon('leaf')}</i>` : ''}</span>
+        <strong>${esc(p.nombre)}</strong><span class="ct-pre">${precioDe(p)}</span></a>
+      <button type="button" class="ct-hay" data-plato="${esc(p.k)}" title="${p.estado === 'visible' ? 'Marcar como agotado' : 'Volver a ponerlo a la venta'}"><i aria-hidden="true"></i>${{ visible: 'Disponible', agotado: 'Agotado', oculto: 'Escondido' }[p.estado]}<span class="sr-only"> · ${esc(p.nombre)}. ${p.estado === 'visible' ? 'Marcar como agotado' : 'Volver a ponerlo a la venta'}</span></button></li>`;
 
     function lista() {
       root.innerHTML = `
-        <header class="view-head"><div><h1 id="h-carta">Carta</h1><p class="lead">Lo que cambies aquí sale en la web en unos segundos.</p></div>
+        <header class="view-head"><div><h1 id="h-carta">Carta</h1><p class="lead">Toca un plato para cambiarlo. Sale en la web en unos segundos.</p></div>
           <a class="btn btn-soft btn-sm" href="/carta" target="_blank" rel="noopener">${icon('external')}Ver la carta</a></header>
-        <label class="ct-busca">${icon('search')}<span class="sr-only">Buscar un plato</span><input class="input" type="search" placeholder="Buscar un plato" value="${esc(busca)}" autocomplete="off"></label>
+        <div class="ct-secs" role="group" aria-label="Secciones">${SECCIONES.map(([k, n]) => `<button type="button" data-sec="${k}" style="${tinte(k)}"><span>${icon('s-' + k)}</span><b>${n}</b><small></small></button>`).join('')}</div>
+        <div class="ct-barra"><label class="ct-busca">${icon('search')}<span class="sr-only">Buscar un plato</span><input class="input" type="search" placeholder="Buscar un plato" value="${esc(busca)}" autocomplete="off"></label><div class="ct-filtros"></div></div>
         <p class="ct-aviso" id="ct-aviso" role="status" hidden></p>
-        <div class="seg seg-full ct-secs" role="group" aria-label="Secciones">${SECCIONES.map(([k, n]) => `<button type="button" data-sec="${k}">${n}</button>`).join('')}</div>
         <div id="ct-lista"></div>`;
-      $('.ct-busca input').addEventListener('input', (e) => { busca = e.target.value; platos(); });
-      $$('[data-sec]').forEach((b) => b.addEventListener('click', () => { sec = b.dataset.sec; busca = ''; $('.ct-busca input').value = ''; platos(); }));
+      $('.ct-busca input').addEventListener('input', (e) => { busca = e.target.value; filtro = ''; platos(); });
+      $$('[data-sec]').forEach((b) => b.addEventListener('click', () => { sec = b.dataset.sec; busca = ''; filtro = ''; $('.ct-busca input').value = ''; platos(); }));
       platos();
       avisoTr();
     }
     function platos() {
       const q = norm(busca.trim()), el = $('#ct-lista');
       if (!el) return;
-      $$('[data-sec]').forEach((b) => b.setAttribute('aria-pressed', String(!q && b.dataset.sec === sec)));
-      if (q) {
-        const r = d.platos.filter((p) => norm(p.nombre + ' ' + p.descripcion).includes(q));
-        el.innerHTML = `<article class="card">${r.length ? `<ul class="ct-filas">${r.map(fila).join('')}</ul>` : `<p class="hint">No hay ningún plato con «${esc(busca.trim())}».</p>`}</article>`;
+      const suelta = q || filtro;
+      $$('[data-sec]').forEach((b) => {
+        const n = d.platos.filter((p) => grupo(p.grupo).seccion === b.dataset.sec).length;
+        b.setAttribute('aria-pressed', String(!suelta && b.dataset.sec === sec));
+        $('small', b).textContent = `${n} ${n === 1 ? 'plato' : 'platos'}`;
+      });
+      const cuenta = (e) => d.platos.filter((p) => p.estado === e).length;
+      if (filtro && !cuenta(filtro)) filtro = '';
+      $('.ct-filtros').innerHTML = [['agotado', 'Agotados'], ['oculto', 'Escondidos']].filter(([k]) => cuenta(k)).map(([k, n]) => `<button type="button" data-filtro="${k}" aria-pressed="${k === filtro}">${n} <b>${cuenta(k)}</b></button>`).join('');
+      $$('[data-filtro]').forEach((b) => b.addEventListener('click', () => { filtro = filtro === b.dataset.filtro ? '' : b.dataset.filtro; busca = ''; $('.ct-busca input').value = ''; platos(); }));
+      if (suelta) {
+        const r = d.platos.filter((p) => (filtro ? p.estado === filtro : norm(p.nombre + ' ' + p.descripcion).includes(q)));
+        el.innerHTML = r.length ? `<ul class="ct-platos">${r.map(tarjeta).join('')}</ul>` : `<p class="empty">No hay ningún plato con «${esc(busca.trim())}».</p>`;
       } else {
-        el.innerHTML = gruposDe(sec).map((g) => {
-          const ps = deGrupo(g.id);
-          return `<article class="card ct-grupo"><header class="card-head"><h2>${esc(g.titulo)}</h2>
-            <button type="button" class="ct-mas" data-grupo="${esc(g.id)}" aria-label="Más opciones de ${esc(g.titulo)}">${icon('dots')}</button></header>
-            ${ps.length ? `<ul class="ct-filas">${ps.map(fila).join('')}</ul>` : '<p class="hint">Vacío. En la carta no sale hasta que tenga un plato.</p>'}
-            <a class="btn btn-soft btn-sm ct-nuevo" href="#carta/nuevo/${esc(g.id)}">${icon('plus')}Añadir plato</a></article>`;
-        }).join('') + `<button type="button" class="btn btn-ghost btn-block ct-apartado">${icon('plus')}Añadir apartado</button>`;
-        $('.ct-apartado').addEventListener('click', () => editaGrupo(null));
+        const gs = gruposDe(sec);
+        el.innerHTML = gs.map((g) => {
+          const ps = deGrupo(g.id), cab = g.foto || (ps[0] && ps[0].foto);
+          return `<section class="ct-grupo" style="${tinte(sec)}" aria-label="${esc(g.titulo)}">
+            <header>${cab ? `<img src="${esc(src(cab))}" alt="">` : ''}<div>${g.antetitulo ? `<small>${esc(g.antetitulo)}</small>` : ''}<h2>${esc(g.titulo)}</h2>${g.nota ? `<p>${esc(g.nota)}</p>` : ''}</div>
+              <span><button type="button" data-grupo="${esc(g.id)}">${icon('pen')}Editar</button>${ps.length > 1 ? `<button type="button" data-orden="${esc(g.id)}">${icon('grip')}Ordenar</button>` : ''}</span></header>
+            <ul class="ct-platos">${ps.map(tarjeta).join('')}<li class="ct-anade"><a href="#carta/nuevo/${esc(g.id)}">${icon('plus')}<span>Añadir plato</span></a></li></ul></section>`;
+        }).join('') + `<div class="btn-row ct-pie"><button type="button" class="btn btn-soft" data-nuevo-grupo>${icon('plus')}Añadir apartado</button>${gs.length > 1 ? `<button type="button" class="btn btn-ghost" data-orden-grupos>${icon('grip')}Ordenar apartados</button>` : ''}</div>`;
+        $('[data-nuevo-grupo]', el).addEventListener('click', () => editaGrupo(null));
+        const og = $('[data-orden-grupos]', el);
+        if (og) og.addEventListener('click', () => ordena('grupos', 'Ordenar apartados', gs.map((g) => ({ id: g.id, n: g.titulo, foto: g.foto || (deGrupo(g.id)[0] || {}).foto }))));
       }
-      $$('[data-plato]', el).forEach((b) => b.addEventListener('click', () => menuPlato(b, d.platos.find((p) => p.k === b.dataset.plato))));
-      $$('[data-grupo]', el).forEach((b) => b.addEventListener('click', () => menuGrupo(b, grupo(b.dataset.grupo))));
-    }
-    function menuPlato(b, p) {
-      const l = deGrupo(p.grupo), i = l.indexOf(p);
-      menu(b, [
-        p.estado === 'agotado' ? { label: 'Vuelve a haber', icon: 'check', run: () => estado(p, 'visible') } : { label: 'Marcar agotado', icon: 'ban', run: () => estado(p, 'agotado') },
-        p.estado === 'oculto' ? { label: 'Enseñar en la carta', icon: 'eye', run: () => estado(p, 'visible') } : { label: 'Esconder de la carta', icon: 'eye-off', run: () => estado(p, 'oculto') },
-        i > 0 && { label: 'Subir', icon: 'up', run: () => mueve('platos', l.map((x) => x.k), i, -1) },
-        i < l.length - 1 && { label: 'Bajar', icon: 'down', run: () => mueve('platos', l.map((x) => x.k), i, 1) }
-      ].filter(Boolean));
-    }
-    function menuGrupo(b, g) {
-      const l = gruposDe(g.seccion), i = l.indexOf(g);
-      menu(b, [
-        { label: 'Editar apartado', icon: 'pen', run: () => editaGrupo(g) },
-        i > 0 && { label: 'Subir', icon: 'up', run: () => mueve('grupos', l.map((x) => x.id), i, -1) },
-        i < l.length - 1 && { label: 'Bajar', icon: 'down', run: () => mueve('grupos', l.map((x) => x.id), i, 1) }
-      ].filter(Boolean));
+      $$('[data-plato]', el).forEach((b) => b.addEventListener('click', () => { const p = d.platos.find((x) => x.k === b.dataset.plato); estado(p, p.estado === 'visible' ? 'agotado' : 'visible'); }));
+      $$('[data-grupo]', el).forEach((b) => b.addEventListener('click', () => editaGrupo(grupo(b.dataset.grupo))));
+      $$('[data-orden]', el).forEach((b) => b.addEventListener('click', () => ordena('platos', grupo(b.dataset.orden).titulo, deGrupo(b.dataset.orden).map((p) => ({ id: p.k, n: p.nombre, foto: p.foto, entera: p.entera })))));
     }
     async function estado(p, e) {
       const antes = p.estado;
       p.estado = e; platos();
       try { await db.savePlato({ k: p.k, estado: e }); toast(e === 'visible' ? `${p.nombre} vuelve a estar a la venta.` : e === 'agotado' ? `${p.nombre} sale como agotado.` : `${p.nombre} ya no se ve en la carta.`); } catch (er) { p.estado = antes; platos(); handleError(er, () => estado(p, e)); }
     }
-    async function mueve(tabla, ids, i, a) {
-      [ids[i], ids[i + a]] = [ids[i + a], ids[i]];
-      const l = tabla === 'platos' ? d.platos : d.grupos, id = tabla === 'platos' ? 'k' : 'id';
-      const antes = l.map((x) => x.orden);
-      ids.forEach((k, n) => { l.find((x) => x[id] === k).orden = n + 1; });
-      platos();
-      try { await db.ordenaCarta(tabla, ids); } catch (e) { l.forEach((x, n) => { x.orden = antes[n]; }); platos(); handleError(e); }
+    // hoja para ordenar: se arrastra con el dedo o el ratón; con teclado, flechas arriba y abajo
+    function ordena(tabla, titulo, filas) {
+      const id = tabla === 'platos' ? 'k' : 'id', l = d[tabla];
+      const s = sheet({
+        title: titulo,
+        body: `<p class="hint">Arrastra para cambiar el orden en el que salen en la carta.</p><ul class="ct-orden">${filas.map((x) => `<li data-id="${esc(x.id)}"><button type="button" aria-label="Mover ${esc(x.n)}">${icon('grip')}</button><img class="${x.entera ? 'entera' : ''}" src="${esc(src(x.foto))}" alt=""><strong>${esc(x.n)}</strong></li>`).join('')}</ul>`,
+        foot: '<button type="button" class="btn btn-primary" data-sheet-close>Listo</button>',
+        onClose: () => platos()
+      });
+      const ul = s.body.querySelector('.ct-orden');
+      const ids = () => Array.from(ul.children).map((x) => x.dataset.id);
+      let ultimo = ids().join();
+      async function guarda() {
+        const ahora = ids();
+        if (ahora.join() === ultimo) return;
+        const antes = l.map((x) => x.orden);
+        ultimo = ahora.join();
+        ahora.forEach((k, n) => { l.find((x) => x[id] === k).orden = n + 1; });
+        try { await db.ordenaCarta(tabla, ahora); } catch (e) { l.forEach((x, n) => { x.orden = antes[n]; }); s.close(); handleError(e); }
+      }
+      ul.addEventListener('pointerdown', (e) => {
+        const li = e.target.closest('li');
+        if (!li || e.button) return;
+        e.preventDefault();
+        li.setPointerCapture(e.pointerId);
+        li.classList.add('va');
+        let y0 = e.clientY;
+        const mueve = (ev) => {
+          let dy = ev.clientY - y0;
+          const otro = dy < 0 ? li.previousElementSibling : li.nextElementSibling;
+          if (otro && Math.abs(dy) > otro.offsetHeight * 0.6) {
+            const antes = li.offsetTop;
+            if (dy < 0) otro.before(li); else otro.after(li);
+            li.setPointerCapture(ev.pointerId); // al moverlo en el documento se suelta
+            y0 += li.offsetTop - antes;
+            dy = ev.clientY - y0;
+          }
+          li.style.transform = `translateY(${dy}px)`;
+          const r = s.body.getBoundingClientRect();
+          if (ev.clientY > r.bottom - 50) { const t = s.body.scrollTop; s.body.scrollTop += 8; y0 -= s.body.scrollTop - t; } else if (ev.clientY < r.top + 50) { const t = s.body.scrollTop; s.body.scrollTop -= 8; y0 -= s.body.scrollTop - t; }
+        };
+        const fin = () => { li.classList.remove('va'); li.style.transform = ''; li.removeEventListener('pointermove', mueve); li.removeEventListener('pointerup', fin); li.removeEventListener('pointercancel', fin); guarda(); };
+        li.addEventListener('pointermove', mueve);
+        li.addEventListener('pointerup', fin);
+        li.addEventListener('pointercancel', fin);
+      });
+      ul.addEventListener('keydown', (e) => {
+        const li = e.target.closest('li'), otro = e.key === 'ArrowUp' ? li.previousElementSibling : e.key === 'ArrowDown' ? li.nextElementSibling : null;
+        if (!otro) return;
+        e.preventDefault();
+        if (e.key === 'ArrowUp') otro.before(li); else otro.after(li);
+        e.target.focus();
+        guarda();
+      });
     }
 
     /* ---------- apartados ---------- */
     const clave = (s, usadas) => { const b = s + '-' + (window.PanelBlog.slugify(ed ? ed.x.nombre : '') || 'plato').slice(0, 55); let k = b, n = 2; while (usadas.includes(k)) k = `${b}-${n++}`; return k; };
     function editaGrupo(g) {
-      const x = g || { titulo: '', nota: '', foto: null };
-      let foto = x.foto;
+      const x = g || { titulo: '', antetitulo: '', nota: '', foto: null };
+      const cat = g ? g.seccion : sec;
+      const suyos = g ? deGrupo(g.id).filter((p) => p.estado !== 'oculto') : [];
+      let foto = x.foto, idioma = 'es', marca = '';
       const s = sheet({
-        title: g ? 'Editar apartado' : `Apartado nuevo en ${SECCIONES.find((q) => q[0] === sec)[1]}`,
-        body: `<div class="ct-form">
-          <div class="field"><label for="cg-t">Nombre</label><input class="input" id="cg-t" maxlength="60" value="${esc(x.titulo)}" placeholder="Batidos"></div>
-          <div class="field"><label for="cg-n">Frase debajo del nombre</label><input class="input" id="cg-n" maxlength="140" value="${esc(x.nota)}" placeholder="Para compartir en el centro de la mesa"><p class="hint">Puedes dejarla vacía.</p></div>
-          <div class="field"><span class="label">Foto de cabecera</span><div class="ct-cab"><img alt="" hidden><p class="hint">Sin foto propia, sale la del primer plato.</p></div>
-            <div class="btn-row"><label class="btn btn-soft btn-sm file-btn">${icon('upload')}<span>Elegir foto</span><input type="file" accept="image/*"></label><button type="button" class="btn btn-danger-text btn-sm" data-sin>Quitar</button></div></div>
-          <p class="field-error" role="alert"></p></div>`,
-        foot: `${g ? `<button type="button" class="btn btn-danger-text" data-borra>${icon('trash')}Borrar</button>` : ''}<button type="button" class="btn btn-primary" data-guarda>Guardar</button>`
+        size: 'lg',
+        title: g ? 'Editar apartado' : `Apartado nuevo en ${SECCIONES.find((o) => o[0] === sec)[1]}`,
+        body: `<div class="cg-dos" style="${tinte(cat)}">
+          <div class="cg-ve"><div class="ct-vista cg-vista"></div><div class="ct-vpie"><span>Así se ve en la carta</span>${botonesIdioma()}</div></div>
+          <div class="ct-form">
+            <div class="field"><label for="cg-a">Etiqueta de arriba</label><input class="input" id="cg-a" data-campo="antetitulo" maxlength="60" value="${esc(x.antetitulo)}" placeholder="Entrantes del mundo"></div>
+            <div class="field"><label for="cg-t">Título</label><input class="input input-lg" id="cg-t" data-campo="titulo" maxlength="60" value="${esc(x.titulo)}" placeholder="Batidos"></div>
+            <div class="field"><label for="cg-n">Frase de debajo</label><input class="input" id="cg-n" data-campo="nota" maxlength="140" value="${esc(x.nota)}" placeholder="Para compartir en el centro de la mesa"></div>
+            <div class="field"><span class="label">Foto alargada</span><p class="hint">Si no pones ninguna, sale la del primer plato.</p>
+              <div class="btn-row"><label class="btn btn-soft btn-sm file-btn" data-campo="cabecera">${icon('upload')}<span></span><input type="file" accept="image/*"></label><button type="button" class="btn btn-danger-text btn-sm" data-sin>Quitar</button></div></div>
+            <p class="hint">La etiqueta y la frase son opcionales. Todo se traduce solo al guardar.</p>
+            <p class="field-error" role="alert"></p></div></div>`,
+        foot: `${g ? `<button type="button" class="btn btn-danger-text" data-borra>${icon('trash')}Borrar</button>` : ''}<button type="button" class="btn btn-primary" data-guarda>${g ? 'Guardar' : 'Crear apartado'}</button>`
       });
       const q = (z) => s.el.querySelector(z), error = (t) => { q('.field-error').textContent = t; };
-      const pinta = () => { const im = q('.ct-cab img'); im.hidden = !foto; if (foto) im.src = src(foto); q('.ct-cab .hint').hidden = !!foto; q('[data-sin]').hidden = !foto; };
+      const pon = vista(q('.cg-vista'), (campo) => { const c = q(`[data-campo="${campo}"]`); if (c) { c.scrollIntoView({ block: 'nearest' }); if (c.matches('input')) c.focus(); else $('input', c).click(); } });
+      const valores = () => ({ titulo: limpia(q('#cg-t').value), antetitulo: limpia(q('#cg-a').value), nota: limpia(q('#cg-n').value), foto });
+      const pinta = () => {
+        q('.file-btn span').textContent = foto ? 'Cambiar foto' : 'Elegir foto';
+        q('[data-sin]').hidden = !foto;
+        const v = valores(), items = suyos.length ? suyos.slice(0, 2).map(enCarta) : [{ k: 'nuevo', n: 'Aquí salen los platos', d: 'Añádelos después de crear el apartado.', p: null, img: 'carta/arepa-budare' }];
+        pon({ cat, grupo: grupoEnCarta(v, items), lang: idioma, tr: traducidos([v.titulo, v.antetitulo, v.nota].concat(...suyos.slice(0, 2).map(textosDe)), idioma), marca });
+      };
       pinta();
+      ['#cg-t', '#cg-a', '#cg-n'].forEach((z) => {
+        q(z).addEventListener('input', () => { error(''); pinta(); });
+        q(z).addEventListener('focus', () => { marca = q(z).dataset.campo; pinta(); });
+        q(z).addEventListener('blur', () => { marca = ''; pinta(); });
+      });
+      q('.ct-idi').addEventListener('click', (e) => { const b = e.target.closest('[data-idi]'); if (!b) return; idioma = b.dataset.idi; s.el.querySelectorAll('[data-idi]').forEach((o) => o.setAttribute('aria-pressed', String(o === b))); pinta(); });
       q('[data-sin]').addEventListener('click', () => { foto = null; pinta(); });
       q('input[type=file]').addEventListener('change', async (e) => {
         const f = e.target.files[0], b = e.target.closest('.btn'); e.target.value = '';
@@ -260,9 +357,8 @@
         b.classList.remove('loading'); q('[data-guarda]').disabled = false;
       });
       q('[data-guarda]').addEventListener('click', async (e) => {
-        const b = e.currentTarget, titulo = limpia(q('#cg-t').value);
-        if (!titulo) { error('Ponle un nombre.'); q('#cg-t').focus(); return; }
-        const f = { titulo, nota: limpia(q('#cg-n').value), foto };
+        const b = e.currentTarget, f = valores(), titulo = f.titulo;
+        if (!titulo) { error('Ponle un título.'); q('#cg-t').focus(); return; }
         if (g) f.id = g.id;
         else {
           let id = `${sec}-${window.PanelBlog.slugify(titulo) || 'apartado'}`.slice(0, 70), n = 2;
@@ -297,62 +393,99 @@
     function abre(p, g) {
       const x = p ? clone(p) : { k: null, grupo: g, nombre: '', descripcion: '', precio: null, foto: null, entera: false, veggie: false, vegano: false, opciones: [], estado: 'visible' };
       ed = { orig: p ? clone(p) : null, x, tr: {}, sub: ruta, subiendo: 0, traduceNombre: p ? !enEspanol(p.nombre) : true };
-      ed.precioTxt = aTexto(x.precio);
+      Object.assign(ed, { precioTxt: aTexto(x.precio), idioma: 'es', abierta: false, idiomas: false, marca: '' });
       ed.inicio = foto_();
       pinta();
     }
     const foto_ = () => JSON.stringify([ed.x, ed.precioTxt, ed.tr, ed.traduceNombre]);
     const isDirty = () => !!ed && (ed.subiendo > 0 || foto_() !== ed.inicio);
-    const cambia = (saving = false) => bar.update({ dirty: isDirty(), saving, text: ed && ed.subiendo ? 'Subiendo la foto…' : 'Cambios sin guardar', saveLabel: ed && !ed.orig ? 'Añadir a la carta' : 'Guardar' });
+    const cambia = (saving = false) => { bar.update({ dirty: isDirty(), saving, text: ed && ed.subiendo ? 'Subiendo la foto…' : 'Cambios sin guardar', saveLabel: ed && !ed.orig ? 'Añadir a la carta' : 'Guardar' }); verPlato(); };
     function undo() { const p = ed && ed.orig; if (!p) { ed = null; bar.update({ dirty: false }); location.hash = 'carta'; return; } abre(d.platos.find((q) => q.k === p.k) || p); toast('Cambios deshechos.', { type: 'info' }); }
     function discard() { ed = null; bar.update({ dirty: false }); }
 
-    const seg = (id, ops, v) => `<div class="seg seg-full" role="group" id="${id}">${ops.map(([k, n]) => `<button type="button" data-v="${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>`;
-    function seg_(id, f) { $(`#${id}`).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; $$(`#${id} [data-v]`).forEach((o) => o.setAttribute('aria-pressed', String(o === b))); f(b.dataset.v); cambia(); }); }
+    // botones grandes con dibujo para elegir una cosa
+    const elige = (id, ops, v) => `<div class="ct-elige" role="group" id="${id}">${ops.map(([k, n, i]) => `<button type="button" data-v="${k}" aria-pressed="${k === v}">${icon(i)}<span>${n}</span></button>`).join('')}</div>`;
+    function alElegir(id, f) { $(`#${id}`).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; $$(`#${id} [data-v]`).forEach((o) => o.setAttribute('aria-pressed', String(o === b))); f(b.dataset.v); cambia(); }); }
+    let ponVista = null;
+    function verPlato() {
+      if (!ed || !ponVista) return;
+      const x = clone(ed.x), g = grupo(x.grupo), pr = aPrecio(ed.precioTxt);
+      x.precio = Number.isNaN(pr) ? null : pr;
+      x.opciones = x.opciones.map((o) => Object.assign(o, { choices: o.choices.filter((c) => c.n.trim()).map((c) => { if (c.p === 'mal') delete c.p; if (c.add === 'mal') delete c.add; return c; }) })).filter((o) => o.choices.length);
+      const it = enCarta(x), tr = traducidos(textosDe(x), ed.idioma, ed.tr);
+      if (!ed.traduceNombre) tr[x.nombre] = '';
+      ponVista({ cat: g.seccion, grupo: grupoEnCarta(g, [it]), lang: ed.idioma, tr, ficha: ed.abierta ? it.k : '', solo: innerWidth < 1080, marca: ed.marca });
+      $('.ct-lado').style.cssText = tinte(g.seccion);
+      $('.ct-vista').classList.toggle('abierta', ed.abierta);
+      $('.ct-tapa').hidden = x.estado !== 'oculto';
+    }
+    // de la vista previa al campo que toca
+    function irA(campo) {
+      const el = $({ foto: '#ct-foto', nombre: '#ct-nombre', descripcion: '#ct-desc', precio: '#ct-precio', opciones: '#ct-ops-card' }[campo] || '#ct-grupo');
+      el.scrollIntoView({ block: 'center', behavior: ctx.reducedMotion() ? 'auto' : 'smooth' });
+      if (el.matches('input, textarea, select')) el.focus({ preventScroll: true });
+    }
 
     function pinta() {
       const x = ed.x;
       root.innerHTML = `<a class="back" href="#carta">${icon('left')}Carta</a>
         <header class="view-head"><h1 id="h-carta">${ed.orig ? esc(ed.orig.nombre) : 'Plato nuevo'}</h1></header>
         <div class="ct-ed">
-          <article class="card ct-foto"><h2 class="sr-only">Foto</h2><div class="ct-marco"></div>
-            <div class="btn-row"><label class="btn btn-soft btn-sm file-btn">${icon('upload')}<span></span><input type="file" accept="image/*" id="ct-file"></label><button type="button" class="btn btn-danger-text btn-sm" id="ct-sinfoto">Quitar</button></div>
-            <div class="jg-regla"><label for="ct-entera">Enseñar la foto entera<small>Para latas y botellas</small></label><input type="checkbox" class="switch" role="switch" id="ct-entera" ${x.entera ? 'checked' : ''}></div>
-          </article>
+          <aside class="ct-lado" aria-label="Vista previa">
+            <div class="seg seg-full" role="group" aria-label="Qué se ve" id="ct-modo"><button type="button" data-v="" aria-pressed="${!ed.abierta}">En la carta</button><button type="button" data-v="1" aria-pressed="${ed.abierta}">Al abrirlo</button></div>
+            <div class="ct-vista"><p class="ct-tapa" hidden>${icon('eye-off')}Escondido: nadie lo ve</p></div>
+            <div class="ct-vpie"><span>Toca algo para cambiarlo</span>${botonesIdioma()}</div>
+          </aside>
           <div class="ct-col">
           <article class="card ct-form">
-            <div class="field"><label for="ct-nombre">Nombre</label><input class="input input-lg" id="ct-nombre" maxlength="80" value="${esc(x.nombre)}" placeholder="Reina Pepiada"><p class="field-error" id="ct-e-nombre" role="alert"></p></div>
-            <div class="field"><label for="ct-desc">Descripción</label><textarea class="input" id="ct-desc" rows="3" maxlength="300" placeholder="Pollo, aguacate y mayonesa de la casa.">${esc(x.descripcion)}</textarea></div>
-            <div class="field"><label for="ct-precio">Precio</label><span class="ct-eur"><input class="input" id="ct-precio" inputmode="decimal" autocomplete="off" value="${esc(ed.precioTxt)}" placeholder="12,50"></span><p class="hint">Si lo dejas vacío, sale sin precio.</p><p class="field-error" id="ct-e-precio" role="alert"></p></div>
-            <div class="field"><label for="ct-grupo">Dónde sale</label><select class="input" id="ct-grupo">${SECCIONES.map(([s, n]) => `<optgroup label="${n}">${gruposDe(s).map((g) => `<option value="${esc(g.id)}"${g.id === x.grupo ? ' selected' : ''}>${esc(g.titulo)}</option>`).join('')}</optgroup>`).join('')}</select></div>
-            <div class="field"><span class="label">Estado</span>${seg('ct-estado', ESTADOS, x.estado)}</div>
-            <div class="field"><span class="label">Tipo</span>${seg('ct-tipo', [['', 'Normal'], ['veggie', 'Veggie'], ['vegano', 'Vegano']], x.vegano ? 'vegano' : x.veggie ? 'veggie' : '')}</div>
+            <h2 class="ct-h">Lo básico</h2>
+            <div class="ct-foto" id="ct-foto"><label class="ct-marco"><span class="ct-marco-in"></span><input type="file" accept="image/*" id="ct-file" aria-label="Foto del plato"></label>
+              <div><button type="button" class="btn btn-danger-text btn-sm" id="ct-sinfoto">Quitar foto</button>
+              <p class="hint">Mejor apaisada y con luz.</p></div></div>
+            <div class="jg-regla ct-sin"><label for="ct-entera">Foto sin recortar<small>Para latas y botellas</small></label><input type="checkbox" class="switch" role="switch" id="ct-entera" ${x.entera ? 'checked' : ''}></div>
+            <div class="field"><label for="ct-nombre">Nombre</label><input class="input input-lg" id="ct-nombre" data-marca="nombre" maxlength="80" value="${esc(x.nombre)}" placeholder="Reina Pepiada"><p class="field-error" id="ct-e-nombre" role="alert"></p></div>
+            <div class="field"><label for="ct-desc">Descripción</label><textarea class="input" id="ct-desc" data-marca="descripcion" rows="3" maxlength="300" placeholder="Pollo, aguacate y mayonesa de la casa.">${esc(x.descripcion)}</textarea></div>
+            <div class="field"><label for="ct-precio">Precio</label><span class="ct-eur ct-eur-g"><input class="input input-lg" id="ct-precio" data-marca="precio" inputmode="decimal" autocomplete="off" value="${esc(ed.precioTxt)}" placeholder="12,50"></span><p class="field-error" id="ct-e-precio" role="alert"></p></div>
           </article>
-          <article class="card"><header class="card-head"><h2>Opciones</h2><button type="button" class="btn btn-soft btn-sm" id="ct-mas-op">${icon('plus')}Añadir</button></header><div id="ct-ops"></div></article>
-          <article class="card"><h2 class="card-title">Idiomas</h2>
-            <div class="jg-regla ct-tn"><label for="ct-tn">Traducir también el nombre<small>Apágalo si es un nombre propio, como «Reina Pepiada»</small></label><input type="checkbox" class="switch" role="switch" id="ct-tn" ${ed.traduceNombre ? 'checked' : ''}></div>
+          <article class="card ct-form">
+            <h2 class="ct-h">Cómo sale en la carta</h2>
+            <div class="field"><span class="label">¿Se puede pedir?</span>${elige('ct-estado', ESTADOS, x.estado)}</div>
+            <div class="field"><label for="ct-grupo">Apartado</label><select class="input" id="ct-grupo">${SECCIONES.map(([k, n]) => `<optgroup label="${n}">${gruposDe(k).map((g) => `<option value="${esc(g.id)}"${g.id === x.grupo ? ' selected' : ''}>${esc(g.titulo)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+            <div class="field"><span class="label">Tipo de plato</span>${elige('ct-tipo', DIETA, x.vegano ? 'vegano' : x.veggie ? 'veggie' : '')}</div>
+          </article>
+          <article class="card" id="ct-ops-card"><h2 class="ct-h">Opciones y extras</h2><div id="ct-ops"></div>
+            <div class="ct-tipos">${Object.keys(TIPOS).map((t) => `<button type="button" data-tipo="${t}"><span class="ct-ej" aria-hidden="true">${TIPOS[t].ej}</span><strong>${icon('plus')}${TIPOS[t].n}</strong><small>${TIPOS[t].d}</small></button>`).join('')}</div></article>
+          <details class="card ct-det"${ed.idiomas ? ' open' : ''}><summary><h2 class="ct-h">Idiomas</h2><span id="ct-tr-estado"></span>${icon('down')}</summary>
+            <div class="jg-regla"><label for="ct-tn">Traducir también el nombre<small>Apágalo si es un nombre propio, como «Reina Pepiada»</small></label><input type="checkbox" class="switch" role="switch" id="ct-tn" ${ed.traduceNombre ? 'checked' : ''}></div>
             <div class="seg seg-full" role="group" aria-label="Idioma" id="ct-lang">${LANGS.map(([k, n]) => `<button type="button" data-v="${k}" aria-pressed="${k === lengua}">${n}</button>`).join('')}</div>
-            <div id="ct-idiomas"></div></article>
+            <div id="ct-idiomas"></div></details>
           ${ed.orig ? `<button type="button" class="btn btn-danger-text ct-borra">${icon('trash')}Borrar plato</button>` : ''}
           </div></div>`;
+      ponVista = vista($('.ct-vista'), irA);
       pintaFoto(); pintaOps(); pintaIdiomas(); cambia();
       $('#ct-nombre').addEventListener('input', (e) => { x.nombre = e.target.value; $('#ct-e-nombre').textContent = ''; cambia(); });
       $('#ct-desc').addEventListener('input', (e) => { x.descripcion = e.target.value; cambia(); });
       $('#ct-precio').addEventListener('input', (e) => { ed.precioTxt = e.target.value; $('#ct-e-precio').textContent = ''; cambia(); });
-      ['#ct-nombre', '#ct-desc'].forEach((s) => $(s).addEventListener('change', pintaIdiomas));
+      ['#ct-nombre', '#ct-desc'].forEach((z) => $(z).addEventListener('change', pintaIdiomas));
+      $$('[data-marca]').forEach((i) => { i.addEventListener('focus', () => { ed.marca = i.dataset.marca; verPlato(); }); i.addEventListener('blur', () => { if (ed) { ed.marca = ''; verPlato(); } }); });
       $('#ct-grupo').addEventListener('change', (e) => { x.grupo = e.target.value; cambia(); });
       $('#ct-entera').addEventListener('change', (e) => { x.entera = e.target.checked; pintaFoto(); cambia(); });
       $('#ct-tn').addEventListener('change', (e) => { ed.traduceNombre = e.target.checked; pintaIdiomas(); cambia(); });
-      seg_('ct-estado', (v) => { x.estado = v; });
-      seg_('ct-tipo', (v) => { x.vegano = v === 'vegano'; x.veggie = !!v; });
-      seg_('ct-lang', (v) => { lengua = v; pintaIdiomas(); });
+      alElegir('ct-estado', (v) => { x.estado = v; });
+      alElegir('ct-tipo', (v) => { x.vegano = v === 'vegano'; x.veggie = !!v; });
+      alElegir('ct-modo', (v) => { ed.abierta = !!v; });
+      const idioma = (v) => { ed.idioma = v; $$('[data-idi]').forEach((o) => o.setAttribute('aria-pressed', String(o.dataset.idi === v))); if (v !== 'es') { lengua = v; $$('#ct-lang [data-v]').forEach((o) => o.setAttribute('aria-pressed', String(o.dataset.v === v))); pintaIdiomas(); } verPlato(); };
+      $('.ct-idi').addEventListener('click', (e) => { const b = e.target.closest('[data-idi]'); if (b) idioma(b.dataset.idi); });
+      $('#ct-lang').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) idioma(b.dataset.v); });
+      $('.ct-det').addEventListener('toggle', (e) => { if (ed) ed.idiomas = e.target.open; });
       $('#ct-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) ponFoto(f, (url) => { x.foto = url; x.entera = false; $('#ct-entera').checked = false; pintaFoto(); }); });
       $('#ct-sinfoto').addEventListener('click', () => { x.foto = null; pintaFoto(); cambia(); });
-      $('#ct-mas-op').addEventListener('click', (e) => menu(e.currentTarget, Object.keys(TIPOS).map((t) => ({ label: TIPOS[t].menu, run: () => {
+      $$('[data-tipo]').forEach((b) => b.addEventListener('click', () => {
+        const t = b.dataset.tipo;
         x.opciones.push(Object.assign({ type: t, t: TIPOS[t].t, choices: [{ n: '' }, { n: '' }] }, t === 'one' ? { req: true } : t === 'pick' ? { n: 2 } : {}));
         pintaOps(); cambia();
         const ult = $$('.ct-op').pop(); ult.scrollIntoView({ block: 'center', behavior: ctx.reducedMotion() ? 'auto' : 'smooth' }); $('.ct-op-t', ult).select();
-      } }))));
+      }));
       if (ed.orig) $('.ct-borra').addEventListener('click', borra);
     }
 
@@ -366,8 +499,8 @@
     }
     function pintaFoto() {
       const x = ed.x;
-      $('.ct-marco').innerHTML = x.foto ? `<img class="${x.entera ? 'entera' : ''}" src="${esc(src(x.foto))}" alt="Foto del plato">` : `<p>${icon('image')}Sin foto</p>`;
-      $('.ct-foto .file-btn span').textContent = x.foto ? 'Cambiar foto' : 'Añadir foto';
+      $('.ct-marco-in').innerHTML = `${x.foto ? `<img class="${x.entera ? 'entera' : ''}" src="${esc(src(x.foto))}" alt="">` : ''}<b>${icon('image')}${x.foto ? 'Cambiar' : 'Añadir foto'}</b>`;
+      $('.ct-marco').classList.toggle('vacia', !x.foto);
       $('#ct-sinfoto').hidden = !x.foto;
     }
 
@@ -387,7 +520,8 @@
         ${o.type === 'one' ? '<p class="hint">El precio es el total del plato con esa opción. Vacío, vale el precio normal.</p>' : o.type === 'many' ? '<p class="hint">Lo que pongas se suma al precio del plato.</p>' : ''}
         ${o.type === 'pick' ? `<div class="jg-regla"><label for="ct-n${i}">Cuántas se eligen</label>${paso(`ct-n${i}`, o.n, 1, 20)}</div>` : `<div class="jg-regla"><label for="ct-r${i}">Hay que elegir algo</label><input type="checkbox" class="switch" role="switch" id="ct-r${i}" data-req ${o.req ? 'checked' : ''}></div>`}
         ${o.type === 'many' ? `<div class="jg-regla"><label for="ct-n${i}">Máximo por persona<small>0 = sin límite</small></label>${paso(`ct-n${i}`, o.max || 0, 0, 20)}</div>` : ''}
-        <p class="field-error" role="alert"></p></fieldset>`).join('') : '<p class="hint">Sin opciones. Úsalas para elegir sabor o tamaño, o para cobrar extras.</p>';
+        <p class="field-error" role="alert"></p></fieldset>`).join('') : '';
+      $('.ct-tipos').setAttribute('aria-label', ops.length ? 'Añadir otra' : 'Añadir opciones');
       $$('.ct-op', el).forEach((f) => {
         const i = +f.dataset.i, o = ops[i], re = () => { pintaOps(); pintaIdiomas(); cambia(); };
         $('.ct-op-t', f).addEventListener('input', (e) => { o.t = e.target.value; cambia(); });
@@ -422,6 +556,8 @@
     function pintaIdiomas() {
       const el = $('#ct-idiomas');
       if (!el) return;
+      const nf = [...new Set(textosDe(ed.x).map(limpia).filter(Boolean))].filter((t) => !deNombre(t) && incompleto(t)).length;
+      $('#ct-tr-estado').textContent = nf ? 'Se traduce solo al guardar' : 'Traducido a 5 idiomas';
       const ts = [...new Set(textosDe(ed.x).map(limpia).filter(Boolean))].filter((t) => !deNombre(t));
       el.innerHTML = ts.length ? ts.map((es) => {
         const v = ed.tr[es] && lengua in ed.tr[es] ? ed.tr[es][lengua] : guardada(es, lengua);
@@ -483,7 +619,16 @@
         sec = grupo(r.grupo).seccion;
         ruta = r.k;
         if (nuevo) { history.replaceState(null, '', '#carta/' + r.k); ctx.setHash('carta/' + r.k); }
-        const y = window.scrollY; abre(r); window.scrollTo(0, y);
+        if (nuevo) abre(r);
+        else {
+          // el mismo plato: se queda todo donde estaba (la vista previa no parpadea)
+          Object.assign(mio.x, clone(r));
+          Object.assign(mio, { orig: clone(r), tr: {}, precioTxt: aTexto(r.precio) });
+          mio.inicio = foto_();
+          $('#h-carta').textContent = r.nombre;
+          $('#ct-nombre').value = r.nombre; $('#ct-desc').value = r.descripcion; $('#ct-precio').value = mio.precioTxt;
+          pintaOps(); pintaIdiomas(); cambia();
+        }
         toast(nuevo ? 'Añadido a la carta.' : 'Guardado. En la web sale en unos segundos.');
         faltan();
       } catch (e) { guardando = false; cambia(); handleError(e, save); }
