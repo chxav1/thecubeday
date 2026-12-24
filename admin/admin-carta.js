@@ -81,7 +81,7 @@
       ed = null; bar.update({ dirty: false });
       if (!d) root.innerHTML = '<div class="code-loading"><div class="loader"></div><p>Cargando la carta…</p></div>';
       const pedida = ruta;
-      try { if (!d || !ruta) { if (d) lista(); await carga(); } } catch (e) {
+      try { if (!d || !ruta) { if (d && d.platos.length) lista(); await carga(); } } catch (e) {
         if (!d) {
           root.innerHTML = `<header class="view-head"><div><h1 id="h-carta">Carta</h1></div></header><article class="card"><p>${esc(window.PanelData.friendly(e).friendly)}</p><p class="ct-otra"><button type="button" class="btn btn-soft">Reintentar</button></p></article>`;
           $('.ct-otra button').addEventListener('click', () => route(ruta));
@@ -89,11 +89,30 @@
         return;
       }
       if (pedida !== ruta || ed) return;
+      if (!d.platos.length && db.cargaCartaInicial) { vacia(); return; }
       if (!ruta) { lista(); faltan(); return; }
       const nuevo = ruta.match(/^nuevo\/(.+)$/);
       const p = nuevo ? null : d.platos.find((x) => x.k === ruta);
       if (!p && !(nuevo && grupo(nuevo[1]))) { toast('Ese plato ya no está en la carta.', { type: 'error' }); location.hash = 'carta'; return; }
       abre(p, nuevo && nuevo[1]);
+    }
+
+    // base recién creada: se llena con la carta que ya enseña la web. Hasta entonces no se puede editar,
+    // porque con un solo plato la web enseñaría solo ese.
+    function vacia() {
+      root.innerHTML = `<header class="view-head"><div><h1 id="h-carta">Carta</h1></div></header>
+        <article class="card empty-card">${icon('carta', 'i empty-ico')}<h2>Falta meter los platos</h2><p>Carga aquí la carta que sale ahora en la web, con sus fotos, precios y traducciones. Después podrás cambiarlo todo.</p>
+        <button type="button" class="btn btn-primary btn-lg" id="ct-carga">Cargar la carta actual</button></article>`;
+      $('#ct-carga').addEventListener('click', async (e) => {
+        const b = e.currentTarget; b.disabled = true; b.classList.add('loading');
+        try {
+          if (!window.MENU) await script('/menu.js?v=62');
+          await db.cargaCartaInicial();
+          d = null;
+          toast('Carta cargada. Ya puedes editarla.');
+        } catch (er) { b.disabled = false; b.classList.remove('loading'); handleError(er); return; }
+        route(ruta);
+      });
     }
 
     /* ---------- textos y traducciones ---------- */

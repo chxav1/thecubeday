@@ -61,7 +61,7 @@ Un conflicto aparece cuando dos personas cambian **las mismas líneas del mismo 
 - `cartas/carta-datos.js` trae esa carta, la guarda en el móvil y mira cada 10 s si ha cambiado (`carta_version`). Avisa con el evento `cube:carta`.
 - `cartas/menu.js` es solo el **respaldo** por si la base no responde: cambiar un plato ahí ya no lo cambia en la web.
   Las 4 secciones (nombre, frase y nota) sí salen de ese archivo.
-- Instalar en una base nueva: `schema.sql`, `carta.sql` y, una vez, `carta-inicial.sql`.
+- Instalar en una base nueva: `schema.sql`, `carta.sql` y, en el panel → Carta, el botón "Cargar la carta actual" (o `carta-inicial.sql`, que mete lo mismo).
 - Los platos destacados de la portada se buscan por nombre en `main/app.js`: si Quim renombra uno, deja de salir ahí hasta cambiarlo.
 
 ## Opciones, extras e idiomas de la carta

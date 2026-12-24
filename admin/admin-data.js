@@ -32,6 +32,7 @@
  *
  * Carta (supabase/carta.sql):
  *   getCarta()                   { grupos, platos, textos: [{ es, tr }] }
+ *   cargaCartaInicial()          mete los platos de cartas/menu.js en una base vacía
  *   savePlato(p, nuevo)          inserta o cambia solo los campos que traiga; devuelve la fila
  *   deletePlato(k) · saveGrupoCarta(g, nuevo) · deleteGrupoCarta(id) · saveCartaTextos([{ es, tr }])
  *   ordenaCarta('platos' | 'grupos', claves)   guarda el orden de esa lista
@@ -101,6 +102,29 @@
     } else {
       out.friendly = 'Algo ha fallado: ' + raw.slice(0, 120);
     }
+    return out;
+  }
+
+  /* La carta de cartas/menu.js en filas de supabase/carta.sql (hay que tener cargados menu.js y carta-i18n.js) */
+  function cartaDeMenu() {
+    const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const out = { grupos: [], platos: [], textos: [] };
+    const textos = new Set();
+    (window.MENU || []).forEach((c) => c.groups.forEach((g, i) => {
+      const id = c.id + '-' + slug(g.name);
+      out.grupos.push({ id, seccion: c.id, nombre: g.name, titulo: g.title || g.name, antetitulo: g.kind || '', nota: g.tip || '', foto: g.banner || null, creador: !!g.builder, orden: i + 1 });
+      [g.title, g.kind, g.tip].forEach((t) => textos.add(t));
+      g.items.forEach((p, n) => {
+        out.platos.push({ k: p.k, grupo: id, nombre: p.n, descripcion: p.d || '', precio: p.p == null ? null : p.p, foto: p.img || null, entera: !!p.pk, veggie: !!p.veg, vegano: !!p.vegan, opciones: clone(p.opts || []), estado: 'visible', orden: n + 1 });
+        [p.n, p.d].concat(...(p.opts || []).map((o) => [o.t].concat(o.choices.map((x) => x.n)))).forEach((t) => textos.add(t));
+      });
+    }));
+    // lo que hoy no tiene traducción son nombres propios: se dejan en español ('')
+    textos.forEach((es) => {
+      const tr = {};
+      if (es) ['en', 'ca', 'fr', 'de', 'it'].forEach((l) => { if (((window.I18N || {})[l] || {})[es] == null) tr[l] = ''; });
+      if (Object.keys(tr).length) out.textos.push({ es, tr });
+    });
     return out;
   }
 
@@ -335,6 +359,13 @@
       getCarta: () => guard(async () => {
         const [g, p, t] = await Promise.all([sb.from('carta_grupos').select('*'), sb.from('carta_platos').select('*'), sb.from('carta_textos').select('*').limit(5000)]);
         return { grupos: unwrap(g), platos: unwrap(p), textos: unwrap(t) };
+      }),
+      // primera carga: los platos van los últimos y de una vez, así que si algo falla se puede repetir
+      cargaCartaInicial: () => guard(async () => {
+        const c = cartaDeMenu();
+        unwrap(await sb.from('carta_textos').upsert(c.textos));
+        unwrap(await sb.from('carta_grupos').upsert(c.grupos));
+        unwrap(await sb.from('carta_platos').insert(c.platos));
       }),
       savePlato: (p, nuevo) => guard(async () => unwrap(await (nuevo ? sb.from('carta_platos').insert(p) : sb.from('carta_platos').update(p).eq('k', p.k)).select().single())),
       deletePlato: (k) => guard(async () => { unwrap(await sb.from('carta_platos').delete().eq('k', k)); }),
@@ -652,21 +683,7 @@
       /* ---------- carta: arranca con la de menu.js ---------- */
       async getCarta() {
         await wait();
-        if (!carta) {
-          carta = { grupos: [], platos: [], textos: [] };
-          (window.MENU || []).forEach((c) => c.groups.forEach((g, i) => {
-            const id = c.id + '-' + i;
-            carta.grupos.push({ id, seccion: c.id, nombre: g.name, titulo: g.title || g.name, antetitulo: g.kind || '', nota: g.tip || '', foto: g.banner || null, creador: !!g.builder, orden: i + 1 });
-            g.items.forEach((p, n) => {
-              carta.platos.push({ k: p.k, grupo: id, nombre: p.n, descripcion: p.d || '', precio: p.p == null ? null : p.p, foto: p.img || null, entera: !!p.pk, veggie: !!p.veg, vegano: !!p.vegan, opciones: clone(p.opts || []), estado: 'visible', orden: n + 1 });
-              // en la demo, lo que no tiene traducción se queda en español: así no gasta el traductor
-              [p.n, p.d].concat(...(p.opts || []).map((o) => [o.t].concat(o.choices.map((x) => x.n)))).concat(g.title, g.kind, g.tip).filter(Boolean).forEach((es) => {
-                const tr = {}; ['en', 'ca', 'fr', 'de', 'it'].forEach((l) => { if (((window.I18N || {})[l] || {})[es] == null) tr[l] = ''; });
-                if (Object.keys(tr).length) carta.textos.push({ es, tr });
-              });
-            });
-          }));
-        }
+        if (!carta) carta = cartaDeMenu();
         return clone(carta);
       },
       async savePlato(p, nuevo) { await wait(300); let x = carta.platos.find((q) => q.k === p.k); if (nuevo) carta.platos.push(x = {}); return clone(Object.assign(x, clone(p))); },
