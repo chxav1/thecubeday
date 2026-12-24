@@ -425,7 +425,7 @@
     });
   }
 
-  const anyDirty = () => (state.ruleta && state.ruleta.isDirty()) || (state.blog && state.blog.isDirty());
+  const anyDirty = () => (state.ruleta && state.ruleta.isDirty()) || (state.blog && state.blog.isDirty()) || (state.carta && state.carta.isDirty());
 
   async function logout() {
     const dirty = anyDirty();
@@ -448,6 +448,7 @@
     const ctx = {
       db: state.db, demo: state.demo, toast, ask, esc, icon, timeAgo, fullDate, handleError, DTF, cap, sheet, menu, savebar, pickEmoji,
       reducedMotion, isPhone, setNavDot,
+      setHash: (h) => { currentHash = h; },   // tras un history.replaceState
       onRuletaSaved: () => { renderInicio(); renderWins(); },
       reload: () => refreshData()
     };
@@ -459,6 +460,7 @@
     state.ruleta = window.PanelRuleta(Object.assign({ root: $('#ruleta-root') }, ctx));
     state.reservas = window.PanelReservas(Object.assign({ root: $('#reservas-root'), homeCard: $('#home-res') }, ctx));
     state.juegos = window.PanelJuegos(Object.assign({ root: $('#juegos-root') }, ctx));
+    state.carta = window.PanelCarta(Object.assign({ root: $('#carta-root') }, ctx));
     state.blog = window.PanelBlog(Object.assign({ root: $('#blog-root'), setNavDot: (on) => setNavDot('blog', on) }, ctx));
     route();
     refreshData();
@@ -526,7 +528,7 @@
   /* ------------------------------------------------------------------ */
   const TITLES = EMP
     ? { inicio: 'Equipo', reservas: 'Reservas', codigos: 'Canjear códigos' }
-    : { inicio: 'Inicio', reservas: 'Reservas', ruleta: 'Ruleta', juegos: 'Juegos', codigos: 'Códigos', blog: 'Blog' };
+    : { inicio: 'Inicio', reservas: 'Reservas', carta: 'Carta', ruleta: 'Ruleta', juegos: 'Juegos', codigos: 'Códigos', blog: 'Blog' };
   let currentHash = '';
   let ignoreHash = false;
 
@@ -534,14 +536,15 @@
     window.addEventListener('hashchange', async () => {
       if (ignoreHash) { ignoreHash = false; return; }
       const next = location.hash.replace(/^#/, '');
-      if (currentHash.startsWith('blog/') && next !== currentHash && state.blog && state.blog.isDirty()) {
+      const abierto = ['blog', 'carta'].find((v) => currentHash.startsWith(v + '/') && state[v]);
+      if (abierto && next !== currentHash && state[abierto].isDirty()) {
         const r = await ask({
-          title: 'Tienes un post sin guardar',
-          text: 'Si sales ahora, se pierden los cambios de este post.',
+          title: abierto === 'blog' ? 'Tienes un post sin guardar' : 'Tienes un plato sin guardar',
+          text: 'Si sales ahora, se pierden los cambios.',
           options: [{ value: '', label: 'Seguir editando', kind: 'ghost' }, { value: 'ok', label: 'Salir sin guardar', kind: 'danger' }]
         });
         if (r !== 'ok') { ignoreHash = true; location.hash = currentHash; return; }
-        state.blog.discard();
+        state[abierto].discard();
       }
       route();
     });
@@ -550,6 +553,7 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         if (state.view === 'ruleta' && state.ruleta) { e.preventDefault(); state.ruleta.save(); }
         else if (state.view === 'blog' && state.blog && state.blog.save) { e.preventDefault(); state.blog.save(); }
+        else if (state.view === 'carta' && state.carta) { e.preventDefault(); state.carta.save(); }
       }
     });
   }
@@ -577,6 +581,7 @@
     if (v === 'codigos') renderWins();
     if (v === 'ruleta' && state.ruleta) state.ruleta.route();
     if (v === 'juegos' && state.juegos) state.juegos.route();
+    if (v === 'carta' && state.carta) state.carta.route(rest.join('/'));
     if (v === 'reservas' && state.reservas) state.reservas.route(rest.join('/'));
     if (v === 'blog' && state.blog) state.blog.route(rest.join('/'));
     paintSavebarSpace();

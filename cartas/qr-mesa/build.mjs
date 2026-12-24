@@ -12,7 +12,8 @@ const out = join(here, 'dist');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
-for (const f of ['carta.css', 'carta.js', 'carta-i18n.js', 'menu.js']) cpSync(join(src, f), join(out, f));
+for (const f of ['carta.css', 'carta.js', 'carta-i18n.js', 'menu.js', 'carta-datos.js']) cpSync(join(src, f), join(out, f));
+cpSync(join(src, '..', 'main', 'cube-config.js'), join(out, 'cube-config.js')); // la carta sale de la base del panel
 cpSync(join(assets, 'img'), join(out, 'img'), { recursive: true });
 
 let html = readFileSync(join(src, 'carta.html'), 'utf8');

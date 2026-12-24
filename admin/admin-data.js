@@ -27,8 +27,14 @@
  *   listPosts()
  *   savePost(post)               inserta o actualiza; devuelve la fila guardada
  *   deletePost(post)
- *   uploadImage(blob, path, onProgress)   sube al bucket "blog" y devuelve la URL pública
+ *   uploadImage(blob, path, onProgress, bucket = 'blog')   sube la foto ('blog' o 'carta') y devuelve la URL pública
  *   generarCodigo(premio)        crea a mano un código CUBE-XXXXX válido para un premio de la ruleta (tiradas.manual = true)
+ *
+ * Carta (supabase/carta.sql):
+ *   getCarta()                   { grupos, platos, textos: [{ es, tr }] }
+ *   savePlato(p, nuevo)          inserta o cambia solo los campos que traiga; devuelve la fila
+ *   deletePlato(k) · saveGrupoCarta(g, nuevo) · deleteGrupoCarta(id) · saveCartaTextos([{ es, tr }])
+ *   ordenaCarta('platos' | 'grupos', claves)   guarda el orden de esa lista
  *
  * Reservas (supabase/reservas.sql):
  *   listReservas({ fecha, desde, hasta, local })   reservas de un día (o de un rango), ordenadas por fecha y hora
@@ -64,6 +70,8 @@
     out.cause = e;
     if ((code === '42P01' || code === 'PGRST205' || code === 'PGRST202') && /juegos_/i.test(raw)) {
       out.friendly = 'Falta preparar la base de datos de los juegos (supabase/juegos.sql). Avisa a quien lleva la web.';
+    } else if ((code === '42P01' || code === 'PGRST205' || code === 'PGRST202') && /carta_/i.test(raw)) {
+      out.friendly = 'Falta preparar la base de datos de la carta (supabase/carta.sql). Avisa a quien lleva la web.';
     } else if (/no está en la ruleta/i.test(raw)) {
       out.friendly = 'Ese premio no está guardado en la ruleta. Guarda los cambios y vuelve a probar.';
     } else if (/sin permiso/i.test(raw)) {
@@ -82,7 +90,7 @@
       out.friendly = 'Tu sesión ha caducado. Vuelve a entrar.';
       out.auth = true;
     } else if (code === '23505' || /duplicate key/i.test(raw)) {
-      out.friendly = 'Ya existe un post con esa dirección. Cambia la dirección del post.';
+      out.friendly = /carta_/.test(raw) ? 'Ya hay un plato con ese nombre. Vuelve a guardar.' : 'Ya existe un post con esa dirección. Cambia la dirección del post.';
     } else if (code === '42501' || /row-level security|permission denied/i.test(raw) || code === 403 || code === '403') {
       out.friendly = 'No tienes permiso para guardar esto. Sal y vuelve a entrar.';
       out.auth = true;
@@ -278,14 +286,14 @@
           .map((u) => decodeURIComponent(u.split(marker)[1].split('?')[0]));
         if (paths.length) { try { await sb.storage.from('blog').remove(paths); } catch (e) { /* sin importancia */ } }
       }),
-      async uploadImage(blob, path, onProgress = () => {}) {
+      async uploadImage(blob, path, onProgress = () => {}, bucket = 'blog') {
         const { data } = await sb.auth.getSession();
         const token = data && data.session && data.session.access_token;
         if (!token) { const e = new Error('no session'); e.friendly = 'Tu sesión ha caducado. Vuelve a entrar.'; e.auth = true; throw e; }
         const base = cfg.supabaseUrl.replace(/\/+$/, '');
         await new Promise((resolve, reject) => {
           const xhr = new XMLHttpRequest();
-          xhr.open('POST', base + '/storage/v1/object/blog/' + path.split('/').map(encodeURIComponent).join('/'));
+          xhr.open('POST', base + '/storage/v1/object/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/'));
           xhr.setRequestHeader('Authorization', 'Bearer ' + token);
           xhr.setRequestHeader('apikey', cfg.supabaseKey);
           xhr.setRequestHeader('Content-Type', blob.type || 'image/webp');
@@ -301,7 +309,7 @@
           xhr.onerror = () => reject(friendly(new Error('Failed to fetch')));
           xhr.send(blob);
         });
-        return sb.storage.from('blog').getPublicUrl(path).data.publicUrl;
+        return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
       },
 
       generarCodigo: (premio) => guard(async () => unwrap(await sb.rpc('generar_codigo', { p_premio: premio }))),
@@ -322,6 +330,18 @@
         return unwrap(await (id ? sb.from('juegos_premios').update(fila).eq('id', id) : sb.from('juegos_premios').insert(fila)).select().single());
       }),
       deletePremioJuego: (id) => guard(async () => { unwrap(await sb.from('juegos_premios').delete().eq('id', id)); }),
+
+      /* ---------- carta ---------- */
+      getCarta: () => guard(async () => {
+        const [g, p, t] = await Promise.all([sb.from('carta_grupos').select('*'), sb.from('carta_platos').select('*'), sb.from('carta_textos').select('*').limit(5000)]);
+        return { grupos: unwrap(g), platos: unwrap(p), textos: unwrap(t) };
+      }),
+      savePlato: (p, nuevo) => guard(async () => unwrap(await (nuevo ? sb.from('carta_platos').insert(p) : sb.from('carta_platos').update(p).eq('k', p.k)).select().single())),
+      deletePlato: (k) => guard(async () => { unwrap(await sb.from('carta_platos').delete().eq('k', k)); }),
+      saveGrupoCarta: (g, nuevo) => guard(async () => unwrap(await (nuevo ? sb.from('carta_grupos').insert(g) : sb.from('carta_grupos').update(g).eq('id', g.id)).select().single())),
+      deleteGrupoCarta: (id) => guard(async () => { unwrap(await sb.from('carta_grupos').delete().eq('id', id)); }),
+      saveCartaTextos: (filas) => guard(async () => { unwrap(await sb.from('carta_textos').upsert(filas)); }),
+      ordenaCarta: (tabla, ids) => guard(async () => { unwrap(await sb.rpc('carta_ordena', { p_tabla: tabla, p_ids: ids })); }),
 
       /* ---------- reservas ---------- */
       listReservas: ({ fecha, desde, hasta, local } = {}) => guard(async () => {
@@ -372,6 +392,7 @@
   /* =================================================================== */
   function demoAdapter(opts = {}) {
     const EMP = !!opts.emp;
+    let carta = null;
     // en el panel del equipo, el código se ve igual que lo devuelve buscar_codigo (sin datos de más)
     const asEmp = (t) => (t && EMP ? { id: t.codigo, codigo: t.codigo, premio: t.premio, gana: true, manual: false, created_at: t.created_at, canjeado_at: t.canjeado_at } : t);
     const wait = (ms = 220) => new Promise((r) => setTimeout(r, ms + Math.random() * 180));
@@ -627,6 +648,33 @@
         if (v) Object.assign(v, p); else juegos.premios.push(Object.assign({}, p, { id: Date.now() }));
       },
       async deletePremioJuego(id) { await wait(250); juegos.premios = juegos.premios.filter((x) => x.id !== id); },
+
+      /* ---------- carta: arranca con la de menu.js ---------- */
+      async getCarta() {
+        await wait();
+        if (!carta) {
+          carta = { grupos: [], platos: [], textos: [] };
+          (window.MENU || []).forEach((c) => c.groups.forEach((g, i) => {
+            const id = c.id + '-' + i;
+            carta.grupos.push({ id, seccion: c.id, nombre: g.name, titulo: g.title || g.name, antetitulo: g.kind || '', nota: g.tip || '', foto: g.banner || null, creador: !!g.builder, orden: i + 1 });
+            g.items.forEach((p, n) => {
+              carta.platos.push({ k: p.k, grupo: id, nombre: p.n, descripcion: p.d || '', precio: p.p == null ? null : p.p, foto: p.img || null, entera: !!p.pk, veggie: !!p.veg, vegano: !!p.vegan, opciones: clone(p.opts || []), estado: 'visible', orden: n + 1 });
+              // en la demo, lo que no tiene traducción se queda en español: así no gasta el traductor
+              [p.n, p.d].concat(...(p.opts || []).map((o) => [o.t].concat(o.choices.map((x) => x.n)))).concat(g.title, g.kind, g.tip).filter(Boolean).forEach((es) => {
+                const tr = {}; ['en', 'ca', 'fr', 'de', 'it'].forEach((l) => { if (((window.I18N || {})[l] || {})[es] == null) tr[l] = ''; });
+                if (Object.keys(tr).length) carta.textos.push({ es, tr });
+              });
+            });
+          }));
+        }
+        return clone(carta);
+      },
+      async savePlato(p, nuevo) { await wait(300); let x = carta.platos.find((q) => q.k === p.k); if (nuevo) carta.platos.push(x = {}); return clone(Object.assign(x, clone(p))); },
+      async deletePlato(k) { await wait(250); carta.platos = carta.platos.filter((q) => q.k !== k); },
+      async saveGrupoCarta(g, nuevo) { await wait(300); let x = carta.grupos.find((q) => q.id === g.id); if (nuevo) carta.grupos.push(x = { antetitulo: '', creador: false }); return clone(Object.assign(x, g)); },
+      async deleteGrupoCarta(id) { await wait(250); carta.grupos = carta.grupos.filter((q) => q.id !== id); },
+      async saveCartaTextos(filas) { await wait(100); filas.forEach((f) => { carta.textos = carta.textos.filter((t) => t.es !== f.es).concat(clone(f)); }); },
+      async ordenaCarta(tabla, ids) { await wait(150); ids.forEach((id, i) => { const x = carta[tabla].find((q) => (tabla === 'platos' ? q.k : q.id) === id); if (x) x.orden = i + 1; }); },
 
       /* ---------- reservas ---------- */
       async listReservas({ fecha, desde, hasta, local } = {}) {

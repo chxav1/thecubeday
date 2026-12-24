@@ -18,6 +18,7 @@
 <script src="/admin-ruleta.js" defer></script>
 <script src="/admin-reservas.js" defer></script>
 <script src="/admin-juegos.js" defer></script>
+<script src="/admin-carta.js" defer></script>
 <script src="/admin.js" defer></script>
 </head>
 <body data-view="inicio">
@@ -53,6 +54,7 @@
     <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.2 2.9 17.5A2 2 0 0 0 4.6 20.5h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17.2v.1"/></g></symbol>
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z" fill="currentColor"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-carta" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.500C10 4.800 7 4.200 3.500 4.500v13.500c3.500-.3 6.500.3 8.500 2 2-1.700 5-2.300 8.500-2V4.500C17 4.200 14 4.800 12 6.500zM12 6.500V20"/><path d="M6.500 8.800c1.100 0 2 .2 2.800.5M6.500 12.300c1.100 0 2 .2 2.800.5M17.500 8.800c-1.100 0-2 .2-2.800.5M17.500 12.300c-1.100 0-2 .2-2.800.5"/></g></symbol>
     <symbol id="i-pad" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 7h9a5 5 0 0 1 4.9 4.2l.8 4.6a2.6 2.6 0 0 1-4.5 2.2L15.600 15.500H8.400L6.300 18a2.6 2.6 0 0 1-4.500-2.200l.8-4.600A5 5 0 0 1 7.500 7z"/><path d="M8.500 9.700v3M7 11.200h3M15 10.200h.01M17 12.200h.01"/></g></symbol>
     <symbol id="i-gift" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="8" width="17" height="4.5" rx="1"/><path d="M5 12.5V20h14v-7.5M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8zM12 8s1.5-4.5 4-3.5S15 8 12 8z"/></g></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></g></symbol>
@@ -124,6 +126,7 @@
     <nav class="side-nav" aria-label="Secciones">
       <a href="#inicio" data-nav="inicio"><svg class="i"><use href="#i-home"/></svg><span>Inicio</span></a>
       <a href="#reservas" data-nav="reservas"><svg class="i"><use href="#i-calendar"/></svg><span>Reservas</span></a>
+      <a href="#carta" data-nav="carta"><svg class="i"><use href="#i-carta"/></svg><span>Carta</span></a>
       <a href="#ruleta" data-nav="ruleta"><svg class="i"><use href="#i-wheel"/></svg><span>Ruleta</span></a>
       <a href="#juegos" data-nav="juegos"><svg class="i"><use href="#i-pad"/></svg><span>Juegos</span></a>
       <a href="#codigos" data-nav="codigos"><svg class="i"><use href="#i-ticket"/></svg><span>Códigos</span></a>
@@ -203,6 +206,11 @@
       <div id="ruleta-root"></div>
     </section>
 
+    <!-- CARTA -->
+    <section class="view" id="v-carta" data-view="carta" aria-labelledby="h-carta" hidden>
+      <div id="carta-root"></div>
+    </section>
+
     <!-- JUEGOS -->
     <section class="view" id="v-juegos" data-view="juegos" aria-labelledby="h-juegos" hidden>
       <div id="juegos-root"></div>
@@ -253,6 +261,7 @@
   <nav class="tabbar tabbar-6" aria-label="Secciones">
     <a href="#inicio" data-nav="inicio"><svg class="i"><use href="#i-home"/></svg><span>Inicio</span></a>
     <a href="#reservas" data-nav="reservas"><svg class="i"><use href="#i-calendar"/></svg><span>Reservas</span></a>
+    <a href="#carta" data-nav="carta"><svg class="i"><use href="#i-carta"/></svg><span>Carta</span></a>
     <a href="#ruleta" data-nav="ruleta"><svg class="i"><use href="#i-wheel"/></svg><span>Ruleta</span></a>
     <a href="#juegos" data-nav="juegos"><svg class="i"><use href="#i-pad"/></svg><span>Juegos</span></a>
       <a href="#codigos" data-nav="codigos"><svg class="i"><use href="#i-ticket"/></svg><span>Códigos</span></a>

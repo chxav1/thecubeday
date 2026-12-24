@@ -1,4 +1,7 @@
 /*
+ * OJO: la carta que ve la gente se edita en el panel (/admin → Carta). Esto es el respaldo por si la base de datos no responde:
+ * cambiar un plato aquí NO lo cambia en la web. Las 4 secciones (nombre, frase y nota) sí salen de este archivo.
+ *
  * Carta de The Cube del Alma: categorías -> grupos -> platos. La usan la carta (/carta), la carta del QR y la portada.
  * Un dato por línea para que dos personas puedan editar platos distintos sin conflictos de merge.
  * Plato: { k: id, n: nombre, p: precio en euros (null = sin precio), d: descripción, img: foto en assets/img/ sin .webp,

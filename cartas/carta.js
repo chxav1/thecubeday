@@ -1,6 +1,6 @@
 /* The Cube del Alma — página de la carta.
-   Datos en menu.js (window.MENU): categorías → grupos → platos.
-     Plato: k clave estable, n nombre, p precio (o null), d descripción, img foto (img/<img>.webp), veg, vegan,
+   Datos en window.MENU: categorías → grupos → platos. Los pone carta-datos.js (lo que Quim edita en su panel; menu.js es el respaldo).
+     Plato: k clave estable, n nombre, p precio (o null), d descripción, img foto (img/<img>.webp), veg, vegan, out (agotado),
             opts: grupos de opciones
               { type:'one',  t, req, choices:[{n, p?}] }   elegir una; si la opción trae p, ese es el precio del plato
               { type:'many', t, req?, max?, choices:[{n, add}] }  extras; add se suma al precio (max = tope de elecciones)
@@ -74,7 +74,7 @@
   const PEDIDO = window.CARTA_PEDIDO === true;
   const ABS = SOLO || PEDIDO;
   const IMG_BASE = ABS ? '/img/' : 'img/';
-  const photo = (img) => `${ABS ? '/' : ''}img/${img}.webp`;
+  const photo = (img) => (/^https?:/.test(img) ? img : `${ABS ? '/' : ''}img/${img}.webp`); // las subidas desde el panel son URL completas
   // Fotos de producto (carta/p/) son packshots sobre blanco: se muestran enteras, sin recortar.
   const imgTag = (it, lazy = true, src = it.img) => `<img src="${photo(src)}" alt="" ${lazy ? 'loading="lazy"' : ''}${it.pk && src === it.img ? ' class="pack"' : ''} data-fb="${photo(FALLBACK[it.grp] || 'carta/arepa-budare')}">`;
   document.addEventListener('error', (e) => {
@@ -83,11 +83,16 @@
   }, true);
 
   /* ---------- datos */
-  const MENU = window.MENU || [];
-  const ITEMS = {};
-  MENU.forEach((c) => c.groups.forEach((g) => g.items.forEach((it) => {
-    ITEMS[it.k] = Object.assign(it, { cat: c.id, catName: c.name, grp: g.name, grpTitle: g.title || g.name });
-  })));
+  let MENU = [];
+  let ITEMS = {};
+  function cargaMenu() {
+    MENU = window.MENU || [];
+    ITEMS = {};
+    MENU.forEach((c) => c.groups.forEach((g) => g.items.forEach((it) => {
+      ITEMS[it.k] = Object.assign(it, { cat: c.id, catName: c.name, grp: g.name, grpTitle: g.title || g.name });
+    })));
+  }
+  cargaMenu();
   const priceRange = (it) => {
     const ps = (it.opts || []).filter((o) => o.type === 'one').flatMap((o) => o.choices.map((c) => c.p)).filter((p) => p != null);
     if (!ps.length) return { from: it.p, varies: false };
@@ -132,13 +137,13 @@
     const pr = priceRange(it);
     const price = pr.from != null ? `<b class="pr">${pr.varies ? `<small>${esc(T('desde'))}</small> ` : ''}${fmt(pr.from)}</b>` : '';
     return `
-    <article class="card reveal" style="--d:${Math.min(k, 4) * 45}ms" data-k="${it.k}" tabindex="0" role="button" aria-label="${esc(T(it.n))}${pr.from != null ? ', ' + fmt(pr.from) : ''}">
+    <article class="card reveal${it.out ? ' out' : ''}" style="--d:${Math.min(k, 4) * 45}ms" data-k="${it.k}" tabindex="0" role="button" aria-label="${esc(T(it.n))}${pr.from != null ? ', ' + fmt(pr.from) : ''}">
       <div class="ph">${imgTag(it)}${it.veg ? `<span class="vtag">${LEAF}${esc(T(it.vegan ? 'Vegano' : 'Veggie'))}</span>` : ''}</div>
       <div class="bd">
         <h4>${esc(T(it.n))}</h4>
         ${it.d ? `<p class="ds">${esc(T(it.d))}</p>` : ''}
         ${flavorStrip(it) || (it.opts ? `<p class="custom">${ICON.spark}<span>${esc(T(it.opts[0].t))}</span></p>` : '')}
-        <div class="ft">${price}<button class="add" data-add="${it.k}" aria-label="${esc(T(PEDIDO ? 'Añadir al pedido' : 'Añadir a tu mesa'))}: ${esc(T(it.n))}">${PLUS}</button></div>
+        <div class="ft">${price}${it.out ? `<span class="agotado">${esc(T('Agotado'))}</span>` : `<button class="add" data-add="${it.k}" aria-label="${esc(T(PEDIDO ? 'Añadir al pedido' : 'Añadir a tu mesa'))}: ${esc(T(it.n))}">${PLUS}</button>`}</div>
       </div>
     </article>`;
   };
@@ -428,10 +433,11 @@
     $('#shOpts').innerHTML = (it.opts || []).map((o, gi) => optHtml(o, gi, sel[gi], it.p)).join('');
     $('#shQty').textContent = qty;
     const u = unitPrice(it, sel);
-    $('#shTotal').textContent = u != null ? fmt(u * qty) : '';
-    const ok = isComplete(it, sel);
+    $('#shTotal').textContent = u != null && !it.out ? fmt(u * qty) : '';
+    const ok = isComplete(it, sel) && !it.out;
     $('#shAdd').disabled = !ok;
-    $('#shAdd').title = ok ? '' : T('Elige las opciones para continuar');
+    $('#shAdd').title = ok ? '' : T(it.out ? 'Agotado' : 'Elige las opciones para continuar');
+    $('#shAdd span').textContent = T(it.out ? 'Agotado' : $('#shAdd span').dataset.t);
   }
   function openSheet(k) {
     const it = ITEMS[k];
@@ -439,19 +445,23 @@
     const t = THEME[it.cat] || THEME.aperitivos;
     sheet.style.setProperty('--c', t.c);
     sheet.style.setProperty('--c2', t.c2);
-    const sel = (it.opts || []).map((o) => {
-      if (o.type !== 'one' || !o.req || o.nopre) return [];
-      const idx = o.choices.findIndex((c) => c.p == null || c.p === it.p);
-      return o.choices.length && idx >= 0 ? [idx] : [0];
-    });
-    cur = { it, sel, qty: 1 };
+    cur = { it, sel: preSel(it), qty: 1 };
+    fillSheet(it);
+    openS(sheet);
+  }
+  // lo que viene elegido al abrir un plato
+  const preSel = (it) => (it.opts || []).map((o) => {
+    if (o.type !== 'one' || !o.req || o.nopre) return [];
+    const idx = o.choices.findIndex((c) => c.p == null || c.p === it.p);
+    return o.choices.length && idx >= 0 ? [idx] : [0];
+  });
+  function fillSheet(it) {
     $('#shMedia').innerHTML = imgTag(it, false);
     $('#shGrp').textContent = `${T(it.catName)} · ${T(it.grpTitle)}`;
     $('#shName').textContent = T(it.n);
     $('#shDesc').textContent = it.d ? T(it.d) : '';
     $('#shDesc').hidden = !it.d;
     paintSheet();
-    openS(sheet);
   }
   $('#shOpts').addEventListener('click', (e) => {
     const b = e.target.closest('.chip');
@@ -474,7 +484,7 @@
   $('#shMinus').addEventListener('click', () => { if (cur && cur.qty > 1) { cur.qty--; paintSheet(); } });
   $('#shPlus').addEventListener('click', () => { if (cur && cur.qty < 20) { cur.qty++; paintSheet(); } });
   $('#shAdd').addEventListener('click', (e) => {
-    if (!cur || !isComplete(cur.it, cur.sel)) return;
+    if (!cur || cur.it.out || !isComplete(cur.it, cur.sel)) return;
     const { it, sel, qty } = cur;
     const picks = (it.opts || []).flatMap((o, gi) => sel[gi].map((ci) => o.choices[ci].n));
     addLine({ k: it.k, name: it.n, picks, unit: unitPrice(it, sel), qty, img: it.img }, e.currentTarget);
@@ -489,6 +499,7 @@
     if (a) {
       e.stopPropagation();
       const it = ITEMS[a.dataset.add];
+      if (!it || it.out) return;
       if (it.opts) { openSheet(it.k); return; }
       addLine({ k: it.k, name: it.n, picks: [], unit: it.p, qty: 1, img: it.img }, a);
       return;
@@ -678,6 +689,48 @@
     // Aviso para la capa de pedido (/pedir): envío, subtotal, total…
     if (PEDIDO) document.dispatchEvent(new CustomEvent('carta:mesa', { detail: { mesa, count: n, subtotal: mesa.reduce((a, l) => a + (l.unit || 0) * l.qty, 0) } }));
   }
+  // Si Quim cambia la carta: la mesa coge los precios nuevos y suelta lo que ya no se puede pedir.
+  // Las ofertas de reparto y la arepa a medida no están en la carta: no se tocan.
+  function revisaMesa() {
+    if (!window.CUBE_CARTA || !window.CUBE_CARTA.v) return;
+    const fuera = [];
+    mesa = mesa.filter((l) => {
+      if (!/^(bebidas|aperitivos|arepas|postres)-/.test(l.k || '')) return true;
+      const it = ITEMS[l.k];
+      const quedan = [...l.picks];
+      const sel = ((it && it.opts) || []).map((o) => {
+        const s = [];
+        const max = o.type === 'one' ? 1 : (o.type === 'pick' ? o.n : o.max || o.choices.length);
+        while (quedan.length && s.length < max) {
+          const i = o.choices.findIndex((c) => c.n === quedan[0]);
+          if (i < 0) break;
+          s.push(i);
+          quedan.shift();
+        }
+        return s;
+      });
+      if (!it || it.out || quedan.length || !isComplete(it, sel)) { fuera.push(l.name); return false; }
+      l.unit = unitPrice(it, sel);
+      l.name = it.n;
+      l.img = it.img;
+      return true;
+    });
+    if (fuera.length) toast(`${T('Ya no está disponible')}: ${fuera.map(T).join(', ')}`);
+  }
+  document.addEventListener('cube:carta', () => {
+    cargaMenu();
+    applyStatic();
+    render();
+    $$('.reveal', list).forEach((el) => el.classList.add('in')); // sin repetir la animación de entrada
+    revisaMesa();
+    renderMesa();
+    if (!cur) return;
+    const it = ITEMS[cur.it.k];
+    if (!it) { closeS(sheet); return; }
+    if (JSON.stringify(it.opts) !== JSON.stringify(cur.it.opts)) cur.sel = preSel(it);
+    cur.it = it;
+    if (sheet.classList.contains('open')) fillSheet(it);
+  });
   function addLine(line, from) {
     const ex = mesa.find((l) => lineId(l) === lineId(line));
     if (ex) ex.qty += line.qty; else mesa.push(line);
@@ -799,6 +852,7 @@
   if (params.get('q')) { query = params.get('q'); $('#q').value = query; find.hidden = false; findBtn.setAttribute('aria-expanded', 'true'); updateDot(); }
   applyStatic();
   render();
+  revisaMesa();
   renderMesa();
   if (!lang) openLang();
   const h = decodeURIComponent(location.hash.slice(1));

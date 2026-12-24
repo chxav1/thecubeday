@@ -2,6 +2,12 @@
 // Una traducción por línea: clave = texto en español.
 window.I18N = {
  "en": {
+  "Elige una": "Choose one",
+  "Añade extras": "Add extras",
+  "Elige 2": "Choose 2",
+  "Añade un extra": "Add an extra",
+  "Agotado": "Sold out",
+  "Ya no está disponible": "No longer available",
   "Agua Sant Aniol 50 cl": "Sant Aniol water 50 cl",
   "Agua, ron, panela y limón exprimido. Súper fresco y natural.": "Water, rum, panela and freshly squeezed lemon. Super fresh and natural.",
   "Aguacate": "Avocado",
@@ -358,6 +364,12 @@ window.I18N = {
   "más": "more"
  },
  "ca": {
+  "Elige una": "Tria-ne un",
+  "Añade extras": "Afegeix extres",
+  "Elige 2": "Tria’n 2",
+  "Añade un extra": "Afegeix un extra",
+  "Agotado": "Esgotat",
+  "Ya no está disponible": "Ja no està disponible",
   "Agua Sant Aniol 50 cl": "Aigua Sant Aniol 50 cl",
   "Agua, ron, panela y limón exprimido. Súper fresco y natural.": "Aigua, rom, panela i llimona espremuda. Superfresc i natural.",
   "Aguacate": "Alvocat",
@@ -712,6 +724,12 @@ window.I18N = {
   "más": "més"
  },
  "fr": {
+  "Elige una": "Choisissez-en un",
+  "Añade extras": "Ajoutez des extras",
+  "Elige 2": "Choisissez-en 2",
+  "Añade un extra": "Ajoutez un extra",
+  "Agotado": "Épuisé",
+  "Ya no está disponible": "N'est plus disponible",
   "Agua Sant Aniol 50 cl": "Eau Sant Aniol 50 cl",
   "Agua, ron, panela y limón exprimido. Súper fresco y natural.": "Eau, rhum, panela et citron pressé. Ultra frais et naturel.",
   "Aguacate": "Avocat",
@@ -1070,6 +1088,12 @@ window.I18N = {
   "más": "de plus"
  },
  "de": {
+  "Elige una": "Wähle eins",
+  "Añade extras": "Extras hinzufügen",
+  "Elige 2": "Wähle 2",
+  "Añade un extra": "Extra hinzufügen",
+  "Agotado": "Ausverkauft",
+  "Ya no está disponible": "Nicht mehr verfügbar",
   "Agua Sant Aniol 50 cl": "Wasser Sant Aniol 50 cl",
   "Agua, ron, panela y limón exprimido. Súper fresco y natural.": "Wasser, Rum, Panela und frisch gepresste Zitrone. Superfrisch und natürlich.",
   "Aguacate": "Avocado",
@@ -1425,6 +1449,12 @@ window.I18N = {
   "más": "weitere"
  },
  "it": {
+  "Elige una": "Scegline uno",
+  "Añade extras": "Aggiungi extra",
+  "Elige 2": "Scegline 2",
+  "Añade un extra": "Aggiungi un extra",
+  "Agotado": "Esaurito",
+  "Ya no está disponible": "Non più disponibile",
   "Agua Sant Aniol 50 cl": "Acqua Sant Aniol 50 cl",
   "Agua, ron, panela y limón exprimido. Súper fresco y natural.": "Acqua, rum, panela e limone spremuto. Freschissimo e naturale.",
   "Aguacate": "Avocado",

@@ -20,11 +20,12 @@ main/              Portada (la home)
   ruleta/
     ruleta.js      La ruleta (premios por defecto; si hay Supabase, los del panel y la tirada la decide el servidor)
   blog/            Blog: /blog y /blog/<post>
-admin/             Panel de Quim (/admin): reservas (agenda), ruleta, códigos, blog y pop-up
+admin/             Panel de Quim (/admin): reservas (agenda), carta, ruleta, juegos, códigos, blog y pop-up
 supabase/          Base de datos: schema.sql (ruleta, blog) y reservas.sql (reservas, códigos manuales)
 cartas/            La carta
   carta.html, carta.css, carta.js   Página /carta (idiomas, opciones, Tu mesa, Crea tu arepa)
-  menu.js          Platos, precios y opciones (un dato por línea)
+  carta-datos.js   Trae la carta que Quim edita en el panel, en directo
+  menu.js          Respaldo de la carta por si la base no responde
   carta-i18n.js    Traducciones (EN, CA, FR, DE, IT)
   qr-mesa/         Carta del QR de mesa: build propio, sin enlaces a la web ni creador de arepas
 reservas/          Página /reservas: formulario por pasos contra Supabase (reservar, disponibilidad)
@@ -52,22 +53,25 @@ Un conflicto aparece cuando dos personas cambian **las mismas líneas del mismo 
    Avisa antes de tocarlo. La ruleta ya está fuera, en `main/ruleta/ruleta.js`.
 6. `.gitattributes` fija los finales de línea (LF), así Windows y Mac no generan cambios falsos en archivos enteros.
 
-## Cambiar la carta (cada mes)
+## Cambiar la carta
 
-Todos los platos y precios están en `cartas/menu.js` (`window.MENU`): categorías → grupos → platos.
-Cada plato es `{ n: nombre, p: precio, d: descripción, img: foto en img/ sin extensión, g: icono, veg, vegan }`.
-Si renombras o quitas un plato que sale destacado en la home, cambia también su nombre en `main/app.js`
-(busca el nombre antiguo entre comillas). Para volver a una carta anterior, recupera `cartas/menu.js` de un commit anterior.
+**La carta se edita en el panel: `/admin` → Carta** (platos, precios, fotos, opciones, apartados y traducciones). Se guarda en Supabase
+(`supabase/carta.sql`) y sale en `/carta`, en la del QR, en la portada y en domicilio en unos segundos, sin publicar nada.
+
+- `cartas/carta-datos.js` trae esa carta, la guarda en el móvil y mira cada 10 s si ha cambiado (`carta_version`). Avisa con el evento `cube:carta`.
+- `cartas/menu.js` es solo el **respaldo** por si la base no responde: cambiar un plato ahí ya no lo cambia en la web.
+  Las 4 secciones (nombre, frase y nota) sí salen de ese archivo.
+- Instalar en una base nueva: `schema.sql`, `carta.sql` y, una vez, `carta-inicial.sql`.
+- Los platos destacados de la portada se buscan por nombre en `main/app.js`: si Quim renombra uno, deja de salir ahí hasta cambiarlo.
 
 ## Opciones, extras e idiomas de la carta
 
-- Opciones de cada plato en `cartas/menu.js`, campo `opts`: `one` (elegir una; si la opción lleva `p`, es el precio del plato),
-  `many` (extras; `add` se suma) y `pick` (elegir exactamente `n`, p. ej. 2 sabores de mini arepas).
-- Precios sincronizados con la carta oficial de Revo (cubeworld.revosolo.works). Vinos, cervezas y cócteles no salen ahí: mantienen el precio anterior.
+- Opciones de cada plato: `one` (elegir una; si la opción lleva `p`, es el precio del plato), `many` (extras; `add` se suma)
+  y `pick` (elegir exactamente `n`, p. ej. 2 sabores de mini arepas).
 - "Crea tu propia arepa": ingredientes y precios en `cartas/carta.js` (constante `ING`, base 10 €).
-- Traducciones en `cartas/carta-i18n.js`: `window.I18N[idioma]["texto en español"]`. Si cambias un texto en español, añade su traducción
-  o se mostrará en español. Idiomas: es, en, ca, fr, de, it (`carta.html?lang=en` fuerza uno).
-- Fotos de producto en `assets/img/carta/p/` (las de licencia CC se citan en el pie de la carta).
+- Traducciones: `window.I18N[idioma]["texto en español"]`. Los textos fijos de la página, en `cartas/carta-i18n.js`; los de los platos,
+  además, en la tabla `carta_textos` (manda sobre el archivo; `''` = se deja en español). El panel traduce solo lo que falte con MyMemory.
+- Fotos: las de siempre en `assets/img/carta/p/` (las de licencia CC se citan en el pie de la carta); las que sube Quim, en el bucket `carta`.
 
 ## Colores de cada local
 
